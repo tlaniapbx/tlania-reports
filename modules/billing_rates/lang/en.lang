@@ -78,5 +78,13 @@ $arrLangModule=array(
 "File was imported successful" => "File was imported successful",
 "Error rate name already exists in database or is duplicated in csv file" => "Error rate name already exists in database or is duplicated in csv file",
 "The prefix already exists with the same Trunk in database or is duplicated in csv file" => "The prefix already exists with the same Trunk in database or is duplicated in csv file",
+    "Invalid or expired form token, please try again" => "Invalid or expired form token, please try again",
+    "Rate ID is not valid" => "Rate ID is not valid",
+    "Prefix must contain only digits, *, # or +" => "Prefix must contain only digits, *, # or +",
+    "Name is required (up to 200 characters)" => "Name is required (up to 200 characters)",
+    "Value must be a non-negative number" => "Value must be a non-negative number",
+    "Hidden digits must be a number from 0 to 10" => "Hidden digits must be a number from 0 to 10",
+    "Trunk is not a billing capable trunk" => "Trunk is not a billing capable trunk",
+    "Expected 6 fields" => "Expected 6 fields",
 );
 ?>

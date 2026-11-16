@@ -13,7 +13,10 @@
     <table width="100%" border="0" cellspacing="0" cellpadding="0">
     <tr>
         <td>
-        <p align='center'><img alt="Graphic" src="{$URL_GRAPHIC}" /></p>
+        <script type="text/javascript">var destDistData = {$CHART_DATA nofilter}; var destDistNoRecords = "{$NO_RECORDS|escape:'javascript'}";</script>
+        <div class="chart-container" id="destDistContainer" style="max-width: 630px; margin: 0 auto;">
+            <canvas id="destDistChart" height="220"></canvas>
+        </div>
         </td>
     </tr>
     {if $mostrarSumario}

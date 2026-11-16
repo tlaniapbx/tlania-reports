@@ -62,7 +62,10 @@ class paloSantoBillingRates {
 
     function getBillingRates($limit, $offset)
     {
-        $query   = "SELECT * FROM rate WHERE estado='activo' limit $limit OFFSET $offset";
+        // LIMIT/OFFSET only ever receive validated non-negative integers
+        $limit  = (is_int($limit) || ctype_digit((string)$limit)) ? (int)$limit : 0;
+        $offset = (is_int($offset) || ctype_digit((string)$offset)) ? (int)$offset : 0;
+        $query   = "SELECT * FROM rate WHERE estado='activo' LIMIT $limit OFFSET $offset";
 
         $result=$this->_DB->fetchTable($query, true);
 
@@ -75,9 +78,13 @@ class paloSantoBillingRates {
 
     function getBillingRatesById($id)
     {
-        $query = "SELECT * FROM rate WHERE id=$id";
+        if (!(is_int($id) || (is_string($id) && ctype_digit($id)))) {
+            $this->errMsg = 'Rate ID is not valid';
+            return null;
+        }
+        $query = "SELECT * FROM rate WHERE id = ?";
 
-        $result=$this->_DB->getFirstRowQuery($query,true);
+        $result=$this->_DB->getFirstRowQuery($query, true, array((int)$id));
 
         if($result==FALSE){
             $this->errMsg = $this->_DB->errMsg;
@@ -131,7 +138,7 @@ class paloSantoBillingRates {
 		$query = "SELECT trunk FROM trunk_bill";
 		$result2 = array();
         $result=$db->fetchTable($query, true);
-        if($result==FALSE){
+        if(!is_array($result)){
             $this->errMsg = $db->errMsg;
             return null;
         }else{
@@ -147,7 +154,7 @@ class paloSantoBillingRates {
 
 		  $query = "SELECT value FROM settings WHERE key = 'currency'";
         $result=$db->getFirstRowQuery($query, true);
-        if($result==FALSE){
+        if(!is_array($result) || !isset($result['value'])){
             $this->errMsg = $db->errMsg;
             return null;
         }
@@ -213,10 +220,11 @@ class paloSantoBillingRates {
 
      function updateDefaultRate($rate_new,$rate_offset_new,$hidden_digits){
         $set ="";
-        if($hidden_digits!=""){
-            $set = ", hided_digits=$hidden_digits ";
-        }
         $data = array($rate_new, $rate_offset_new);
+        if($hidden_digits!=""){
+            $set = ", hided_digits = ? ";
+            $data[] = (int)$hidden_digits;
+        }
         $query = "UPDATE rate SET rate=?, rate_offset=? $set WHERE name='Default'";
 
         $result = $this->_DB->genQuery($query,$data);

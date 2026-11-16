@@ -43,5 +43,7 @@ $arrLangModule=array(
 "minutos" => "minutos",
 "segundos" => "segundos",
 "Account Code" => "Account Code",
+    "No billing capable trunks are configured" => "No billing capable trunks are configured (Reports > Billing > Billing Setup)",
+    "Error" => "Error",
 );
 ?>

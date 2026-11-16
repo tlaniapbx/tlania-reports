@@ -28,5 +28,6 @@ $arrLangModule = array(
     "Default Rate Offset" => "Tarifa de conexión por omisión",
     "Trunk Bill Configuration" => "Configuración de Troncales para Facturación",
     "Trunk" => "Línea Troncal",
+    "Invalid or expired form token, please try again" => "Token de formulario inválido o expirado, intente de nuevo",
 );
 ?>

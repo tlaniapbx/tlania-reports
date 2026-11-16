@@ -1,0 +1,251 @@
+<?php
+/*
+ * Regression test for the reports port (task R3): graphic_report and
+ * dest_distribution without JpGraph.
+ *
+ * Covered:
+ *  - dest_distribution: Chart.js pie fed by server side json_encode() data that
+ *    is safe inside <script>, DAHDI port regex (delimiter bug), PJSIP trunk
+ *    names with dashes, criteria allowlist, DSN via generarDSNSistema().
+ *  - graphic_report: no JpGraph include, no utf8_decode(), no image actions
+ *    (the dti/dtf SQL injection path), countQueue() with placeholders and
+ *    validated dates, escaped chart variables in the template.
+ *
+ * Module functions are extracted with token_get_all() and run against fakes,
+ * so no Issabel, Asterisk or database installation is needed.
+ *
+ * Usage: php tests/r3_graphs_test.php
+ *        R3_REPO=<other checkout> php tests/r3_graphs_test.php
+ *        R3_FRAMEWORK=<framework html dir> php tests/r3_graphs_test.php
+ * Prints one PASS/FAIL line per assertion; exits 1 when any assertion fails.
+ */
+
+error_reporting(E_ALL);
+$php_messages = array();
+set_error_handler(function ($errno, $errstr, $errfile, $errline) {
+    if (!(error_reporting() & $errno)) return true;
+    $GLOBALS['php_messages'][] = "$errstr at ".basename($errfile).":$errline";
+    return true;
+});
+
+$repo = getenv('R3_REPO') ? rtrim(getenv('R3_REPO'), '/') : dirname(__DIR__);
+$framework = getenv('R3_FRAMEWORK')
+    ? rtrim(getenv('R3_FRAMEWORK'), '/')
+    : dirname(dirname(__DIR__)).'/framework/framework/html';
+
+$failures = 0;
+function check($name, $ok, $detail = '')
+{
+    global $failures;
+    echo ($ok ? 'PASS' : 'FAIL').": $name".((!$ok && $detail !== '') ? "\n  $detail" : '')."\n";
+    if (!$ok) $failures++;
+}
+
+/* Run one group of checks; an uncaught error fails the group, not the run. */
+function section($name, callable $fn)
+{
+    $GLOBALS['php_messages'] = array();
+    try {
+        $fn();
+    } catch (Throwable $e) {
+        check("$name: checks ran without errors", FALSE,
+            get_class($e).': '.$e->getMessage().' at '.basename($e->getFile()).':'.$e->getLine());
+    }
+    check("$name: no PHP warnings, notices or deprecations", count($GLOBALS['php_messages']) == 0,
+        implode("\n  ", $GLOBALS['php_messages']));
+}
+
+/* Source of a top-level function from $file (keyword to closing brace), or NULL. */
+function extract_function($file, $name)
+{
+    if (!is_file($file)) return NULL;
+    $tokens = token_get_all(file_get_contents($file));
+    $n = count($tokens);
+    for ($i = 0; $i < $n; $i++) {
+        if (!is_array($tokens[$i]) || $tokens[$i][0] != T_FUNCTION) continue;
+        $j = $i + 1;
+        while ($j < $n && is_array($tokens[$j]) && $tokens[$j][0] == T_WHITESPACE) $j++;
+        if (!is_array($tokens[$j]) || $tokens[$j][0] != T_STRING || $tokens[$j][1] !== $name) continue;
+        $src = ''; $depth = 0; $opened = FALSE;
+        for ($k = $i; $k < $n; $k++) {
+            $t = $tokens[$k];
+            $src .= is_array($t) ? $t[1] : $t;
+            if ($t === '{' || (is_array($t) && in_array($t[0], array(T_CURLY_OPEN, T_DOLLAR_OPEN_CURLY_BRACES)))) {
+                $depth++; $opened = TRUE;
+            } elseif ($t === '}') {
+                $depth--;
+                if ($opened && $depth == 0) return $src;
+            }
+        }
+    }
+    return NULL;
+}
+
+/* Define the named functions of $file in this process; FALSE when one is missing. */
+function load_functions($file, array $names)
+{
+    $ok = TRUE;
+    foreach ($names as $name) {
+        if (function_exists($name)) continue;
+        $src = extract_function($file, $name);
+        if (is_null($src)) {
+            check(basename(dirname($file)).'/'.basename($file)." defines $name()", FALSE);
+            $ok = FALSE;
+            continue;
+        }
+        eval($src);
+    }
+    return $ok;
+}
+
+/* Class source of $file without the opening tag, or NULL when absent. */
+function load_class_file($file, $class)
+{
+    if (class_exists($class, FALSE)) return TRUE;
+    if (!is_file($file)) { check("$file exists", FALSE); return FALSE; }
+    $src = file_get_contents($file);
+    $src = preg_replace('/^\s*(require|include)(_once)?\b[^;]*;/m', '', $src);
+    eval('?>'.$src);
+    return class_exists($class, FALSE);
+}
+
+function src($file) { return is_file($file) ? file_get_contents($file) : ''; }
+
+function _tr($s) { return $s; }
+
+/* Fake paloDB: records every statement and its parameters, answers from a queue. */
+class FakeDB
+{
+    public $log = array();
+    public $errMsg = '';
+    public $connStatus = FALSE;
+    public $answers = array();   // regex => result
+    function answer($sql)
+    {
+        foreach ($this->answers as $re => $res) if (preg_match($re, $sql)) return $res;
+        return array();
+    }
+    function fetchTable($sql, $assoc = FALSE, $params = array())
+    {
+        $this->log[] = array($sql, $params);
+        return $this->answer($sql);
+    }
+    function getFirstRowQuery($sql, $assoc = FALSE, $params = array())
+    {
+        $this->log[] = array($sql, $params);
+        $r = $this->answer($sql);
+        return (is_array($r) && isset($r[0])) ? $r[0] : $r;
+    }
+    function genQuery($sql, $params = array())
+    {
+        $this->log[] = array($sql, $params);
+        return TRUE;
+    }
+    function beginTransaction() { $this->log[] = array('BEGIN', array()); }
+    function commit() { $this->log[] = array('COMMIT', array()); }
+    function rollBack() { $this->log[] = array('ROLLBACK', array()); }
+    function getLastInsertId() { return 1; }
+}
+
+// Load translateDate() from the framework checkout
+load_functions("$framework/libs/misc.lib.php", array('translateDate'));
+
+$dd = "$repo/modules/dest_distribution";
+$gr = "$repo/modules/graphic_report";
+
+/* ------------------------------------------------------- dest_distribution */
+
+section('dest_distribution: trunk of a dstchannel', function () use ($dd) {
+    if (!load_functions("$dd/index.php", array('destDistributionTrunk'))) return;
+    $grupos = array(1 => '0', 2 => '0', 3 => '1');
+    check('DAHDI port maps to its group', destDistributionTrunk('DAHDI/3-1', $grupos) === 'DAHDI/g1');
+    check('DAHDI port without a known group keeps the channel name', destDistributionTrunk('DAHDI/9-1', $grupos) === 'DAHDI/9');
+    check('PJSIP trunk name with dashes keeps them', destDistributionTrunk('PJSIP/my-trunk-0000002a', $grupos) === 'PJSIP/my-trunk');
+    check('SIP trunk', destDistributionTrunk('SIP/provider-00000001', NULL) === 'SIP/provider');
+    check('IAX2 trunk', destDistributionTrunk('IAX2/carrier-1234', array()) === 'IAX2/carrier');
+});
+
+section('dest_distribution: criteria and dates', function () use ($dd) {
+    if (!load_functions("$dd/index.php", array('destDistributionCriteria', 'destDistributionDate'))) return;
+    check('criteria: allowed values kept', destDistributionCriteria('charge') === 'charge' && destDistributionCriteria('num_calls') === 'num_calls');
+    check('criteria: unknown value falls back to minutes', destDistributionCriteria("x' OR 1=1") === 'minutes' && destDistributionCriteria(array()) === 'minutes');
+    check('date: "5 Nov 2026" normalized', destDistributionDate('5 Nov 2026') === '2026-11-05');
+    check('date: garbage falls back to today', destDistributionDate("1' OR '1'='1") === date('Y-m-d'));
+});
+
+section('dest_distribution: Chart.js data', function () use ($dd) {
+    if (!load_functions("$dd/index.php", array('destDistributionChartJson'))) return;
+    $json = destDistributionChartJson(array(
+        'title' => 'Distribution by Time',
+        'legend' => array('Local', '</script><script>alert(1)</script>', 'others'),
+        'values' => array(12.345, 3, 0.5),
+        'title_sumary' => 'Minutes'));
+    $data = json_decode($json, TRUE);
+    check('json decodes to title/labels/values', is_array($data) && $data['title'] === 'Distribution by Time'
+        && $data['labels'][1] === '</script><script>alert(1)</script>' && $data['values'] === array(12.35, 3, 0.5), $json);
+    check('json is safe inside <script> (no raw < > \' ")', strpbrk($json, "<>'") === FALSE, $json);
+    $empty = json_decode(destDistributionChartJson(array('title' => 'T', 'legend' => array(), 'values' => array())), TRUE);
+    check('no records: empty labels and values', $empty['labels'] === array() && $empty['values'] === array());
+});
+
+section('dest_distribution: no JpGraph, DSN, template', function () use ($dd) {
+    $s = src("$dd/index.php");
+    check('index.php does not include paloSantoGraphImage/JpGraph', stripos($s, 'paloSantoGraphImage') === FALSE && stripos($s, 'jpgraph') === FALSE);
+    check('index.php has no JpGraph classes or image action', strpos($s, 'PieGraph') === FALSE && strpos($s, 'CanvasGraph') === FALSE && strpos($s, "'image'") === FALSE);
+    check('index.php has no utf8_decode()', strpos($s, 'utf8_decode') === FALSE);
+    check('index.php: CDR DSN via generarDSNSistema()', strpos($s, "generarDSNSistema('asteriskuser', 'asteriskcdrdb')") !== FALSE && strpos($s, "AMPDBPASS") === FALSE);
+    check('index.php: DAHDI regex uses a delimiter that is not in the pattern', strpos($s, '"/^DAHDI/([[:digit:]]+)/i"') === FALSE);
+    $tpl = src("$dd/themes/default/dest_distribution.tpl");
+    check('template: canvas + JSON data, no <img> chart', strpos($tpl, '<canvas id="destDistChart"') !== FALSE
+        && strpos($tpl, 'destDistData = {$CHART_DATA') !== FALSE && strpos($tpl, 'URL_GRAPHIC') === FALSE);
+    check('Chart.js and the chart script ship with the module', is_file("$dd/themes/default/js/Chart.js")
+        && strpos(src("$dd/themes/default/js/javascript.js"), 'new Chart(') !== FALSE);
+});
+
+/* ---------------------------------------------------------- graphic_report */
+
+section('graphic_report: no JpGraph', function () use ($gr) {
+    $s = src("$gr/index.php");
+    check('index.php does not include jpgraph', !preg_match('/(require|include)(_once)?[^;]*jpgraph/i', $s)
+        && strpos($s, 'new PieGraph') === FALSE && strpos($s, 'new CanvasGraph') === FALSE);
+    check('index.php has no utf8_decode()', strpos($s, 'utf8_decode') === FALSE);
+    check('index.php has no image actions (dti/dtf)', strpos($s, 'grafic_') === FALSE && strpos($s, "\$_GET['dti']") === FALSE
+        && strpos($s, "\$_GET['dtf']") === FALSE);
+    check('index.php: DSN via generarDSNSistema()', strpos($s, "generarDSNSistema('asteriskuser', 'asteriskcdrdb')") !== FALSE
+        && strpos($s, 'AMPDBPASS') === FALSE);
+    if (!load_functions("$gr/index.php", array('getAction', 'graphic_report_normalize_date'))) return;
+    check('getAction: only show/report', getAction() === 'report');
+    check('normalize_date: "7 Nov 2026"', graphic_report_normalize_date('7 Nov 2026') === '2026-11-07');
+    check('normalize_date: injection falls back to today', graphic_report_normalize_date("2026-01-01') OR ('1'='1") === date('Y-m-d'));
+    check('normalize_date: impossible date falls back to today', graphic_report_normalize_date('2026-02-31') === date('Y-m-d'));
+});
+
+// getParameter() stand-in for getAction()
+function getParameter($k) { return isset($_POST[$k]) ? $_POST[$k] : (isset($_GET[$k]) ? $_GET[$k] : NULL); }
+
+section('graphic_report: countQueue uses placeholders', function () use ($gr) {
+    if (!load_class_file("$gr/libs/paloSantoExtention.class.php", 'paloSantoExtention')) return;
+    $db = new FakeDB();
+    $db->answers = array('/count/i' => array(array(7)));
+    $p = new paloSantoExtention($db);
+    $r = $p->countQueue("400' OR '1'='1", '2026-11-01', '2026-11-15');
+    list($sql, $params) = end($db->log);
+    check('countQueue returns the count row', is_array($r) && $r[0] == 7);
+    check('countQueue: queue and dates are bound, not interpolated', strpos($sql, "400'") === FALSE && strpos($sql, '2026') === FALSE
+        && $params === array("400' OR '1'='1", '2026-11-01 00:00:00', '2026-11-15 23:59:59'), $sql.' '.var_export($params, TRUE));
+    $p->countQueue('400', "2026-11-01') OR ('1'='1", 'x');
+    list($sql, $params) = end($db->log);
+    check('countQueue: invalid dates are dropped', $params === array('400') && strpos($sql, 'calldate') === FALSE, $sql);
+    $cls = src("$gr/libs/paloSantoExtention.class.php");
+    check('paloSantoExtention: no quoted interpolation left', !preg_match('/\'\$[a-z_]+\'/i', $cls));
+});
+
+section('graphic_report: template escapes chart variables', function () use ($gr) {
+    $tpl = src("$gr/themes/default/extension.tpl");
+    $raw = preg_match_all('/"\{\$[A-Za-z0-9_]+\}"/', $tpl);
+    check('extension.tpl: every chart variable uses |escape:\'javascript\'', $raw === 0
+        && substr_count($tpl, "|escape:'javascript'") >= 7, $tpl);
+});
+
+echo $failures ? "FAILED: $failures\n" : "ALL PASS\n";
+exit($failures ? 1 : 0);

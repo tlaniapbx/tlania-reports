@@ -31,7 +31,7 @@ function _moduleContent(&$smarty, $module_name)
     require_once "libs/misc.lib.php";
     include_once "libs/paloSantoRate.class.php";
     include_once "libs/paloSantoTrunk.class.php";
-    include_once "libs/paloSantoGraphImage.lib.php";
+    // The pie chart is drawn client side with Chart.js (themes/default/js)
 
     //include module files
     include_once "modules/$module_name/configs/default.conf.php";
@@ -111,7 +111,7 @@ function _moduleContent(&$smarty, $module_name)
                 $smarty->assign("mb_title", _tr("Validation Error"));
                 $smarty->assign("mb_message", ""._tr('Date Range spans maximum number of days').":$MAX_DAYS");
             }
-            $value_criteria = $_POST['criteria'];
+            $value_criteria = destDistributionCriteria($_POST['criteria']);
             $arrFilterExtraVars = array("date_start" => $_POST['date_start'], "date_end" => $_POST['date_end'],"criteria"=>$_POST['criteria']);
         } else {
             // Error
@@ -128,8 +128,8 @@ function _moduleContent(&$smarty, $module_name)
 
     } else if(isset($_GET['date_start']) && isset($_GET['date_end'])) {
         //valido que no exista diferencia mayor de 31 dias entre las fechas
-        $date_start = translateDate($_GET['date_start']) . " 00:00:00";
-        $date_end   = translateDate($_GET['date_end']) . " 23:59:59";
+        $date_start = destDistributionDate($_GET['date_start']) . " 00:00:00";
+        $date_end   = destDistributionDate($_GET['date_end']) . " 23:59:59";
 
         $inicio=strtotime($date_start);
         $fin=strtotime($date_end);
@@ -143,7 +143,7 @@ function _moduleContent(&$smarty, $module_name)
             $smarty->assign("mb_message", ""._tr('Date Range spans maximum number of days').":$MAX_DAYS");
         }
 
-        $value_criteria = $_GET['criteria'];
+        $value_criteria = destDistributionCriteria(isset($_GET['criteria']) ? $_GET['criteria'] : '');
         $arrFilterExtraVars = array("date_start" => $_GET['date_start'], "date_end" => $_GET['date_end'],"criteria"=>$_GET['criteria']);
         $htmlFilter = $contenidoModulo=$oFilterForm->fetchForm("$local_templates_dir/dest_dist_filter.tpl", "", $_GET);
     } else {
@@ -151,11 +151,6 @@ function _moduleContent(&$smarty, $module_name)
         $date_end   = date("Y-m-d"). " 23:59:59";
         $htmlFilter = $contenidoModulo=$oFilterForm->fetchForm("$local_templates_dir/dest_dist_filter.tpl", "",
                 array('date_start' => date("d M Y"), 'date_end' => date("d M Y"), 'criteria'=>'minutes'));
-    }
-
-    if (isset($_GET['action']) && $_GET['action'] == 'image') {
-        ejecutarGrafico($value_criteria, $date_start, $date_end);
-        return '';
     }
 
     //obtener los datos a mostrar
@@ -169,24 +164,19 @@ function _moduleContent(&$smarty, $module_name)
     $data_graph = leerDatosGrafico($type_graph, $date_start, $date_end);
     $title_sumary = $data_graph['title_sumary'];
 
-    //contruir la tabla de sumario
-    $smarty->assign('URL_GRAPHIC', construirURL(array(
-                    'module'    =>  $module_name,
-                    'rawmode'   =>  'yes',
-                    'action'    =>  'image',
-                    'criteria'  =>  $value_criteria,
-                    'date_start'=>  date('d M Y', strtotime($date_start)),
-                    'date_end'  =>  date('d M Y', strtotime($date_end)),
-                    )));
+    // Chart.js data, rendered by themes/default/js/javascript.js
+    $smarty->assign('CHART_DATA', destDistributionChartJson($data_graph));
+    $smarty->assign('NO_RECORDS', _tr("No records found"));
 
+    $results = array();
     if (count($data_graph["values"])>0){
         $mostrarSumario=TRUE;
         $total_valores=array_sum($data_graph["values"]);
         $resultados=$data_graph["values"];
         foreach ($resultados as $pos => $valor){
-            $results[]=array($data_graph['legend'][$pos],
+            $results[]=array(htmlspecialchars((string)$data_graph['legend'][$pos], ENT_QUOTES, 'UTF-8'),
                     number_format($valor,2),
-                    number_format(($valor/$total_valores)*100,2)
+                    number_format(($total_valores != 0) ? ($valor/$total_valores)*100 : 0, 2)
                     );
         }
         if (count($results)>1)
@@ -219,11 +209,11 @@ function leerDatosGrafico($type_graph, $date_start, $date_end)
 
     $pDBSQLite = new paloDB($arrConfModule['dsn_conn_database_2']);
     if(!empty($pDBSQLite->errMsg)) {
-        echo ""._tr('ERROR').": $pDBSQLite->errMsg <br>";
+        echo ""._tr('ERROR').": ".htmlspecialchars($pDBSQLite->errMsg, ENT_QUOTES, 'UTF-8')." <br>";
     }
     $pRate = new paloRate($pDBSQLite);
     if(!empty($pRate->errMsg)) {
-        echo ""._tr('ERROR').": $pRate->errMsg <br>";
+        echo ""._tr('ERROR').": ".htmlspecialchars($pRate->errMsg, ENT_QUOTES, 'UTF-8')." <br>";
     }
 
     $pDBSet = new paloDB($arrConf['issabel_dsn']['settings']);
@@ -232,23 +222,22 @@ function leerDatosGrafico($type_graph, $date_start, $date_end)
     $grupos = NULL;
     $troncales = $oTrunk->getExtendedTrunksBill($grupos, $arrConfig['ASTETCDIR']['valor'].'/chan_dahdi.conf');//ej array("DAHDI/1","DAHDI/2");
 
-    $dsn     = $arrConfig['AMPDBENGINE']['valor'] . "://" . $arrConfig['AMPDBUSER']['valor'] . ":" . $arrConfig['AMPDBPASS']['valor'] . "@" .
-        $arrConfig['AMPDBHOST']['valor'] . "/asteriskcdrdb";
-    $pDB     = new paloDB($dsn);
+    $pDB     = new paloDB(generarDSNSistema('asteriskuser', 'asteriskcdrdb'));
     $oCDR    = new paloSantoCDR($pDB);
     $arrCDR  = $oCDR->obtenerCDRs("", 0, $date_start,$date_end, "", "","ANSWERED","outgoing",$troncales);
 
-    $total =$arrCDR['NumRecords'][0];
+    $total = is_array($arrCDR) ? $arrCDR['NumRecords'][0] : 0;
     $num_calls=array();
     $minutos=array();
     $val_charge=array();
     $nombre_rate=array();
     $title_sumary = NULL;
+    $nombres_tarifas = array();
+    $data = array();
 
     if ($total>0){
         foreach($arrCDR['Data'] as $cdr) {
-            if (preg_match("/^DAHDI/([[:digit:]]+)/i",$cdr[4],$regs3)) $trunk='DAHDI/g'.$grupos[$regs3[1]];
-            else $trunk=str_replace(strstr($cdr[4],'-'),'',$cdr[4]);
+            $trunk = destDistributionTrunk($cdr[4], $grupos);
             //tengo que buscar la tarifa para el numero de telefono
             $numero=$cdr[2];
             $tarifa=array();
@@ -258,7 +247,7 @@ function leerDatosGrafico($type_graph, $date_start, $date_end)
             if (!count($tarifa)>0 && ($bExito)) $bExito=$pRate->buscarTarifa($numero,$tarifa,'None');
             if (!$bExito)
             {
-                echo ""._tr('ERROR').": $pRate->errMsg <br>";
+                echo ""._tr('ERROR').": ".htmlspecialchars($pRate->errMsg, ENT_QUOTES, 'UTF-8')." <br>";
             }else
             {
 
@@ -393,85 +382,54 @@ function leerDatosGrafico($type_graph, $date_start, $date_end)
     return $data_graph;
 }
 
-function ejecutarGrafico($value_criteria, $date_start, $date_end)
+// Allowed chart criteria; anything else falls back to "minutes"
+function destDistributionCriteria($criteria)
 {
-    $data_graph = leerDatosGrafico($value_criteria, $date_start, $date_end);
-
-    if (count($data_graph["values"])>0){
-        // Create the Pie Graph.
-        $graph = new PieGraph(630, 220,"auto");
-        $graph->SetUserFont('../liberation-sans/LiberationSans-Regular.ttf');
-        $graph->SetMarginColor('#fafafa');
-        $graph->SetFrame(true,'#999999');
-
-        $graph->legend->SetFillColor("#fafafa");
-        $graph->legend->SetColor("#444444", "#999999");
-        $graph->legend->SetShadow('gray@0.6',4);
-
-        // Set A title for the plot
-        //$graph->title->Set(utf8_decode($data_graph["title"]));
-        $graph->title->Set($data_graph["title"]);
-        $graph->title->SetColor("#444444");
-        $graph->legend->Pos(0.1,0.2);
-        $graph->legend->SetFont(FF_USERFONT);
-
-        // Create 3D pie plot
-        $p1 = new PiePlot3d($data_graph["values"]);
-        $p1->SetCenter(0.4);
-        $p1->SetSize(100);
-
-        // Adjust projection angle
-        $p1->SetAngle(60);
-
-        // Adjsut angle for first slice
-        $p1->SetStartAngle(45);
-
-        // Display the slice values
-        $p1->value->SetColor("black");
-
-        // Add colored edges to the 3D pie
-        // NOTE: You can't have exploded slices with edges!
-        $p1->SetEdge("black");
-
-        $p1->SetLegends($data_graph["legend"]);
-        $graph->Add($p1);
-        $graph->Stroke();
-    }else{
-        $graph = new CanvasGraph(630,220,"auto");
-        $graph->SetUserFont('../liberation-sans/LiberationSans-Regular.ttf');
-        //$title = new Text(utf8_decode($data_graph["title"]));
-        $title = new Text($data_graph["title"]);
-        $title->ParagraphAlign('center');
-        //$title->SetFont(FF_FONT2,FS_BOLD);
-        $title->SetFont(FF_USERFONT);
-        $title->SetMargin(3);
-        $title->SetAlign('center');
-        $title->Center(0,630,110);
-        $graph->AddText($title);
-
-        //$t1 = new Text(utf8_decode(_tr("No records found")));
-        $t1 = new Text(_tr("No records found"));
-        $t1->SetBox("white","black",true);
-        $t1->ParagraphAlign("center");
-        $t1->SetColor("black");
-        $t1->SetFont(FF_USERFONT);
-
-        $graph->AddText($t1);
-        $graph->img->SetColor('navy');
-        $graph->img->SetTextAlign('center','bottom');
-        $graph->img->Rectangle(0,0,629,219);
-        $graph->Stroke();
-        /*
-        //no hay datos - por ahora muestro una imagen en blanco con mensaje no records found
-        header('Content-type: image/png');
-        $titulo=utf8_decode($data_graph["title"]);
-        $im = imagecreate(630, 220);
-        $background_color = imagecolorallocate($im, 255, 255, 255);
-        $text_color = imagecolorallocate($im, 233, 14, 91);
-        imagestring($im, 10, 5, 5, $titulo. "  -  No records found", $text_color);
-        imagepng($im);
-        imagedestroy($im);*/
-    }
+    return (is_string($criteria) && in_array($criteria, array('minutes', 'num_calls', 'charge'), TRUE))
+        ? $criteria : 'minutes';
 }
 
+// "d M Y" (or yyyy-mm-dd) to yyyy-mm-dd; today when invalid
+function destDistributionDate($sDate)
+{
+    $sDate = is_string($sDate) ? $sDate : '';
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/D', $sDate)) {
+        $sDate = translateDate($sDate);
+        $sDate = is_string($sDate) ? $sDate : '';
+    }
+    if (preg_match('/^(\d{4})-(\d{1,2})-(\d{1,2})$/D', $sDate, $regs) &&
+        checkdate((int)$regs[2], (int)$regs[3], (int)$regs[1])) {
+        return sprintf('%04d-%02d-%02d', $regs[1], $regs[2], $regs[3]);
+    }
+    return date('Y-m-d');
+}
+
+/**
+ * Trunk a rate is looked up with, from the CDR dstchannel: DAHDI ports map to
+ * their group ("DAHDI/3-1" -> "DAHDI/g<group>"), every other channel loses its
+ * "-<suffix>" ("PJSIP/my-trunk-0000002a" -> "PJSIP/my-trunk").
+ */
+function destDistributionTrunk($channel, $grupos)
+{
+    $channel = (string)$channel;
+    if (preg_match('!^DAHDI/([[:digit:]]+)!i', $channel, $regs) &&
+        is_array($grupos) && isset($grupos[(int)$regs[1]])) {
+        return 'DAHDI/g'.$grupos[(int)$regs[1]];
+    }
+    return preg_replace('/-[^-\/]*$/', '', $channel);
+}
+
+// Chart data as JSON that is safe to print inside a <script> element
+function destDistributionChartJson($data_graph)
+{
+    $legend = array();
+    foreach ($data_graph['legend'] as $l) $legend[] = (string)$l;
+    $values = array();
+    foreach ($data_graph['values'] as $v) $values[] = round((float)$v, 2);
+    return json_encode(array(
+        'title'  => (string)$data_graph['title'],
+        'labels' => $legend,
+        'values' => $values,
+    ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
+}
 ?>

@@ -23,24 +23,24 @@
 			<td width="15%"><b>{$Prefix.LABEL}: <span  class="required">*</span></b></td>
 			<td width="25%">*</td>
 			<td><b>{$Rate.LABEL} {$by_min}:<span  class="required">*</span></b></td>
-			<td><b><a href="index.php?menu=currency" style="text-decoration:none;">{$currency}</a>&nbsp;</b>{$Rate.INPUT}</td>
+			<td><b><a href="index.php?menu=currency" style="text-decoration:none;">{$currency|escape:'html'}</a>&nbsp;</b>{$Rate.INPUT}</td>
 			<td><b>{$Hidden_Digits.LABEL}: <span  class="required">*</span></b></td>
 			<td>{$Hidden_Digits.INPUT}</td>
       </tr>
       <tr>
 			<td><b>{$Name.LABEL}: <span  class="required">*</span></b></td>
-			<td>{$name}</td>
+			<td>{$name|escape:'html'}</td>
 			<td><b>{$Rate_offset.LABEL}: <span  class="required">*</span></b></td>
-			<td><b><a href="index.php?menu=currency" style="text-decoration:none;">{$currency}</a>&nbsp;</b>{$Rate_offset.INPUT}</td>
+			<td><b><a href="index.php?menu=currency" style="text-decoration:none;">{$currency|escape:'html'}</a>&nbsp;</b>{$Rate_offset.INPUT}</td>
 			<td><b>{$Trunk.LABEL}: <span  class="required">*</span></b></td>
 			<td>*</td>
       </tr>
 		{else}
 	  <tr>
 			<td width="15%"><b>{$Prefix.LABEL}: <span  class="required">*</span></b></td>
-			<td width="25%">{$prefix}</td>
+			<td width="25%">{$prefix|escape:'html'}</td>
             <td><b>{$Rate.LABEL} {$by_min}: <span  class="required">*</span></b></td>
-            <td><b><a style="text-decoration:none;" href="index.php?menu=currency">{$currency}</a>&nbsp;</b>{$Rate.INPUT}</td>
+            <td><b><a style="text-decoration:none;" href="index.php?menu=currency">{$currency|escape:'html'}</a>&nbsp;</b>{$Rate.INPUT}</td>
             <td><b>{$Hidden_Digits.LABEL}: <span  class="required">*</span></b></td>
             <td>{$Hidden_Digits.INPUT}</td>
       </tr>
@@ -48,7 +48,7 @@
             <td><b>{$Name.LABEL}: <span  class="required">*</span></b></td>
             <td>{$Name.INPUT}</td>
 			<td><b>{$Rate_offset.LABEL}: <span  class="required">*</span></b></td>
-			<td><b><a href="index.php?menu=currency" style="text-decoration:none;">{$currency}</a>&nbsp;</b>{$Rate_offset.INPUT}</td>
+			<td><b><a href="index.php?menu=currency" style="text-decoration:none;">{$currency|escape:'html'}</a>&nbsp;</b>{$Rate_offset.INPUT}</td>
             <td><b>{$Trunk.LABEL}: <span  class="required">*</span></b></td>
             <td>{$Trunk.INPUT}</td>
       </tr>
@@ -89,7 +89,7 @@
                     <td class="table_data" align="center" style="color: green;">{$Obsolete}</td>
                     {/if}
                 {else}
-                    <td class="table_data" align="center" style="color: green;">{$rate2}</td>
+                    <td class="table_data" align="center" style="color: green;">{$rate2|escape:'html'}</td>
                 {/if}
             {/if}
             {/foreach}
@@ -104,7 +104,7 @@
                     <td align="center" class="table_data">{$Obsolete}</td>
                     {/if}
                 {else}
-                    <td align="center" class="table_data">{$rate2}</td>
+                    <td align="center" class="table_data">{$rate2|escape:'html'}</td>
                 {/if}
             {/if}
             {/foreach}
@@ -113,5 +113,5 @@
     {/foreach}
 </table>
 
-<input type="hidden" name="id_rate" value="{$id_rate}">
+<input type="hidden" name="id_rate" value="{$id_rate|escape:'html'}">
 </form>

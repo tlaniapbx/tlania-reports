@@ -32,5 +32,6 @@ $arrLangModule=array(
 "Trunk Bill Configuration"=>"Trunk Bill Configuration",
 "Trunk"=>"Trunk",
 "Billing Capable"=>"Billing Capable",
+    "Invalid or expired form token, please try again" => "Invalid or expired form token, please try again",
 );
 ?>

@@ -157,6 +157,8 @@ function reportBillingRates($smarty, $module_name, $local_templates_dir, &$pDB, 
         $arrResult = $pBillingRates->getBillingRates($limit, $offset);
         if(is_array($arrResult) && $totalBillingRates>0){
             foreach($arrResult as $key => $value){
+                $value = array_map('billingRatesEscape', $value);
+                $value['id'] = (int)$value['id'];
                 if($value['name']=="Default"){
                     $default = _tr('Default');
                     $arrTmp[0] = "<font color='green'>*</font>";
@@ -226,7 +228,7 @@ function reportBillingNewRate($smarty, $module_name, $local_templates_dir, &$pDB
     $smarty->assign("Date_close",_tr("Date close"));
 
     $htmlForm = $oForm->fetchForm("$local_templates_dir/new_rate.tpl",_tr("New_rate"), $_DATA);
-    $content  = "<form  method='POST' style='margin-bottom:0;' action='?menu=$module_name'>".$htmlForm."</form>";
+    $content  = billingRatesFormWrap("?menu=$module_name", $htmlForm);
     return $content;
 }
 
@@ -235,7 +237,11 @@ function reportBillingEditRate($smarty, $module_name, $local_templates_dir, &$pD
      $_DATA  = $_POST;
      $id = getParameter("id");
      $pBillingRates = new paloSantoBillingRates($pDB);
-     $arrData = $pBillingRates->getBillingRatesById($id); //obtain the rate
+     $arrData = billingRatesValidId($id) ? $pBillingRates->getBillingRatesById($id) : NULL; //obtain the rate
+     if (!is_array($arrData)) {
+         $smarty->assign("mb_message", _tr("Rate ID is not valid"));
+         return reportBillingRates($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
+     }
      $arrTrunks = $pBillingRates->getTrunks($pDB2); //obtain the trunks for billing
      $arrForm = createEditForm($arrTrunks);
      $oForm = new paloForm($smarty,$arrForm);
@@ -270,11 +276,11 @@ function reportBillingEditRate($smarty, $module_name, $local_templates_dir, &$pD
      $smarty->assign("Current",_tr("Current"));
      $smarty->assign("text_info",_tr("This option allow to create a new rate and keep the history of their rates, or if not only edit the current rate values."));
      $arrRates = $pBillingRates->getRatesPast($id);
-     $arrRates = setEmptySpaces($arrRates);
+     $arrRates = setEmptySpaces(is_array($arrRates) ? $arrRates : array());
      $smarty->assign("arrRates",$arrRates);
 
      $htmlForm = $oForm->fetchForm("$local_templates_dir/edit_rate.tpl",_tr("Edit Rate"), $_DATA);
-     $content  = "<form  method='POST' style='margin-bottom:0;' action='?menu=$module_name&id=$id&namerate=".$arrData['name']."'>".$htmlForm."</form>";
+     $content  = billingRatesFormWrap("?menu=$module_name&id=".(int)$id."&namerate=".rawurlencode((string)$arrData['name']), $htmlForm);
      return $content;
 }
 
@@ -290,7 +296,7 @@ function reportBillingImportRate($smarty, $module_name, $local_templates_dir, &$
     $smarty->assign("by_min",_tr("by_min"));
     $smarty->assign("alert_import",_tr("alert_import"));
     $htmlForm = $oForm->fetchForm("$local_templates_dir/import_rate.tpl",_tr("import_rate"), $_DATA);
-    $content  = "<form  method='POST' enctype='multipart/form-data' style='margin-bottom:0;' action='?menu=$module_name'>".$htmlForm."</form>";
+    $content  = billingRatesFormWrap("?menu=$module_name", $htmlForm, TRUE);
     return $content;
 }
 
@@ -299,7 +305,11 @@ function reportBillingViewRate($smarty, $module_name, $local_templates_dir, &$pD
     $_DATA  = $_POST;
     $id = getParameter("id");
     $pBillingRates = new paloSantoBillingRates($pDB);
-    $arrData = $pBillingRates->getBillingRatesById($id); //obtain the rate
+    $arrData = billingRatesValidId($id) ? $pBillingRates->getBillingRatesById($id) : NULL; //obtain the rate
+    if (!is_array($arrData)) {
+        $smarty->assign("mb_message", _tr("Rate ID is not valid"));
+        return reportBillingRates($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
+    }
     $arrTrunks = $pBillingRates->getTrunks($pDB2);
     $arrForm = createViewForm($arrTrunks);
     $oForm = new paloForm($smarty,$arrForm);
@@ -337,7 +347,7 @@ function reportBillingViewRate($smarty, $module_name, $local_templates_dir, &$pD
     $smarty->assign("Date_close",_tr("Date close"));
 
     $htmlForm = $oForm->fetchForm("$local_templates_dir/view_rate.tpl",_tr("View Rate"), $_DATA);
-    $content  = "<form  method='POST' style='margin-bottom:0;' action='?menu=$module_name&id=$id'>".$htmlForm."</form>";
+    $content  = billingRatesFormWrap("?menu=$module_name&id=".(int)$id, $htmlForm);
     return $content;
 }
 
@@ -345,33 +355,51 @@ function obtainResultOperationRate($smarty, $module_name, $local_templates_dir, 
     $_DATA  = $_POST;
     $pBillingRates = new paloSantoBillingRates($pDB);
 
-     //obtain parameters from new rates
-     $prefix_new      = htmlspecialchars(getParameter("Prefix"));
-     $name_new        = htmlspecialchars(getParameter("Name"));
-     $rate_new        = htmlspecialchars(getParameter("Rate"));
-     $rate_offset_new = htmlspecialchars(getParameter("Rate_offset"));
-     $trunk_new       = htmlspecialchars(getParameter("Trunk"));
-     $hidden_digits   = htmlspecialchars(getParameter("Hidden_Digits"));
+     // Every write needs the per-session form token (CSRF protection)
+     if (!billingRatesCsrfValid(isset($_POST['billing_rates_csrf']) ? $_POST['billing_rates_csrf'] : NULL)) {
+         $smarty->assign("mb_title", _tr("Validation Error"));
+         $smarty->assign("mb_message", _tr("Invalid or expired form token, please try again"));
+         return reportBillingRates($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
+     }
+
+     //obtain parameters from new rates (escaped on output, not here)
+     $prefix_new      = trim((string)getParameter("Prefix"));
+     $name_new        = trim((string)getParameter("Name"));
+     $rate_new        = trim((string)getParameter("Rate"));
+     $rate_offset_new = trim((string)getParameter("Rate_offset"));
+     $trunk_new       = (string)getParameter("Trunk");
+     $hidden_digits   = (string)getParameter("Hidden_Digits");
      $id              = getParameter("id");
      $edit            = getParameter("namerate");
      $varUpdate       = getParameter("checkUpdate");
-     //exists Default rate in rate.db
-     $pBillingRates->existsDefaultRate($pDB3);
 
      $action = getAction();
+     if (in_array($action, array('delete', 'save_edit')) && !billingRatesValidId($id)) {
+         $smarty->assign("mb_message", _tr("Rate ID is not valid"));
+         return reportBillingRates($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
+     }
+     //exists Default rate in rate.db
+     $pBillingRates->existsDefaultRate($pDB3);
      //into to create new rate
      if($action=="save_new"){
         $arrTrunks = $pBillingRates->getTrunks($pDB2);
         $arrFormNew = createFormNew($arrTrunks);
         $oForm = new paloForm($smarty,$arrFormNew);
 
-        if(!$oForm->validateForm($_POST)) {
+        $arrRecordErrors = billingRatesValidateRecord(array(
+            'Prefix' => $prefix_new, 'Name' => $name_new, 'Rate' => $rate_new,
+            'Rate_offset' => $rate_offset_new, 'Hidden_Digits' => $hidden_digits,
+            'Trunk' => $trunk_new), $arrTrunks);
+        if(!$oForm->validateForm($_POST) || count($arrRecordErrors) > 0) {
             $strErrorMsg = "<b>"._tr('The following fields contain errors').":</b><br/>";
             $arrErrores = $oForm->arrErroresValidacion;
             if(is_array($arrErrores) && count($arrErrores) > 0){
                 foreach($arrErrores as $k=>$v) {
-                    $strErrorMsg .= "$k: [$v[mensaje]] <br /> ";
+                    $strErrorMsg .= billingRatesEscape($k).": [".billingRatesEscape($v['mensaje'])."] <br /> ";
                 }
+            }
+            foreach ($arrRecordErrors as $k => $v) {
+                $strErrorMsg .= billingRatesEscape($k).": [".billingRatesEscape($v)."] <br /> ";
             }
             $smarty->assign("mb_message", $strErrorMsg);
             $content=reportBillingNewRate($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
@@ -419,18 +447,31 @@ function obtainResultOperationRate($smarty, $module_name, $local_templates_dir, 
           $arrTrunks = $pBillingRates->getTrunks($pDB2);
           $arrFormEdit = createEditForm($arrTrunks);
           $oForm = new paloForm($smarty,$arrFormEdit);
+          // Whether this is the Default rate comes from the database, not the URL
+          $rateCurrent = $pBillingRates->getBillingRatesById($id);
+          $edit = (is_array($rateCurrent) && $rateCurrent['name'] == 'Default') ? 'Default' : '';
           if($edit == 'Default'){
-              $trunk_new = isset($trunk_new)?$trunk_new:"";
-              $prefix_new = isset($prefix_new)?$prefix_new:"";
-              $name_new = isset($name_new)?$name_new:"Default";
+              $trunk_new = "";
+              $prefix_new = "";
+              $name_new = "Default";
+              $_POST['Name'] = $name_new;
+              $_POST['Prefix'] = '*';
+              $_POST['Trunk'] = '*';
           }
-          if(!$oForm->validateForm($_POST)) {
+          $arrRecordErrors = billingRatesValidateRecord(array(
+              'Name' => $name_new, 'Rate' => $rate_new,
+              'Rate_offset' => $rate_offset_new, 'Hidden_Digits' => $hidden_digits,
+              'Trunk' => $trunk_new), ($edit == 'Default') ? NULL : $arrTrunks, FALSE);
+          if(!$oForm->validateForm($_POST) || count($arrRecordErrors) > 0) {
               $strErrorMsg = "<b>"._tr('The following fields contain errors').":</b><br/>";
               $arrErrores = $oForm->arrErroresValidacion;
               if(is_array($arrErrores) && count($arrErrores) > 0){
                   foreach($arrErrores as $k=>$v) {
-                      $strErrorMsg .= "$k: [$v[mensaje]] <br /> ";
+                      $strErrorMsg .= billingRatesEscape($k).": [".billingRatesEscape($v['mensaje'])."] <br /> ";
                   }
+              }
+              foreach ($arrRecordErrors as $k => $v) {
+                  $strErrorMsg .= billingRatesEscape($k).": [".billingRatesEscape($v)."] <br /> ";
               }
               //into to edit rate but the field are empty
               $smarty->assign("mb_message", $strErrorMsg);
@@ -526,7 +567,9 @@ function obtainResultOperationRate($smarty, $module_name, $local_templates_dir, 
      }
      if($action=="save_import"){
         $arrErrorMsg = array();
-        if(!preg_match('/.*\.csv$/', $_FILES['importcsv']['name'])){
+        if(!isset($_FILES['importcsv']['name'], $_FILES['importcsv']['tmp_name']) ||
+            !is_string($_FILES['importcsv']['name']) ||
+            !preg_match('/\.csv$/Di', $_FILES['importcsv']['name'])){
             $smarty->assign("mb_message", _tr("Invalid_file_extension"));
             $content = reportBillingImportRate($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
             return $content;
@@ -534,79 +577,35 @@ function obtainResultOperationRate($smarty, $module_name, $local_templates_dir, 
             if(is_uploaded_file($_FILES['importcsv']['tmp_name']))
             {
                 $arrTrunks = $pBillingRates->getTrunks($pDB2); //obtain the trunks for billing
-                $arrForm = createFormNew($arrTrunks);
-                $oForm = new paloForm($smarty,$arrForm);
-
-                //$count=0;
-                $row = 1;
-                if ($handle = fopen($_FILES['importcsv']['tmp_name'], "r")) {
-                    $rate_val = fgetcsv($handle, 4096);
-                    //Linea 1 header ignorada
-                    //Desde linea 2 son datos
-                    $pDB->beginTransaction();
-                    while (($rate_val = fgetcsv($handle, 4096)) !== FALSE) {
-                        $record=array('Prefix'        => trim($rate_val[0]),
-                                      'Name'          => trim($rate_val[1]),
-                                      'Rate'          => trim($rate_val[2]),
-                                      'Rate_offset'   => trim(($rate_val[3]==0?'0.0':$rate_val[3])),
-                                      'Hidden_Digits' => trim($rate_val[4]),
-                                      'Trunk'         => trim($rate_val[5]));
-                        if($oForm->validateForm($record))
-                        {
-                            $dig = $rate_val[4];
-                            if($rate_val[4]=="")
-                                $dig=0;
-                            $result = create_rate($pBillingRates,trim($rate_val[0]),trim($rate_val[1]),trim($rate_val[2]),trim($rate_val[3]),trim($rate_val[5]),$dig);
-                            if($result == "name"){
-                                $pDB->rollBack();
-                                $smarty->assign("mb_message", _tr("Error rate name already exists in database or is duplicated in csv file"));
-                                $content = reportBillingImportRate($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
-                                return $content;
-                            }
-                            if($result == "prefix"){
-                                $pDB->rollBack();
-                                $smarty->assign("mb_message", _tr("The prefix already exists with the same Trunk in database or is duplicated in csv file"));
-                                $content = reportBillingImportRate($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
-                                return $content;
-                            }
-                            if($result == "error"){
-                                $pDB->rollBack();
-                                $smarty->assign("mb_message", _tr("error_CVS"));
-                                $content = reportBillingImportRate($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
-                                return $content;
-                            }
-                        }else
-                            $arrErrorMsg[_tr("Validation Error")][$count] = $oForm->arrErroresValidacion;
+                $parsed = billingRatesParseCsv($_FILES['importcsv']['tmp_name'], $arrTrunks);
+                if (count($parsed['errors']) > 0) {
+                    $strErrorMsg = "<b><font color=\"red\">"._tr("Validation Error").":</font></b><br>";
+                    foreach ($parsed['errors'] as $line => $error_msg) {
+                        $strErrorMsg .= _tr("Error on line").": ".(int)$line."  ".billingRatesEscape($error_msg)."<br>";
                     }
-                    fclose($handle);
+                    $smarty->assign("mb_message", $strErrorMsg);
+                    $content = reportBillingImportRate($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
+                    return $content;
                 }
-                if($arrErrorMsg!=""){
-                    $pDB->rollBack();
-                    foreach ($arrErrorMsg as $Error_type => $on_line)
-                    {
-                        $strErrorMsg.= "<B><font color=\"red\">".$Error_type.":</font></B><BR>";
-                        foreach ($on_line as $line=>$error_msg)
-                        {
-                                if (is_array($error_msg)) foreach ($error_msg as $k=>$msg)
-                                {
-                                    if (!is_array($msg)) $error_msg=$msg;
-                                    else foreach ($msg as $v) $error_msg= $k." has ".$v;
-                                }
-                                    $strErrorMsg.= _tr("Error on line").": ". $line."  ".$error_msg."<br>";
-                        }
-                        $strErrorMsg.='<BR>';
-                    }
-                    if($strErrorMsg!=""){
-                        $smarty->assign("mb_message", $strErrorMsg);
+                $pDB->beginTransaction();
+                foreach ($parsed['records'] as $record) {
+                    $result = create_rate($pBillingRates, $record['Prefix'], $record['Name'],
+                        $record['Rate'], $record['Rate_offset'], $record['Trunk'], $record['Hidden_Digits']);
+                    $sErrorKey = NULL;
+                    if ($result == "name") $sErrorKey = "Error rate name already exists in database or is duplicated in csv file";
+                    if ($result == "prefix") $sErrorKey = "The prefix already exists with the same Trunk in database or is duplicated in csv file";
+                    if ($result == "error") $sErrorKey = "error_CVS";
+                    if (!is_null($sErrorKey)) {
+                        $pDB->rollBack();
+                        $smarty->assign("mb_message", _tr($sErrorKey));
                         $content = reportBillingImportRate($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
                         return $content;
                     }
-                }else{
-                    $pDB->commit();
-                    $smarty->assign("mb_message", _tr("File was imported successful"));
-                    $content = reportBillingRates($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
-                    return $content;
                 }
+                $pDB->commit();
+                $smarty->assign("mb_message", _tr("File was imported successful"));
+                $content = reportBillingRates($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
+                return $content;
             }else{
                 $smarty->assign("mb_message", _tr("File_error"));
                 $content = reportBillingImportRate($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
@@ -907,5 +906,123 @@ function getAction()
         return "import_rate";
     else
         return "report"; //cancel
+}
+
+// HTML-escape a value read from the rate database or the request
+function billingRatesEscape($s)
+{
+    return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
+}
+
+// Rate IDs are positive integers
+function billingRatesValidId($id)
+{
+    return (is_int($id) && $id > 0) || (is_string($id) && preg_match('/^[1-9][0-9]*$/D', $id));
+}
+
+// Per-session token that every rate write must send back (CSRF protection)
+function billingRatesCsrfToken()
+{
+    if (!isset($_SESSION['billing_rates_csrf']) || !is_string($_SESSION['billing_rates_csrf'])
+        || strlen($_SESSION['billing_rates_csrf']) < 32) {
+        $_SESSION['billing_rates_csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['billing_rates_csrf'];
+}
+
+function billingRatesCsrfValid($token)
+{
+    return is_string($token) && $token !== ''
+        && isset($_SESSION['billing_rates_csrf']) && is_string($_SESSION['billing_rates_csrf'])
+        && $_SESSION['billing_rates_csrf'] !== ''
+        && hash_equals($_SESSION['billing_rates_csrf'], $token);
+}
+
+function billingRatesFormWrap($action, $htmlForm, $multipart = FALSE)
+{
+    $token = billingRatesEscape(billingRatesCsrfToken());
+    $action = billingRatesEscape($action);
+    $enctype = $multipart ? " enctype='multipart/form-data'" : '';
+    return "<form method='POST'$enctype style='margin-bottom:0;' action='$action'>".
+        "<input type='hidden' name='billing_rates_csrf' value='$token' />".$htmlForm."</form>";
+}
+
+/**
+ * Validate one rate record (form submission or CSV line).
+ *
+ * @param   array   $record     Prefix, Name, Rate, Rate_offset, Hidden_Digits, Trunk
+ * @param   mixed   $arrTrunks  Allowed trunks (trunk => trunk), or NULL to skip the check
+ * @param   bool    $bPrefix    TRUE when Prefix must be validated
+ *
+ * @return  array   field => error message, empty when the record is valid
+ */
+function billingRatesValidateRecord($record, $arrTrunks, $bPrefix = TRUE)
+{
+    $errors = array();
+    $get = function ($k) use ($record) {
+        return (isset($record[$k]) && is_scalar($record[$k])) ? trim((string)$record[$k]) : '';
+    };
+    if ($bPrefix && !preg_match('/^[0-9*#+]{1,50}$/D', $get('Prefix')))
+        $errors['Prefix'] = _tr('Prefix must contain only digits, *, # or +');
+    $name = $get('Name');
+    if ($name === '' || strlen($name) > 200 || preg_match('/[\x00-\x1f]/', $name))
+        $errors['Name'] = _tr('Name is required (up to 200 characters)');
+    foreach (array('Rate', 'Rate_offset') as $k) {
+        if (!preg_match('/^[0-9]+(\.[0-9]+)?$/D', $get($k)))
+            $errors[$k] = _tr('Value must be a non-negative number');
+    }
+    $digits = $get('Hidden_Digits');
+    if ($digits !== '' && !(preg_match('/^[0-9]{1,2}$/D', $digits) && (int)$digits <= 10))
+        $errors['Hidden_Digits'] = _tr('Hidden digits must be a number from 0 to 10');
+    if (is_array($arrTrunks) && !in_array($get('Trunk'), array_map('strval', array_keys($arrTrunks)), TRUE))
+        $errors['Trunk'] = _tr('Trunk is not a billing capable trunk');
+    return $errors;
+}
+
+/**
+ * Read a rate CSV file: header line, then
+ * "Prefix","Name","Rate","Rate Offset","Hidden Digits","Trunk".
+ * Fields follow RFC 4180 (doubled quotes, no backslash escape).
+ *
+ * @return  array   'records' => list of normalized records,
+ *                  'errors'  => line number => message
+ */
+function billingRatesParseCsv($sFile, $arrTrunks)
+{
+    $result = array('records' => array(), 'errors' => array());
+    $handle = @fopen($sFile, 'r');
+    if (!$handle) {
+        $result['errors'][0] = _tr('File_error');
+        return $result;
+    }
+    fgetcsv($handle, 4096, ',', '"', ''); // header line is ignored
+    $line = 1;
+    while (($rate_val = fgetcsv($handle, 4096, ',', '"', '')) !== FALSE) {
+        $line++;
+        if ($rate_val === array(NULL)) continue; // blank line
+        if (count($rate_val) < 6) {
+            $result['errors'][$line] = _tr('Expected 6 fields');
+            continue;
+        }
+        $record = array(
+            'Prefix'        => trim((string)$rate_val[0]),
+            'Name'          => trim((string)$rate_val[1]),
+            'Rate'          => trim((string)$rate_val[2]),
+            'Rate_offset'   => trim((string)$rate_val[3]),
+            'Hidden_Digits' => trim((string)$rate_val[4]),
+            'Trunk'         => trim((string)$rate_val[5]));
+        if ($record['Rate_offset'] === '') $record['Rate_offset'] = '0';
+        $errors = billingRatesValidateRecord($record, $arrTrunks);
+        if (count($errors) > 0) {
+            $msg = array();
+            foreach ($errors as $k => $v) $msg[] = "$k: $v";
+            $result['errors'][$line] = implode('; ', $msg);
+            continue;
+        }
+        $record['Hidden_Digits'] = ($record['Hidden_Digits'] === '') ? 0 : (int)$record['Hidden_Digits'];
+        $result['records'][] = $record;
+    }
+    fclose($handle);
+    return $result;
 }
 ?>

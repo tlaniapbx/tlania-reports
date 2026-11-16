@@ -23,5 +23,5 @@
   </td>
 </tr>
 </table>
-<input type="hidden" name="id_rate" value="{$id_rate}">
+<input type="hidden" name="id_rate" value="{$id_rate|escape:'html'}">
 </form>

@@ -100,18 +100,20 @@ COUNT_CALLS_BY_EXTENSION;
 
     function countQueue($queue, $date_ini, $date_fin)
     {
-        $query = "SELECT count(*) FROM cdr WHERE dst='$queue' ";
+        $query = "SELECT count(*) FROM cdr WHERE dst = ?";
+        $param = array((string)$queue);
+        $sDatePattern = '/^\d{4}-\d{2}-\d{2}$/D';
 
-        if( strlen($date_ini) >= 5 ){
-            if( strlen($date_fin) <= 5 )
-                $query .= " and ( TO_DAYS( DATE(calldate) ) > TO_DAYS( '$date_ini') OR TO_DAYS( DATE(calldate) ) = TO_DAYS( '$date_ini') )";
-            else{
-                $query .= " and ( TO_DAYS( DATE(calldate) ) > TO_DAYS( '$date_ini') OR TO_DAYS( DATE(calldate) ) = TO_DAYS( '$date_ini') )  ";
-                $query .= " and ( TO_DAYS( DATE(calldate) ) < TO_DAYS( '$date_fin') OR TO_DAYS( DATE(calldate) ) = TO_DAYS( '$date_fin') ) ";
+        if (is_string($date_ini) && preg_match($sDatePattern, $date_ini)) {
+            $query .= " AND calldate >= ?";
+            $param[] = $date_ini.' 00:00:00';
+            if (is_string($date_fin) && preg_match($sDatePattern, $date_fin)) {
+                $query .= " AND calldate <= ?";
+                $param[] = $date_fin.' 23:59:59';
             }
         }
 
-        $result = $this->_DB->getFirstRowQuery($query);
+        $result = $this->_DB->getFirstRowQuery($query, FALSE, $param);
 
         if( $result == false ){
             $this->errMsg = $this->_DB->errMsg;

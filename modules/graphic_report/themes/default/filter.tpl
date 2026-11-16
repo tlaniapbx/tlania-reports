@@ -19,10 +19,10 @@
         <td><input class="button" type="submit" name="show" value="{$SHOW}"></td>
     </tr>
 </table>
-<input type="hidden" name="nav" value="{$nav_value}" />
-<input type="hidden" name="start" value="{$start_value}" />
-<input type="hidden" name="date_1" value="{$date_1}" />
-<input type="hidden" name="date_2" value="{$date_2}" />
+<input type="hidden" name="nav" value="{$nav_value|escape:'html'}" />
+<input type="hidden" name="start" value="{$start_value|escape:'html'}" />
+<input type="hidden" name="date_1" value="{$date_1|escape:'html'}" />
+<input type="hidden" name="date_2" value="{$date_2|escape:'html'}" />
 
 <!--// solo para que pase el error llamado del popup --> 
 <input type="hidden" name="phone_type" id="phone_type"  value="" />

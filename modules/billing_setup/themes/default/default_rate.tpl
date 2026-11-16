@@ -1,4 +1,5 @@
 <form method="POST">
+<input type="hidden" name="billing_setup_csrf" value="{$billing_setup_csrf|escape:'html'}" />
 <table width="99%" border="0" cellspacing="0" cellpadding="0" align="center">
 
 <tr>

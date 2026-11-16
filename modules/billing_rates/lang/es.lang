@@ -75,5 +75,13 @@ $arrLangModule = array(
     "File was imported successful" => "Archivo fue importado exitosamente",
     "Error rate name already exists in database or is duplicated in csv file" => "Error nombre de la tarifa ya existe en la base de datos o esta duplicada en el archivo csv",
     "The prefix already exists with the same Trunk in database or is duplicated in csv file" => "Prefijo ya existe con la misma troncal o está duplicado en el archivo csv",
+    "Invalid or expired form token, please try again" => "Token de formulario inválido o expirado, intente de nuevo",
+    "Rate ID is not valid" => "El ID de tarifa no es válido",
+    "Prefix must contain only digits, *, # or +" => "El prefijo solo puede contener dígitos, *, # o +",
+    "Name is required (up to 200 characters)" => "El nombre es obligatorio (hasta 200 caracteres)",
+    "Value must be a non-negative number" => "El valor debe ser un número no negativo",
+    "Hidden digits must be a number from 0 to 10" => "Los dígitos ocultos deben ser un número de 0 a 10",
+    "Trunk is not a billing capable trunk" => "La troncal no está habilitada para tarifación",
+    "Expected 6 fields" => "Se esperaban 6 campos",
 );
 ?>

@@ -20,26 +20,26 @@
     <table width="100%" border="0" cellspacing="0" cellpadding="0" class="tabForm">
       <tr>
 			<td width="15%"><b>{$Prefix.LABEL}: </b></td>
-			<td width="25%">{$prefix}</td>
+			<td width="25%">{$prefix|escape:'html'}</td>
 			<td><b>{$Rate.LABEL} {$by_min}:</b></td>
-			<td><b><a href="index.php?menu=currency" style="text-decoration:none;">{$currency}</a>&nbsp;</b>{$rate}</td>
+			<td><b><a href="index.php?menu=currency" style="text-decoration:none;">{$currency|escape:'html'}</a>&nbsp;</b>{$rate|escape:'html'}</td>
 			<td><b>{$Creation_Date.LABEL}: </b></td>
-			<td>{$creation_date}</td>
+			<td>{$creation_date|escape:'html'}</td>
       </tr>
       <tr>
 			<td><b>{$Name.LABEL}: </b></td>
-			<td>{$name}</td>
+			<td>{$name|escape:'html'}</td>
 			<td><b>{$Rate_offset.LABEL}: </b></td>
-			<td><b><a href="index.php?menu=currency" style="text-decoration:none;">{$currency}</a>&nbsp;</b>{$rate_offset}</td>
+			<td><b><a href="index.php?menu=currency" style="text-decoration:none;">{$currency|escape:'html'}</a>&nbsp;</b>{$rate_offset|escape:'html'}</td>
 			<td><b>{$Trunk.LABEL}: </b></td>
-			<td>{$trunk}</td>
+			<td>{$trunk|escape:'html'}</td>
 			<td><b>{$Hidden_Digits.LABEL}: </b></td>
-			<td>{$hidden_digits}</td>
+			<td>{$hidden_digits|escape:'html'}</td>
       </tr>
     </table>
   </td>
 </tr>
 </table>
 
-<input type="hidden" name="id_rate" value="{$id_rate}">
+<input type="hidden" name="id_rate" value="{$id_rate|escape:'html'}">
 </form>

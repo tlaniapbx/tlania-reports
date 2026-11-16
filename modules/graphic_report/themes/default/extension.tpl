@@ -1,12 +1,11 @@
 <script>
-//var lang = "{$LANG}";
-var chartLabels = "{$chartLabels}";
-var chartData = "{$chartData}";
-var chartData2 = "{$chartData2}";
-var chartType = "{$Chart}";
-var chartTitle = "{$chartTitle}";
-var chartTitle2 = "{$chartTitle2}";
-var noData = "{$noData}";
+var chartLabels = "{$chartLabels|escape:'javascript'}";
+var chartData = "{$chartData|escape:'javascript'}";
+var chartData2 = "{$chartData2|escape:'javascript'}";
+var chartType = "{$Chart|escape:'javascript'}";
+var chartTitle = "{$chartTitle|escape:'javascript'}";
+var chartTitle2 = "{$chartTitle2|escape:'javascript'}";
+var noData = "{$noData|escape:'javascript'}";
 </script>
 
 <div class="chart-container" id=chart align=center>

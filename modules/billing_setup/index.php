@@ -52,9 +52,9 @@ function _moduleContent(&$smarty, $module_name)
     $pConfig = new paloConfig("/etc", "amportal.conf", "=", "[[:space:]]*=[[:space:]]*");
     $arrConfig = $pConfig->leer_configuracion(false);
 
-    $dsn     = $arrConfig['AMPDBENGINE']['valor'] . "://" . $arrConfig['AMPDBUSER']['valor'] . ":" . $arrConfig['AMPDBPASS']['valor'] . "@" .
-               $arrConfig['AMPDBHOST']['valor'] . "/asterisk";
-    $pDB     = new paloDB($dsn);
+    $pDB     = new paloDB(generarDSNSistema('asteriskuser', 'asterisk'));
+    $bTokenValid = billingSetupCsrfValid(isset($_POST['billing_setup_csrf']) ? $_POST['billing_setup_csrf'] : NULL);
+    $smarty->assign("billing_setup_csrf", billingSetupCsrfToken());
     $pDBSetting = new paloDB($arrConf['issabel_dsn']['settings']);
     $pDBTrunk = new paloDB($arrConfModule['dsn_conn_database_1']);
     $arrForm  = array("default_rate"       => array("LABEL"                   => _tr("Default Rate"),
@@ -91,6 +91,10 @@ function _moduleContent(&$smarty, $module_name)
         $strReturn = $oForm->fetchForm("$local_templates_dir/default_rate.tpl", _tr("Default Rate Configuration"), $arrDefaultRate);
 
     }
+    else if(isset($_POST['save_default']) && !$bTokenValid) {
+        $smarty->assign("mb_title", _tr("Validation Error"));
+        $smarty->assign("mb_message", _tr("Invalid or expired form token, please try again"));
+    }
     else if(isset($_POST['save_default'])) {
         $oForm = new paloForm($smarty, $arrForm);
         $arrDefaultRate['default_rate'] = $_POST['default_rate'];
@@ -122,15 +126,15 @@ function _moduleContent(&$smarty, $module_name)
     //obtener todos los trunks que son para billing
     //$arrTrunksBill=array("DAHDI/g0","DAHDI/g1");
     getTrunksBillFiltrado($pDB, $oTrunk, $arrConfig, $arrTrunks, $arrTrunksBill);
-    if(isset($_POST['submit_bill_trunks'])) {
+    if(isset($_POST['submit_bill_trunks']) && !$bTokenValid) {
+        $smarty->assign("mb_title", _tr("Validation Error"));
+        $smarty->assign("mb_message", _tr("Invalid or expired form token, please try again"));
+    } else if(isset($_POST['submit_bill_trunks'])) {
         //obtengo las que estan guardadas y las que ahora no estan
 
-        $selectedTrunks= isset($_POST['trunksBills'])?array_keys($_POST['trunksBills']):array();
-        if (count($selectedTrunks)>0)
-        {
-            foreach ($selectedTrunks as $selectedTrunk)
-                 $nuevaListaTrunks[]=base64_decode($selectedTrunk);
-        }else $nuevaListaTrunks=array();
+        $selectedTrunks = (isset($_POST['trunksBills']) && is_array($_POST['trunksBills']))
+            ? array_keys($_POST['trunksBills']) : array();
+        $nuevaListaTrunks = billingSetupSelectedTrunks($selectedTrunks, $arrTrunks);
 
         $listaTrunksNuevos = array_diff($nuevaListaTrunks, $arrTrunksBill);
         $listaTrunksAusentes = array_diff($arrTrunksBill, $nuevaListaTrunks);
@@ -162,7 +166,7 @@ function _moduleContent(&$smarty, $module_name)
 
         	$checked=(in_array($trunk[1],$arrTrunksBill))?"checked":"";
         	$arrTmp[0] = "<input type='checkbox' name='trunksBills[".base64_encode($trunk[1])."]' $checked>";
-        	$arrTmp[1] = $trunk[1];
+        	$arrTmp[1] = htmlspecialchars($trunk[1], ENT_QUOTES, 'UTF-8');
         	$arrData[] = $arrTmp;
     	}
     }
@@ -188,6 +192,7 @@ function _moduleContent(&$smarty, $module_name)
     if (strpos($trunk_config, '<form') === FALSE)
         $trunk_config =
             "<form style='margin-bottom:0;' method='POST' action='?menu=billing_setup'>$trunk_config</form>";
+    $trunk_config = billingSetupInjectToken($trunk_config);
    //mostrar los dos formularios
     $contenido.=$strReturn.$trunk_config;
     return $contenido;
@@ -197,16 +202,72 @@ function getTrunksBillFiltrado(&$oDB, &$oTrunk, $arrConfig, &$arrTrunks, &$arrTr
 {
     $arrTrunks = getTrunks($oDB);
     $arrTrunksBill = $oTrunk->getTrunksBill();
+    $grupos = NULL;
     $oTrunk->getExtendedTrunksBill($grupos, $arrConfig['ASTETCDIR']['valor'].'/chan_dahdi.conf');
+    $arrTrunks = billingSetupFilterTrunks($arrTrunks);
+}
 
-    // Sólo los puertos no-DAHDI y los grupos de puertos DAHDI son elegibles para tener un precio
+/**
+ * Trunks eligible for billing: every non-DAHDI trunk (PJSIP, SIP, IAX2,
+ * custom) and DAHDI port groups (DAHDI/gN); single DAHDI ports are billed
+ * through their group.
+ *
+ * @param   mixed   $arrTrunks  getTrunks() result: list of (id, "TECH/name")
+ * @return  array   Filtered list in the same format
+ */
+function billingSetupFilterTrunks($arrTrunks)
+{
     $t = array();
     if (is_array($arrTrunks)) {
         foreach ($arrTrunks as $tupla) {
-            if (substr($tupla[1], 0, 3) != 'DAHDI' || $tupla[1][4] == 'g')
+            if (!isset($tupla[1]) || !is_string($tupla[1]) || $tupla[1] === '') continue;
+            if (stripos($tupla[1], 'DAHDI/') !== 0 || preg_match('!^DAHDI/g\d+$!D', $tupla[1]))
                 $t[] = $tupla;
         }
-        $arrTrunks = $t;
     }
+    return $t;
+}
+
+/**
+ * Decode the submitted checkbox keys (base64 of the trunk name) and keep only
+ * trunks offered on the page.
+ */
+function billingSetupSelectedTrunks($selectedKeys, $arrTrunks)
+{
+    $allowed = array();
+    if (is_array($arrTrunks)) foreach ($arrTrunks as $tupla) $allowed[] = $tupla[1];
+    $lista = array();
+    foreach ($selectedKeys as $key) {
+        $trunk = base64_decode((string)$key, TRUE);
+        if (is_string($trunk) && in_array($trunk, $allowed, TRUE) && !in_array($trunk, $lista, TRUE))
+            $lista[] = $trunk;
+    }
+    return $lista;
+}
+
+// Per-session token that every billing setup write must send back (CSRF protection)
+function billingSetupCsrfToken()
+{
+    if (!isset($_SESSION['billing_setup_csrf']) || !is_string($_SESSION['billing_setup_csrf'])
+        || strlen($_SESSION['billing_setup_csrf']) < 32) {
+        $_SESSION['billing_setup_csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['billing_setup_csrf'];
+}
+
+function billingSetupCsrfValid($token)
+{
+    return is_string($token) && $token !== ''
+        && isset($_SESSION['billing_setup_csrf']) && is_string($_SESSION['billing_setup_csrf'])
+        && $_SESSION['billing_setup_csrf'] !== ''
+        && hash_equals($_SESSION['billing_setup_csrf'], $token);
+}
+
+// Add the token as a hidden field right after the first <form> tag
+function billingSetupInjectToken($html)
+{
+    $token = htmlspecialchars(billingSetupCsrfToken(), ENT_QUOTES, 'UTF-8');
+    return preg_replace('/(<form\b[^>]*>)/i',
+        '$1<input type="hidden" name="billing_setup_csrf" value="'.$token.'" />', $html, 1);
 }
 ?>

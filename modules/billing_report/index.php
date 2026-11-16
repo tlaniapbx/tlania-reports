@@ -25,9 +25,7 @@ include_once "libs/paloSantoGrid.class.php";
 include_once "libs/paloSantoForm.class.php";
 include_once "libs/paloSantoDB.class.php";
 include_once "libs/paloSantoConfig.class.php";
-include_once "libs/paloSantoCDR.class.php";
 require_once "libs/misc.lib.php";
-include_once "libs/paloSantoRate.class.php";
 include_once "libs/paloSantoTrunk.class.php";
 
 function _moduleContent(&$smarty, $module_name)
@@ -49,51 +47,95 @@ function _moduleContent(&$smarty, $module_name)
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
 
-    //conexion resource
-    $pDBSet = new paloDB($arrConf['issabel_dsn']['settings']);
+    // asteriskcdrdb.cdr on MariaDB, rate.db and trunk.db (billing trunks), settings.db
+    $pDB      = new paloDB(generarDSNSistema('asteriskuser', 'asteriskcdrdb'));
+    $pDBRate  = new paloDB($arrConf['dsn_conn_database_2']);
+    $pDBTrunk = new paloDB($arrConf['dsn_conn_database_1']);
+    $pDBSet   = new paloDB($arrConf['issabel_dsn']['settings']);
 
     $pConfig = new paloConfig("/etc", "amportal.conf", "=", "[[:space:]]*=[[:space:]]*");
     $arrConfig = $pConfig->leer_configuracion(false);
-    $dsn  = $arrConfig['AMPDBENGINE']['valor'] . "://" . $arrConfig['AMPDBUSER']['valor'] . ":" .
-            $arrConfig['AMPDBPASS']['valor'] . "@" . $arrConfig['AMPDBHOST']['valor'] . "/asteriskcdrdb";
-    $pDB  = new paloDB($dsn);
+    $sChanDahdi = (isset($arrConfig['ASTETCDIR']['valor']) ? $arrConfig['ASTETCDIR']['valor'] : '/etc/asterisk').'/chan_dahdi.conf';
 
-    $pDBTrunk = new paloDB($arrConf['dsn_conn_database_1']);
-    $total = 0;
-    $oCDR    = new paloSantoCDR($pDB);
     $smarty->assign("menu","billing_report");
+    $smarty->assign("module",$module_name);
+    $smarty->assign("horas",_tr('horas'));
+    $smarty->assign("minutos",_tr('minutos'));
+    $smarty->assign("segundos",_tr('segundos'));
 
-    $pDBSQLite = new paloDB($arrConf['dsn_conn_database_2']); //rate
+    // Billing capable trunks (Billing Setup), DAHDI groups expanded
+    $grupos = NULL;
+    $oTrunk = new paloTrunk($pDBTrunk);
+    $troncales = $oTrunk->getExtendedTrunksBill($grupos, $sChanDahdi);
+    $trunkMap = paloSantobilling_report::buildTrunkMap($troncales, $grupos);
 
-	 if(!empty($pDBSQLite->errMsg)) {
-        echo "ERROR DE DB: $pDB->errMsg <br>";
-    }
+    $rates = paloSantobilling_report::getRates($pDBRate);
+    $defaultRate = array(
+        'rate'        => get_key_settings($pDBSet, 'default_rate'),
+        'rate_offset' => get_key_settings($pDBSet, 'default_rate_offset'),
+    );
 
-    $pRate = new paloRate($pDBSQLite);
-    if(!empty($pRate->errMsg)) {
-        echo "ERROR DE RATE: $pRate->errMsg <br>";
-    }
-
-	 $smarty->assign("module",$module_name);
-	 $smarty->assign("horas",_tr('horas'));
-	 $smarty->assign("minutos",_tr('minutos'));
-	 $smarty->assign("segundos",_tr('segundos'));
-
-    //actions
-    $action = getAction();
-    $content = "";
-
-    switch($action){
-        default:
-            $content = reportbilling_report($smarty, $module_name, $local_templates_dir, $pDBSet, $pDB,$pRate,$pDBTrunk,$pDBSQLite,$oCDR, $arrConf, $arrConfig);
-            break;
-    }
-    return $content;
+    return reportbilling_report($smarty, $module_name, $local_templates_dir, $pDB, $trunkMap, $rates, $defaultRate);
 }
 
-function reportbilling_report($smarty, $module_name, $local_templates_dir, &$pDBSet, &$pDB,&$pRate,&$pDBTrunk,&$pDBSQLite,&$oCDR, $arrConf, $arrConfig)
+// Normalize a "d M Y" filter date to yyyy-mm-dd, or NULL when invalid
+function billingReportDate($sDate)
+{
+    $sDate = translateDate(is_string($sDate) ? $sDate : '');
+    if (is_string($sDate) && preg_match('/^(\d{4})-(\d{2})-(\d{1,2})$/D', $sDate, $regs) &&
+        checkdate((int)$regs[2], (int)$regs[3], (int)$regs[1])) {
+        return sprintf('%04d-%02d-%02d', $regs[1], $regs[2], $regs[3]);
+    }
+    return NULL;
+}
+
+// "75s (1m 15s)" style duration
+function billingReportDuration($seconds)
+{
+    $seconds = (int)$seconds;
+    $iSec = $seconds % 60; $iDuracion = intdiv($seconds - $iSec, 60);
+    $iMin = $iDuracion % 60; $iDuracion = intdiv($iDuracion - $iMin, 60);
+    $sTiempo = $seconds."s";
+    if ($seconds >= 60) {
+        if ($iDuracion > 0) $sTiempo .= " ({$iDuracion}h {$iMin}m {$iSec}s)";
+        elseif ($iMin > 0)  $sTiempo .= " ({$iMin}m {$iSec}s)";
+    }
+    return $sTiempo;
+}
+
+// Grid rows for a slice of the report; Summary Cost accumulates over the slice
+function billingReportGridRows($rows, $bEscape)
+{
+    $esc = function ($s) use ($bEscape) {
+        return $bEscape ? htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8') : (string)$s;
+    };
+    $arrData = array();
+    $sum_cost = 0;
+    foreach ($rows as $value) {
+        $cost = round($value['cost'], 3);
+        $sum_cost += $cost;
+        $arrData[] = array(
+            $esc($value['Date']),
+            $esc($value['Rate_applied']),
+            $esc($value['Rate_value']),
+            $esc($value['Src']),
+            $esc($value['Destination']),
+            $esc($value['Dst_channel']),
+            $esc($value['accountcode']),
+            billingReportDuration($value['duration']),
+            number_format($cost, 3),
+            number_format($sum_cost, 3),
+        );
+    }
+    return $arrData;
+}
+
+function reportbilling_report($smarty, $module_name, $local_templates_dir, &$pDB, $trunkMap, $rates, $defaultRate)
 {
     $pbilling_report = new paloSantobilling_report($pDB);
+    $arrFormFilterbilling_report = createFieldFilter();
+    $arrFilterFields = $arrFormFilterbilling_report['filter_field']["INPUT_EXTRA_PARAM"];
+
     $filter_field     = getParameter("filter_field"); //combo
     $filter_value     = getParameter("filter_value"); //textfield
     $start_date_tmp   = getParameter("date_start");
@@ -101,96 +143,47 @@ function reportbilling_report($smarty, $module_name, $local_templates_dir, &$pDB
     $horas            = getParameter("horas");
     $minutos          = getParameter("minutos");
     $segundos         = getParameter("segundos");
-    $action           = getParameter("nav");
-    $start            = getParameter("start");
 
-    $arrColumns = "";
-    $hourToSec = "";
-    $minToSec  = "";
-    $style_time = "";
-    $style_text = "";
-    $filter_value_tmp = "";
+    if (!is_string($filter_field) || !isset($arrFilterFields[$filter_field])) $filter_field = NULL;
+    $filter_value = is_string($filter_value) ? $filter_value : '';
     $time = 0;
 
     if($filter_field == 'duration'){
-            $filter_value = "";
-            if(isset($horas)){
-                $hourToSec = $horas * 3600;
-                $_POST['horas']  = $horas;
-            }else{
-                $hourToSec = 0;
-                $_POST['horas']  = $hourToSec;
-            }
-
-            if(isset($minutos)){
-                $minToSec = $minutos * 60;
-                $_POST['minutos']  = $minutos;
-            }else{
-                $minToSec = 0;
-                $_POST['minutos']  = $minToSec;
-            }
-
-            if(isset($segundos)){
-                $_POST['segundos'] = $segundos;
-            }else{
-                $segundos = 0;
-                $_POST['segundos'] = $segundos;
-            }
-
-        $time = $hourToSec + $minToSec + $segundos;
-        $_POST['filter_value'] = $filter_value;
-        $style_time = "style='display: block;'";
-        $style_text = "style='display: none;'";
-    }else{
-        $horas = "";
-        $minutos = "";
-        $segundos = "";
+        $filter_value = "";
+        $horas    = ctype_digit((string)$horas)    ? (int)$horas    : 0;
+        $minutos  = ctype_digit((string)$minutos)  ? (int)$minutos  : 0;
+        $segundos = ctype_digit((string)$segundos) ? (int)$segundos : 0;
         $_POST['horas']    = $horas;
         $_POST['minutos']  = $minutos;
         $_POST['segundos'] = $segundos;
-        $_POST['filter_value'] = $filter_value;
-        if($filter_field == "dst" || $filter_field == "rate_applied" || $filter_field == "dstchannel"){
-            if($filter_value != "")
-                $filter_value_tmp = $pDB->DBCAMPO('%'.$filter_value.'%');
-            else
-                $filter_value_tmp = "";
-        }else{
-            if($filter_value != "")
-                $filter_value_tmp = $pDB->DBCAMPO($filter_value);
-            else
-                $filter_value_tmp = "";
-        }
+        $time = $horas * 3600 + $minutos * 60 + $segundos;
+        $style_time = "style='display: block;'";
+        $style_text = "style='display: none;'";
+    }else{
+        $horas = $minutos = $segundos = "";
+        $_POST['horas'] = $_POST['minutos'] = $_POST['segundos'] = "";
         $style_time = "style='display: none;'";
         $style_text = "style='display: block;'";
     }
+    $_POST['filter_value'] = $filter_value;
 
-    if(isset($start_date_tmp)){
-        $start_date = translateDate($start_date_tmp)." 00:00:00";
-        $_POST['date_start']  = $start_date_tmp;
-    }else{
-        $start_date = date("Y-m-d")." 00:00:00";
-        $_POST['date_start']  = date("d M Y");
+    $start_day = billingReportDate($start_date_tmp);
+    if (is_null($start_day)) {
+        $start_day = date("Y-m-d");
+        $start_date_tmp = date("d M Y");
     }
-
-    if(isset($end_date_tmp)){
-        $end_date = translateDate($end_date_tmp)." 23:59:59";
-        $_POST['date_end']  = $end_date_tmp;
-    }else{
-        $end_date = date("Y-m-d")." 23:59:59";
-        $_POST['date_end']  = date("d M Y");
+    $end_day = billingReportDate($end_date_tmp);
+    if (is_null($end_day)) {
+        $end_day = date("Y-m-d");
+        $end_date_tmp = date("d M Y");
     }
+    $_POST['date_start'] = $start_date_tmp;
+    $_POST['date_end']   = $end_date_tmp;
 
     $smarty->assign("style_time",$style_time);
     $smarty->assign("style_text",$style_text);
 
-    //begin grid parameters
     $oGrid  = new paloSantoGrid($smarty);
-
-    $arrData = array();
-    $arrData = null;
-    $extension = "";
-    $totalbilling_report = $pbilling_report->obtainNumReport($filter_field, $filter_value_tmp, $start_date, $end_date, $pDBSQLite, $time, "ANSWERED", "outgoing", $arrConfig);
-
     $url = array(
         'menu'          =>  $module_name,
         'filter_field'  =>  $filter_field,
@@ -207,188 +200,39 @@ function reportbilling_report($smarty, $module_name, $local_templates_dir, &$pDB
     $oGrid->setNameFile_Export("Billing_Report");
     $oGrid->setURL($url);
 
-    $arr_rates = $pbilling_report->getRates($pDBSQLite);
+    $arrResult = $pbilling_report->obtainReport($start_day.' 00:00:00', $end_day.' 23:59:59',
+        $filter_field, $filter_value, $time, $trunkMap, $rates, $defaultRate);
+    if (!is_array($arrResult)) {
+        $smarty->assign("mb_title", _tr("Error"));
+        $smarty->assign("mb_message", htmlspecialchars((string)$pbilling_report->errMsg, ENT_QUOTES, 'UTF-8'));
+        $arrResult = array();
+    }
+    $totalbilling_report = count($arrResult);
 
     if($oGrid->isExportAction()) {
-        $limit  = $totalbilling_report;
-        $offset = 0;
-        $arrResult = $pbilling_report->obtainReport($limit, $offset, $filter_field, $filter_value_tmp, $start_date, $end_date, $pDBSQLite, $time, "ANSWERED", "outgoing", $arrConfig);
-
-        $arrData = array();
-	    // obteniendo tarifa default
-	    $rates_default = $pbilling_report->getDefaultRate($pDBSQLite);
-	    $rate = $rates_default['rate'];
-	    $sum_cost = 0;
-	    $rate_offset_default = $rates_default['rate_offset'];
-	    if(is_array($arrResult) && $totalbilling_report>0){
-		    foreach($arrResult as $key => $value){
-			    $arrTmp[0] = $value['Date'];
-                $hidden_digits = $value['digits'];
-
-				if($value['Rate_applied'] == null){
-                    $arrRateTmp = getRate($arr_rates, $value);
-                    $value['Rate_applied'] = $arrRateTmp['Rate_applied'];
-                    $value['Rate_value'] = $arrRateTmp['Rate_value'];
-                    $value['Offset'] = $arrRateTmp['Offset'];
-                    $hidden_digits = $arrRateTmp['digits'];
-                }
-
-                if($value['Rate_applied'] == null)
-                    $rate_applied = _tr('default');
-                else
-                    $rate_applied = $value['Rate_applied'];
-                $arrTmp[1] = $rate_applied;
-                if($value['Rate_value'] == null)
-                    $rate_value = $rate;
-                else
-                    $rate_value = $value['Rate_value'];
-                if($value['Offset'] == null)
-                    $rate_offset = $rate_offset_default;
-                else
-                    $rate_offset = $value['Offset'];
-
-                if($hidden_digits == 0)
-                    $destination = $value['Destination'];
-                else{
-                    $size_destination = strlen($value['Destination']);
-                    if($hidden_digits < $size_destination){
-                        $hide = getCharsAsterisk($hidden_digits);
-                        $destination = substr($value['Destination'],0,-$hidden_digits).$hide;
-                    }
-                    else{
-                        $size_destination = strlen($value['Destination']);
-                        $destination = getCharsAsterisk($size_destination);
-                    }
-                }
-
-			    $arrTmp[2] = $rate_value;
-			    $arrTmp[3] = $value['Src'];
-			    $arrTmp[4] = $destination;
-			    $arrTmp[5] = $value['Dst_channel'];
-                $arrTmp[6] = $value['accountcode'];
-
-			    $iDuracion = $value['duration'];
-                $iSec = $iDuracion % 60; $iDuracion = (int)(($iDuracion - $iSec) / 60);
-                $iMin = $iDuracion % 60; $iDuracion = (int)(($iDuracion - $iMin) / 60);
-                $sTiempo = $value['duration']."s";
-                if ($value['duration'] >= 60) {
-                      if ($iDuracion > 0) $sTiempo .= " ({$iDuracion}h {$iMin}m {$iSec}s)";
-                      elseif ($iMin > 0)  $sTiempo .= " ({$iMin}m {$iSec}s)";
-                }
-                $arrTmp[7] = $sTiempo;
-
-			    $charge=(($value['duration']/60)*$rate_value)+$rate_offset;
-			    $arrTmp[8] = number_format($charge,3);
-			    $sum_cost  = $sum_cost + $arrTmp[8];
-			    $arrTmp[9] = $sum_cost;
-			    $arrData[] = $arrTmp;
-		    }
-	    }
-        $arrColumns  = array(_tr("Date"), _tr("Rate Applied"), _tr("Rate Value"), _tr("Source"), _tr("Destination"), _tr("Dst. Channel"),_tr("Account Code"),_tr("Duration"),_tr("Cost"),_tr("Summary Cost"));
+        $arrData = billingReportGridRows($arrResult, FALSE);
     }else{
         $limit  = 20;
         $oGrid->setLimit($limit);
         $oGrid->setTotal($totalbilling_report);
         $offset = $oGrid->calculateOffset();
-        $arrResult = $pbilling_report->obtainReport($limit, $offset, $filter_field, $filter_value_tmp, $start_date, $end_date, $pDBSQLite, $time, "ANSWERED", "outgoing", $arrConfig);
-        $arrData = array();
-        // obteniendo tarifa default
-        $rates_default = $pbilling_report->getDefaultRate($pDBSQLite);
-        $rate = $rates_default['rate'];
-        $sum_cost = 0;
-        $rate_offset_default = $rates_default['rate_offset'];
-        if(is_array($arrResult) && $totalbilling_report>0){
-            foreach($arrResult as $key => $value){
-                $arrTmp[0] = $value['Date'];
-                $hidden_digits = $value['digits'];
-
-                if($value['Rate_applied'] == null){
-                    $arrRateTmp = getRate($arr_rates, $value);
-                    $value['Rate_applied'] = $arrRateTmp['Rate_applied'];
-                    $value['Rate_value'] = $arrRateTmp['Rate_value'];
-                    $value['Offset'] = $arrRateTmp['Offset'];
-                    $hidden_digits = $arrRateTmp['digits'];
-                }
-
-                if($value['Rate_applied'] == null)
-                    $rate_applied = _tr('default');
-                else
-                    $rate_applied = $value['Rate_applied'];
-                $arrTmp[1] = $rate_applied;
-                if($value['Rate_value'] == null)
-                    $rate_value = $rate;
-                else
-                    $rate_value = $value['Rate_value'];
-                if($value['Offset'] == null)
-                    $rate_offset = $rate_offset_default;
-                else
-                    $rate_offset = $value['Offset'];
-
-                if($hidden_digits == 0)
-                    $destination = $value['Destination'];
-                else{
-                    $size_destination = strlen($value['Destination']);
-                    if($hidden_digits < $size_destination){
-                        $hide = getCharsAsterisk($hidden_digits);
-                        $destination = substr($value['Destination'],0,-$hidden_digits).$hide;
-                    }
-                    else{
-                        $size_destination = strlen($value['Destination']);
-                        $destination = getCharsAsterisk($size_destination);
-                    }
-                }
-
-                $arrTmp[2] = $rate_value;
-                $arrTmp[3] = $value['Src'];
-                $arrTmp[4] = $destination;
-                $arrTmp[5] = $value['Dst_channel'];
-                $arrTmp[6] = $value['accountcode'];
-
-                $iDuracion = $value['duration'];
-                $iSec = $iDuracion % 60; $iDuracion = (int)(($iDuracion - $iSec) / 60);
-                $iMin = $iDuracion % 60; $iDuracion = (int)(($iDuracion - $iMin) / 60);
-                $sTiempo = $value['duration']."s";
-                if ($value['duration'] >= 60) {
-                      if ($iDuracion > 0) $sTiempo .= " ({$iDuracion}h {$iMin}m {$iSec}s)";
-                      elseif ($iMin > 0)  $sTiempo .= " ({$iMin}m {$iSec}s)";
-                }
-                $arrTmp[7] = $sTiempo;
-
-                $charge=(($value['duration']/60)*$rate_value)+$rate_offset;
-                $arrTmp[8] = number_format($charge,3);
-                $sum_cost  = $sum_cost + $arrTmp[8];
-                $arrTmp[9] = $sum_cost;
-                $arrData[] = $arrTmp;
-            }
-        }
-        $arrColumns  = array(_tr("Date"), _tr("Rate Applied"), _tr("Rate Value"), _tr("Source"), _tr("Destination"), _tr("Dst. Channel"),_tr("Account Code"),_tr("Duration"),_tr("Cost"),_tr("Summary Cost"));
+        $arrData = billingReportGridRows(array_slice($arrResult, $offset, $limit), TRUE);
     }
+    $arrColumns  = array(_tr("Date"), _tr("Rate Applied"), _tr("Rate Value"), _tr("Source"), _tr("Destination"), _tr("Dst. Channel"),_tr("Account Code"),_tr("Duration"),_tr("Cost"),_tr("Summary Cost"));
 
     $oGrid->setColumns($arrColumns);
     $oGrid->setData($arrData);
-    //begin section filter
-    $arrFormFilterbilling_report = createFieldFilter();
 
-    if($_POST['date_start']==="")
-        $_POST['date_start']  = " ";
-
-    if($_POST['date_end']==="")
-        $_POST['date_end']  = " ";
-
-    $oGrid->addFilterControl(_tr("Filter applied: ")._tr("Start Date")." = ".$_POST['date_start'].", "._tr("End Date")." = ".
-    $_POST['date_end'], $_POST, array('date_start' => date("d M Y"),'date_end' => date("d M Y")),true);
+    $esc = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); };
+    $oGrid->addFilterControl(_tr("Filter applied: ")._tr("Start Date")." = ".$esc($_POST['date_start']).", "._tr("End Date")." = ".
+        $esc($_POST['date_end']), $_POST, array('date_start' => date("d M Y"),'date_end' => date("d M Y")),true);
 
     if(!is_null($filter_field)){
-         $valueFilterField = $arrFormFilterbilling_report['filter_field']["INPUT_EXTRA_PARAM"][$filter_field];
-    }else{
-         $valueFilterField = "";
-    }
-
-    if(!is_null($filter_field)){
+        $valueFilterField = $arrFilterFields[$filter_field];
         if($filter_field=="duration"){
-            $oGrid->addFilterControl(_tr("Filter applied: ").$valueFilterField." = ".$_POST['horas']."H:".$_POST['minutos']."M:".$_POST['segundos']."S",$_POST, array('filter_field' => "dst",'horas' => "","minutos" => "","segundos" => ""));
+            $oGrid->addFilterControl(_tr("Filter applied: ").$valueFilterField." = ".$horas."H:".$minutos."M:".$segundos."S",$_POST, array('filter_field' => "dst",'horas' => "","minutos" => "","segundos" => ""));
         }else{
-            $oGrid->addFilterControl(_tr("Filter applied: ").$valueFilterField." = ".$filter_value,$_POST, array('filter_field' => "src",'filter_value' => ""));
+            $oGrid->addFilterControl(_tr("Filter applied: ").$valueFilterField." = ".$esc($filter_value),$_POST, array('filter_field' => "src",'filter_value' => ""));
         }
     }
 
@@ -399,45 +243,6 @@ function reportbilling_report($smarty, $module_name, $local_templates_dir, &$pDB
     $oGrid->showFilter(trim($htmlFilter));
     $content = $oGrid->fetchGrid();
     return $content;
-}
-
-function getCharsAsterisk($size)
-{
-    $result = "";
-    for($i=0; $i<$size; $i++)
-        $result .= "*";
-    return $result;
-}
-
-function getRate($arr_ratesTmp, $arrRateValue)
-{
-    $arrResult = "";
-    foreach($arr_ratesTmp as $key => $value){
-        // primero comparamos si el registro tiene un rate activo
-        $estado  = $value['estado'];
-        $destino = $arrRateValue['Destination'];
-        $prefix  = $value['prefix'];
-        $arrResult['Rate_applied'] = null;
-        $arrResult['Rate_value'] = null;
-        $arrResult['Offset'] = null;
-        $arrResult['digits'] = 0;
-        if($estado == "activo"){ // es un rate activo
-            //filtrando si se cumple el prefijo
-            $cant = strlen($prefix);
-            if($cant > 0){
-                $val = substr($destino,0,$cant);
-                if($val == $prefix){
-                    $arrResult['Rate_applied'] = $value['name'];
-                    $arrResult['Rate_value'] = $value['rate'];
-                    $arrResult['Offset'] = $value['rate_offset'];
-                    $arrResult['digits'] = $value['hided_digits'];
-                    return $arrResult;
-                }
-            }
-        }
-
-    }
-    return $arrResult;
 }
 
 function createFieldFilter(){
@@ -494,23 +299,5 @@ function createFieldFilter(){
                                     "VALIDATION_TYPE"        => "text",),
                     );
     return $arrFormElements;
-}
-
-function getAction()
-{
-    if(getParameter("save_new")) //Get parameter by POST (submit)
-        return "save_new";
-    else if(getParameter("save_edit"))
-        return "save_edit";
-    else if(getParameter("delete"))
-        return "delete";
-    else if(getParameter("new_open"))
-        return "view_form";
-    else if(getParameter("action")=="view")      //Get parameter by GET (command pattern, links)
-        return "view_form";
-    else if(getParameter("action")=="view_edit")
-        return "view_form";
-    else
-        return "report"; //cancel
 }
 ?>
