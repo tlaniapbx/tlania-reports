@@ -6,15 +6,45 @@
  |___|___/___/\__,_|_.__/ \___|_|
 ```
 
-Issabel is an open source distribution and GUI for Unified Communications systems forked from Elastix&copy;
+Issabel es una distribución y una interfaz gráfica de código abierto para sistemas de comunicaciones unificadas, derivada de Elastix&copy;.
 
-It uses the [Asterisk©](http://www.asterisk.org/ "Asterisk Home Page") open source PBX software as its core.
+Usa como núcleo el software de PBX de código abierto [Asterisk©](http://www.asterisk.org/ "Página de Asterisk").
 
 Reports
 ----
 
-Issabel Reporting Modules for CDR, Billing, etc.
+Módulos de reportes de Issabel: registro de llamadas (CDR, también por SOAP), llamadas
+perdidas, resumen por extensión, uso de canales, distribución de destinos, gráficos,
+tarifación y registro de Asterisk. Instala además las bibliotecas compartidas de CDR,
+troncales, tarifas y colas que usan otros módulos.
 
+Modernización (rama `modernization`)
+----
+
+Este fork porta el módulo a **AlmaLinux 10 + PHP 8.5 (Remi) + MariaDB 11.8 + Asterisk 24**,
+junto con los forks `framework`, `firstboot`, `config_helpers`, `issabelPBX`, `pbx`, `system`,
+`my_extension` y `security` (que requiere este paquete).
+
+- **Empaquetado:** sin `php-jpgraph` (solo existe para el8) ni copias en `/tmp` como root; el
+  RPM solo es dueño de los archivos del módulo. Requiere `issabel-framework >= 5.0.0-6`,
+  `php-pdo` y `php-mysqlnd`; `php-soap` es opcional (Recommends).
+- **Gráficos:** JpGraph se reemplazó por Chart.js en el navegador (distribución de destinos y
+  Top 10 del resumen por extensión); ninguna página falla si JpGraph no está instalado.
+- **PHP 8.5:** páginas y endpoint SOAP sin avisos con E_ALL (constructores PHP4 de
+  `LogParser_Full`, `core_CDR` y `SOAP_CDR`, `utf8_decode`, `fgetcsv`, expresiones regulares).
+- **Asterisk 24 / PJSIP:** los filtros de CDR y la detección de troncales reconocen canales
+  PJSIP; las llamadas perdidas se calculan bien con el dialplan basado en `Gosub` (también
+  cuando contesta el buzón de voz); el registro de Asterisk lee el log `full` de Asterisk 24.
+- **Tarifación:** el reporte lee los CDR de MariaDB (`asteriskcdrdb.cdr`) y aplica las tarifas
+  en PHP con su historial, en lugar de `master.db`, que no existe en issabelPBX/EL10.
+- **Seguridad:** SQL con parámetros o listas permitidas, identificador de llamante y líneas del
+  log escapados, token CSRF al borrar CDR y al editar, borrar o importar tarifas, restricción
+  `viewany` aplicada y contraseñas de DSN tomadas de `generarDSNSistema`.
+
+**Pruebas:** `php tests/<nombre>_test.php` (por ejemplo `php tests/r1_cdr_test.php`) para cada
+archivo `tests/*_test.php`, y `bash tests/r1_packaging_test.sh`. La capa de docker
+`reportsmodule` instala el RPM sobre la imagen de `my_extension` para probarlo en vivo con
+llamadas SIPp.
 
 License
 ----
