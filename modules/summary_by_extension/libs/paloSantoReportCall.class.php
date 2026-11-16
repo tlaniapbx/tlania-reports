@@ -64,11 +64,11 @@ class paloSantoReportCall {
         }
         $result = $this->_DB_cdr->getFirstRowQuery("SELECT COUNT(*) AS N FROM asterisk.devices $condWhere", FALSE, $paramSQL);
 
-        if ($result == FALSE) {
+        if (!is_array($result)) {
             $this->errMsg = $this->_DB_cdr->errMsg;
             return 0;
         }
-        return $result[0];
+        return (int)$result[0];
     }
 
     /**
@@ -152,28 +152,43 @@ SQL_DEVICES;
         $result = $this->_DB_cdr->fetchTable($sql, true, $paramSQL);
 
         $this->errMsg = '';
-        if($result == FALSE){
+        if (!is_array($result)) {
             $this->errMsg = $this->_DB_cdr->errMsg;
             return array();
         }
         return $result;
     }
 
-    //PARA PLOT3D
-    function callbackTop10Salientes($date_ini, $date_end, $ext)
+    /**
+     * Chart.js data for the Top 10 popup. $sel is 'src' (outgoing calls of
+     * the extension, grouped by destination) or 'dst' (incoming calls,
+     * grouped by source). Calls beyond the top 10 are added as one slice.
+     *
+     * @return array title, labels, values, total (plain text, not escaped)
+     */
+    function top10ChartData($date_ini, $date_end, $ext, $sel)
     {
-        $data = $this->_listarTopN($date_ini, $date_end, $ext, 10, 'src');
-        return $this->_formatPlot3d(_tr('Top 10 (Outgoing) ext')." ".$ext, $ext, $data['data'], $data['all'], $data['total']);
-    }
-
-////////
-    function callbackTop10Entrantes($date_ini, $date_end, $ext)
-    {
-        $data = $this->_listarTopN($date_ini, $date_end, $ext, 10, 'dst');
-        foreach (array_keys($data['data']) as $i) {
-            if ($data['data'][$i][1] == '') $data['data'][$i][1] = _tr('External #');
+        $sel = ($sel == 'dst') ? 'dst' : 'src';
+        $data = $this->_listarTopN($date_ini, $date_end, $ext, 10, $sel);
+        $chart = array(
+            'title'  => (($sel == 'src') ? _tr('Top 10 (Outgoing) ext') : _tr('Top 10 (Incoming) ext'))." ".$ext,
+            'labels' => array(),
+            'values' => array(),
+            'total'  => (int)$data['all'],
+        );
+        foreach ($data['data'] as $row) {
+            $n = (int)$row[0];
+            $name = trim((string)$row[1]);
+            if ($name == '') $name = ($sel == 'dst') ? _tr('External #') : _tr('UNKNOWN');
+            $chart['labels'][] = "$name ($n "._tr(($n == 1) ? 'call' : 'calls').")";
+            $chart['values'][] = $n;
         }
-        return $this->_formatPlot3d(_tr('Top 10 (Incoming) ext')." ".$ext, $ext, $data['data'], $data['all'], $data['total']);
+        $nOther = (int)$data['all'] - (int)$data['total'];
+        if ($nOther > 0) {
+            $chart['labels'][] = _tr('Other calls')." ($nOther "._tr(($nOther == 1) ? 'call' : 'calls').")";
+            $chart['values'][] = $nOther;
+        }
+        return $chart;
     }
 
     private function _listarTopN($date_ini, $date_end, $ext, $n, $sel)
@@ -195,18 +210,16 @@ GROUP BY $target
 ORDER BY num DESC
 TOP_N_LLAMADAS;
         $paramSQL = array($date_ini, $date_end, $ext, $ext);
-        $result = $this->_DB_cdr->fetchTable($sql, false, $paramSQL);
-        if (!is_array($result)){
-            $this->errMsg = $this->_DB_cdr->errMsg;
-            print "Errmsg: ".$this->errMsg;
-            return array();
-        }
-        
         $data = array(
             'data'  =>  array(),
             'total' =>  0,
             'all'   =>  0,
         );
+        $result = $this->_DB_cdr->fetchTable($sql, false, $paramSQL);
+        if (!is_array($result)){
+            $this->errMsg = $this->_DB_cdr->errMsg;
+            return $data;
+        }
         for ($i = 0; $i < count($result); $i++) {
         	$data['all'] += $result[$i][0];
             if ($i < $n) {
@@ -218,61 +231,9 @@ TOP_N_LLAMADAS;
     }
 
 
-    private function _formatPlot3d($title, $ext, &$result, $num_total, $numTopCalls)
-    {
-        if($num_total > 0)
-            $numCallNoTop = $num_total - $numTopCalls;
-        $arrColor = array('blue','red','yellow','brown','green','orange','pink','purple','gray','white','violet');
-
-        $arrT = array();
-        $i = 0;
-        foreach( $result as $num => $arrR ){
-            if($num_total <= 0){
-                $arrT["DAT_$i"] = array('VALUES' => array('VALUE'=>0),
-                                        'STYLE'  => array('COLOR'=>$arrColor[$i], 'LEYEND'=>" (0 "._tr('calls').")"));
-                break;
-            }else{
-                if($arrR[0]==1){
-                    $arrT["DAT_$i"] = array('VALUES' => array('VALUE'=>$arrR[0]),
-                                            'STYLE'  => array('COLOR'=>$arrColor[$i], 'LEYEND'=>"$arrR[1] ($arrR[0] "._tr('call').")"));
-                }else{
-                    $arrT["DAT_$i"] = array('VALUES' => array('VALUE'=>$arrR[0]),
-                                            'STYLE'  => array('COLOR'=>$arrColor[$i], 'LEYEND'=>"$arrR[1] ($arrR[0] "._tr('calls').")"));
-                }
-            }
-            $i++;
-        }
-        
-        if($num_total > 0){
-            if($numCallNoTop == 1){
-                $arrT["DAT_$i"] = array('VALUES' => array('VALUE'=>$numCallNoTop),
-                                        'STYLE'  => array('COLOR'=>$arrColor[10], 'LEYEND'=>_tr('Other calls')." (".$numCallNoTop." "._tr('call').")"));
-            }else{
-                $arrT["DAT_$i"] = array('VALUES' => array('VALUE'=>$numCallNoTop),
-                                        'STYLE'  => array('COLOR'=>$arrColor[10], 'LEYEND'=>_tr('Other calls')." (".$numCallNoTop." "._tr('calls').")"));
-            }
-        }
-        
-
-        return array( 
-            'ATTRIBUTES' => array(
-                //NECESARIOS
-                'TITLE'   => $title,
-                'TYPE'    => 'plot3d',
-                'SIZE'    => "700,250", 
-                'MARGIN'  => "5,70,15,20",
-            ),
-
-            'MESSAGES'  => array(
-                'ERROR' => 'Error', 
-                'NOTHING_SHOW' => _tr('No data to display')
-            ),
-            //DATOS A DIBUJAR
-            'DATA' => $arrT );
-    }
-
     function Sec2HHMMSS($sec)
     {
+        $sec = (int)$sec;
         $HH = '00'; $MM = '00'; $SS = '00';
 
         if($sec >= 3600){ 

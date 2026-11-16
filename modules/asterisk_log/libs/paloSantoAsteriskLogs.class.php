@@ -22,62 +22,88 @@
   +----------------------------------------------------------------------+
   $Id: paloSantoAsteriskLogs.class.php, Thu 20 May 2021 03:42:20 PM EDT, nicolas@issabel.com
 */
-include_once "modules/$module_name/libs/LogParser_Full.class.php";
+include_once __DIR__."/LogParser_Full.class.php";
 
 class paloSantoAsteriskLogs {
     var $errMsg;
     var $astLog;
 
-    function __construct()
+    /**
+     * @param string       $sRuta    Asterisk log directory
+     * @param string|array $logNames Candidate log base names, first with data wins
+     */
+    function __construct($sRuta = '/var/log/asterisk', $logNames = array('full', 'messages'))
     {
-        $this->astLog = new LogParser_Full();
+        $this->astLog = new LogParser_Full($sRuta, $logNames);
     }
 
     function ObtainNumAsteriskLogs($sFecha)
     {
         $total = $this->astLog->numeroBytesMensajesFecha($sFecha);
-        return array($total);
+        return array((int)$total);
+    }
+
+    static function escapeHTML($s)
+    {
+        return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+
+    /**
+     * Splits one log message into date, type, source and text. Every field
+     * of the returned array is HTML-escaped; the highlight term (if any) is
+     * matched and wrapped after escaping, so neither the log line nor the
+     * search term can inject markup.
+     */
+    static function parseLine($offset, $s, $sCadenaHighlight = NULL)
+    {
+        $s = rtrim((string)$s, "\r\n");
+        $regs = NULL;
+        // [date] TYPE[pid][callid] file.c[:line]: message
+        if (preg_match('/^\[([^\]]+)\]\s+(?:(\S+)\s+(\S+\.c(?::\d+)?:?)\s+)?(.*)$/s', $s, $regs)) {
+            $l = array(
+                'offset'=> $offset,
+                'fecha' => $regs[1],
+                'tipo'  => $regs[2],
+                'origen'=> $regs[3],
+                'linea' => $regs[4],
+            );
+        } else {
+            $l = array(
+                'offset'=> $offset,
+                'fecha' => '',
+                'tipo'  => '',
+                'origen'=> '',
+                'linea' => $s,
+            );
+        }
+        foreach (array('fecha', 'tipo', 'origen', 'linea') as $k)
+            $l[$k] = self::escapeHTML($l[$k]);
+        if (is_string($sCadenaHighlight) && trim($sCadenaHighlight) != '') {
+            $sNeedle = self::escapeHTML($sCadenaHighlight);
+            $l['linea'] = str_replace($sNeedle,
+                '<span style="background:#ffff00; color:#000;">'.$sNeedle.'</span>', $l['linea']);
+        }
+        return $l;
     }
 
     function ObtainAsteriskLogs($limit, $offset, $sFecha, $sCadenaHighlight = NULL)
     {
-        $iBytesLeidos = 0;
         $lineas = array();
-        $this->astLog->posicionarMensaje($sFecha, $offset);
+        $offset = max(0, (int)$offset);
+        $limit = max(0, (int)$limit);
+        if (!$this->astLog->posicionarMensaje($sFecha, $offset)) return $lineas;
         $bContinuar = TRUE;
         while ($bContinuar) {
             $pos = $this->astLog->obtenerPosicionMensaje();
-            $s = $this->astLog->siguienteMensaje();            
-            // Se desactiva la condición porque ya no todas las líneas empiezan con corchete
-            if (!(count($lineas) == 0 && !is_null($s) && $s[0] != '[')) {
-                $regs = NULL;
-                if (preg_match('/^\[([\w\s:-]+)\]\s+((\S+)\s+(\S+\.c:))?\s+(.*)/', $s, $regs)) {
-                    $l = array(
-                        'offset'=> $pos[1],
-                        'fecha' => $regs[1],
-                        'tipo' => $regs[3],
-                        'origen' => $regs[4],
-                        'linea' => $regs[5],
-                    );
-                } else {
-                    $l = array(
-                        'offset'=> $pos[1],
-                        'fecha' =>  '',
-                        'tipo'  =>  '',
-                        'origen'=> '',
-                        'linea' =>  $s,
-                    );
-                }
-                $l['linea'] = htmlentities($l['linea']);
-                //$l['linea'] = str_replace("\n", "<br/>", $l['linea']);
-                if (!is_null($sCadenaHighlight) && trim($sCadenaHighlight) != '') {
-                    $l['linea'] = str_replace($sCadenaHighlight, "<span style=\"background:#ffff00; color:#000;\">$sCadenaHighlight</span>", $l['linea']);
-                }
-                $lineas[] = $l;
+            $s = $this->astLog->siguienteMensaje();
+            if (is_null($s)) break;
+            // The first line read may be the tail of a message split by the offset
+            if (!(count($lineas) == 0 && $s !== '' && $s[0] != '[')) {
+                $lineas[] = self::parseLine($pos[1], $s, $sCadenaHighlight);
             }
             $pos = $this->astLog->obtenerPosicionMensaje();
-            $iBytesLeidos = $pos[1] - $offset;
-            $bContinuar = (!is_null($s) && $iBytesLeidos < $limit);
+            $iBytesLeidos = (is_array($pos) ? $pos[1] : $offset) - $offset;
+            $bContinuar = ($iBytesLeidos < $limit);
         }
         return $lineas;
     }

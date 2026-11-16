@@ -1,0 +1,98 @@
+<?php
+/* summary_by_extension: Top 10 popup drawn by Chart.js from JSON built
+ * server side, no JpGraph, DSN via generarDSNSistema.
+ * Run: php tests/r2_summary_test.php */
+error_reporting(E_ALL);
+$root = getenv('R2_ROOT') ? getenv('R2_ROOT') : dirname(__DIR__);
+$GLOBALS['r2_notices'] = array();
+set_error_handler(function ($no, $str, $file, $line) {
+    $GLOBALS['r2_notices'][] = "$str at ".basename($file).":$line";
+    return TRUE;
+});
+$fails = 0;
+function check($cond, $msg) {
+    global $fails;
+    echo ($cond ? 'PASS' : 'FAIL').": $msg\n";
+    if (!$cond) $fails++;
+}
+function _tr($s) { return $s; }
+function construirURL($a, $x = array()) { return '?'.http_build_query($a); }
+
+class FakeDB {
+    var $errMsg = '';
+    var $queries = array();
+    var $rows = array();
+    function fetchTable($sql, $assoc = FALSE, $param = array()) {
+        $this->queries[] = array($sql, $param);
+        return $this->rows;
+    }
+}
+
+$index = file_get_contents("$root/modules/summary_by_extension/index.php");
+$lib = file_get_contents("$root/modules/summary_by_extension/libs/paloSantoReportCall.class.php");
+check(stripos($index.$lib, 'jpgraph') === FALSE && strpos($index.$lib, 'paloSantoGraphImage') === FALSE
+    && strpos($index.$lib, 'displayGraph') === FALSE && strpos($lib, 'plot3d') === FALSE,
+    'no JpGraph / paloSantoGraphImage / displayGraph in summary_by_extension');
+check(strpos($index, "generarDSNSistema('asteriskuser', 'asteriskcdrdb')") !== FALSE
+    && strpos($index, 'AMPDBPASS') === FALSE, 'CDR DSN built with generarDSNSistema');
+check(is_file("$root/modules/summary_by_extension/themes/default/js/Chart.js"), 'Chart.js shipped with the module');
+
+// The framework libraries index.php include_once are not needed here.
+$stub = (getenv('R2_SCRATCH') ? getenv('R2_SCRATCH') : sys_get_temp_dir()).'/r2_stub_'.getmypid();
+@mkdir("$stub/libs", 0700, TRUE);
+foreach (array('paloSantoGrid.class.php', 'paloSantoForm.class.php', 'misc.lib.php') as $f)
+    file_put_contents("$stub/libs/$f", "<?php\n");
+set_include_path($stub);
+require_once "$root/modules/summary_by_extension/libs/paloSantoReportCall.class.php";
+require_once "$root/modules/summary_by_extension/index.php";
+
+$db = new FakeDB();
+for ($i = 1; $i <= 12; $i++) $db->rows[] = array(13 - $i, "10$i");
+$db->rows[0][1] = '<b>evil</b>';
+$db->rows[1][1] = '';
+$pRC = new paloSantoReportCall($db);
+
+if (method_exists($pRC, 'top10ChartData')) {
+    $c = $pRC->top10ChartData('2026-11-01 00:00:00', '2026-11-30 23:59:59', '1001', 'src');
+    check(count($c['values']) == 11 && count($c['labels']) == 11, 'ten top entries plus "Other calls"');
+    check($c['values'][0] == 12 && $c['values'][10] == 3, 'values ordered, other = 2+1');
+    check($c['total'] == 78, 'total of all calls');
+    check(strpos($c['labels'][10], 'Other calls (3 calls)') === 0, 'other calls label');
+    check($c['labels'][2] == '103 (10 calls)', 'entry label with count');
+    check(strpos($c['title'], 'Top 10 (Outgoing) ext 1001') === 0, 'outgoing title');
+    check(strpos($db->queries[0][0], 'channel') !== FALSE && $db->queries[0][1] == array('2026-11-01 00:00:00', '2026-11-30 23:59:59', '1001', '1001'),
+        'query uses placeholders for dates and extension');
+    $ci = $pRC->top10ChartData('2026-11-01 00:00:00', '2026-11-30 23:59:59', '1001', 'dst');
+    check($ci['labels'][1] == 'External # (11 calls)', 'incoming empty source labeled External #');
+    $db->rows = array();
+    $ce = $pRC->top10ChartData('2026-11-01 00:00:00', '2026-11-30 23:59:59', '1001', 'src');
+    check($ce['values'] === array() && $ce['total'] == 0, 'no calls gives empty data');
+    $db->rows[] = array(1, '<b>evil</b>');
+} else {
+    check(FALSE, 'paloSantoReportCall::top10ChartData exists');
+}
+
+if (function_exists('top10ChartsJSON')) {
+    $json = top10ChartsJSON($pRC, '2026-11-01 00:00:00', '2026-11-30 23:59:59', '1001');
+    $d = json_decode($json, TRUE);
+    check(is_array($d) && isset($d['incoming']['values'], $d['outgoing']['labels'], $d['nodata']), 'JSON holds incoming and outgoing datasets');
+    check(strpos($json, '<') === FALSE && strpos($json, '\\u003Cb\\u003Eevil') !== FALSE, 'JSON is safe inside <script>');
+} else {
+    check(FALSE, 'top10ChartsJSON exists');
+}
+
+if (function_exists('graphLinks')) {
+    $_GET = array('ext' => '1001', 'dini' => "2026-11-01 00:00:00", 'dfin' => '</script><script>alert(1)</script>');
+    $html = graphLinks(NULL, 'summary_by_extension', '', $db);
+    check(strpos($html, 'modules/summary_by_extension/themes/default/js/Chart.js') !== FALSE
+        && strpos($html, 'new Chart(') !== FALSE && strpos($html, '<img') === FALSE, 'popup draws with Chart.js, no images');
+    check(strpos($html, 'alert(1)') === FALSE, 'invalid date parameter is not echoed');
+    check(end($db->queries)[1][1] == date('Y-m-d').' 23:59:59', 'invalid dfin falls back to today');
+}
+
+check(count($GLOBALS['r2_notices']) == 0, 'no PHP notices/warnings ('.implode('; ', $GLOBALS['r2_notices']).')');
+foreach (glob("$stub/libs/*.php") as $f) @unlink($f);
+@rmdir("$stub/libs");
+@rmdir($stub);
+echo ($fails == 0) ? "ALL PASS\n" : "$fails FAILED\n";
+exit($fails == 0 ? 0 : 1);

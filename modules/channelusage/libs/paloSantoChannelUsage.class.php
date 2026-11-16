@@ -30,7 +30,9 @@ class paloSantoChannelUsage
         $starttime = $endtime - 26*60*60;
         $oSampler->deleteDataBeforeThisTimestamp($starttime);
 
-        $arrayResult['ATTRIBUTES'] = array('TITLE' => str_ireplace('zap', 'DAHDI', $arrGraph['name']),'TYPE'=>'lineplot',
+        if (!is_array($arrLines)) $arrLines = array();
+        $sGraphName = (is_array($arrGraph) && isset($arrGraph['name'])) ? $arrGraph['name'] : '';
+        $arrayResult['ATTRIBUTES'] = array('TITLE' => str_ireplace('zap', 'DAHDI', $sGraphName),'TYPE'=>'lineplot',
             'LABEL_X'=>"",'LABEL_Y'=>'','SHADOW'=>false,'SIZE'=>"570,170",'MARGIN'=>"50,140,30,50",
             'COLOR' => "#fafafa",'POS_LEYEND'=> "0.02,0.5");
 
@@ -45,6 +47,7 @@ class paloSantoChannelUsage
         foreach($arrLines as $num => $line)
         {
             $arraySample = $oSampler->getSamplesByLineId($line['id']);
+            if (!is_array($arraySample)) $arraySample = array();
 
             $arrDat_N = array();
 

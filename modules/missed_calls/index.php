@@ -87,8 +87,15 @@ function reportMissedCalls($smarty, $module_name, $local_templates_dir, &$pDB, $
 
     $pCallingReport = new paloSantoMissedCalls($pDB);
     $oFilterForm  = new paloForm($smarty, createFieldFilter());
-    $filter_field = getParameter("filter_field");
-    $filter_value = getParameter("filter_value");
+    // Only fixed column names reach the SQL layer
+    $filter_field = paloSantoMissedCalls::sanitizeFilterField(getParameter("filter_field"));
+    $filter_value = (string)getParameter("filter_value");
+    if (is_null($filter_field)) {
+        $filter_field = '';
+        $filter_value = '';
+    }
+    $_POST['filter_field'] = $filter_field;
+    $_POST['filter_value'] = $filter_value;
     $date_start   = getParameter("date_start");
     $date_end     = getParameter("date_end");
 
@@ -105,8 +112,8 @@ function reportMissedCalls($smarty, $module_name, $local_templates_dir, &$pDB, $
         "filter_value" =>  $filter_value
     );
 
-    $date_start = (isset($date_start))?$date_start:date("d M Y").' 00:00';
-    $date_end   = (isset($date_end))?$date_end:date("d M Y").' 23:59';
+    $date_start = (isset($date_start) && is_string($date_start)) ? $date_start : date("d M Y").' 00:00';
+    $date_end   = (isset($date_end) && is_string($date_end)) ? $date_end : date("d M Y").' 23:59';
     $_POST['date_start'] = $date_start;
     $_POST['date_end']   = $date_end;
 
@@ -164,6 +171,14 @@ function reportMissedCalls($smarty, $module_name, $local_templates_dir, &$pDB, $
         $oGrid->setTotal($size);
         $offset = $oGrid->calculateOffset(); //echo $size." : ".$offset;
         $arrResult = $pCallingReport->getDataByPagination($arrData, $limit, $offset);
+        // Caller ID numbers come from the network: escape for the HTML grid
+        foreach ($arrResult as &$row) {
+            foreach ($row as &$cell) {
+                $cell = htmlspecialchars((string)$cell, ENT_QUOTES, 'UTF-8');
+            }
+            unset($cell);
+        }
+        unset($row);
         $oGrid->setData($arrResult);
     }
 
@@ -204,7 +219,7 @@ function createFieldFilter(){
                                     "REQUIRED"               => "yes",
                                     "INPUT_TYPE"             => "DATE",
                                     "INPUT_EXTRA_PARAM"      => array("TIME" => true, "FORMAT" => "%d %b %Y %H:%M"),
-                                    "VALIDATION_TYPE"        => "",
+                                    "VALIDATION_TYPE"        => "ereg",
                                     "VALIDATION_EXTRA_PARAM" => "^[[:digit:]]{1,2}[[:space:]]+[[:alnum:]]{3}[[:space:]]+[[:digit:]]{4}[[:space:]]+[[:digit:]]{1,2}:[[:digit:]]{1,2}$"),
             "date_end"    => array("LABEL"                  => _tr("End Date"),
                                     "REQUIRED"               => "yes",

@@ -9,7 +9,8 @@
  * exceder el límite de memoria de PHP.
  *
  * Esta clase conoce de la rotación de archivos de log, y considera todos
- * los archivos con el patrón full.N además del archivo full.
+ * los archivos con el patrón full.N además del archivo full. Rotated files
+ * compressed by logrotate (*.gz) are skipped.
  */
 class LogParser_Full
 {
@@ -20,7 +21,50 @@ class LogParser_Full
 	private $_hArchivo;
 	private $_sNombreArchivo;
 
-	function LogParser_Full($sRuta = '/var/log/asterisk', $pattern = 'full')
+	private $_sLogName = NULL;
+
+	/**
+	 * Returns the uncompressed log files for base name $sName inside $sRuta,
+	 * oldest first: name, name.log, and rotated name.N / name-YYYYMMDD
+	 * (with or without .log). Compressed rotations (*.gz, *.xz...) and any
+	 * other file are skipped. Names with path components are rejected.
+	 *
+	 * @return array List of paths, empty if none or the name is invalid
+	 */
+	static function listarArchivosLog($sRuta, $sName)
+	{
+		if (!is_string($sName) || !preg_match('/^[A-Za-z0-9_][A-Za-z0-9_.-]*$/', $sName) ||
+			strpos($sName, '..') !== FALSE) return array();
+		$sRuta = rtrim((string)$sRuta, '/');
+		if ($sRuta == '' || !is_dir($sRuta)) return array();
+
+		$rx = '/^'.preg_quote($sName, '/').'(\.log)?([.-]\d+)?(\.log)?$/';
+		$lista = array();
+		$dir = @scandir($sRuta);
+		if (!is_array($dir)) return array();
+		foreach ($dir as $f) {
+			if (!preg_match($rx, $f)) continue;
+			$sPath = $sRuta.'/'.$f;
+			if (!is_file($sPath) || !is_readable($sPath)) continue;
+			$lista[] = $sPath;
+		}
+		// Oldest first: by modification time, then rotation suffix descending
+		usort($lista, function ($a, $b) {
+			$ma = (int)@filemtime($a);
+			$mb = (int)@filemtime($b);
+			if ($ma != $mb) return ($ma < $mb) ? -1 : 1;
+			return strnatcmp($b, $a);
+		});
+		return $lista;
+	}
+
+	/**
+	 * @param string       $sRuta   Log directory
+	 * @param string|array $pattern Log base name, or list of candidate base
+	 *                              names; the first one with non-empty files
+	 *                              is used (e.g. array('full', 'messages')).
+	 */
+	function __construct($sRuta = '/var/log/asterisk', $pattern = 'full')
 	{
 		$this->_pos_Fecha = NULL;
 		$this->_pos_OffsetMsg = NULL;
@@ -29,15 +73,21 @@ class LogParser_Full
 		$this->_hArchivo = NULL;
 		$this->_sNombreArchivo = NULL;
 
-		/* Se listan los archivos de logs disponibles. El archivo original
-			tiene el nombre de 'full'. El resto de archivos rotados tienen
-			nombres de 'full.N' donde N es un entero que comienza desde 1.
-			Se hace uso del hecho de que para N mayor, el archivo es más 
-			antiguo.
-		*/
-		$listaArchivos = glob($sRuta.'/'.$pattern.'*');
-		if (is_array($listaArchivos)) {
-			$listaArchivos = array_reverse($listaArchivos);
+		/* Rotated files are older than the live file; every uncompressed
+		   file of the chosen base name is indexed by date. */
+		$listaArchivos = array();
+		foreach ((is_array($pattern) ? $pattern : array($pattern)) as $sName) {
+			$candidatos = array();
+			foreach (self::listarArchivosLog($sRuta, $sName) as $sPath) {
+				if (@filesize($sPath) > 0) $candidatos[] = $sPath;
+			}
+			if (count($candidatos) > 0) {
+				$listaArchivos = $candidatos;
+				$this->_sLogName = $sName;
+				break;
+			}
+		}
+		if (count($listaArchivos) > 0) {
 			foreach ($listaArchivos as $sNombreArchivo) {
 				//print "DEBUG: analizando archivo $sNombreArchivo...\n";
 				
@@ -45,7 +95,7 @@ class LogParser_Full
 				$iTamanioArchivo = filesize($sNombreArchivo);
 				if ($iTamanioArchivo === 0) continue;
 
-				$hArchivo = fopen($sNombreArchivo, 'rb');
+				$hArchivo = @fopen($sNombreArchivo, 'rb');
 				if ($hArchivo !== FALSE) {
 					$infoLog = array(
 						'ruta'		=>	$sNombreArchivo,
@@ -175,9 +225,10 @@ class LogParser_Full
 
     private function _obtenerFechaPrefijoLinea($sLinea)
     {
+        if (!is_string($sLinea) || $sLinea === '') return NULL;
         $listaRegexp = array(
-            '/^\[(\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})\]/',         // [Jun  6 04:02:01] VERBOSE[3708] logger.c: Asterisk Event Logger restarted
-            '/^\[(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})\]/',   // [2014-01-02 14:40:15] VERBOSE[4443] config.c:   == Parsing '/etc/asterisk/asterisk.conf': Found
+            '/^\[(\w{3}\s+\d+\s+\d{2}:\d{2}:\d{2})(?:\.\d+)?\]/',         // [Jun  6 04:02:01] VERBOSE[3708] logger.c: Asterisk Event Logger restarted
+            '/^\[(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2})(?:\.\d+)?\]/',   // [2014-01-02 14:40:15.123] VERBOSE[4443] config.c:   == Parsing (dateformat %F %T.%3q)
         );
         foreach ($listaRegexp as $rx) {
             $regs = NULL;
@@ -197,6 +248,14 @@ class LogParser_Full
 	 * 
 	 * @return array	Lista de las fechas disponibles
 	 */
+	/**
+	 * Base name of the log being read ('full', 'messages'...), NULL if none.
+	 */
+	function nombreLog()
+	{
+		return $this->_sLogName;
+	}
+
 	function listarFechas()
 	{
 		return array_keys($this->_infoFechas);
@@ -243,6 +302,7 @@ class LogParser_Full
 		
 		// Determinar en qué archivo y offset está la posición a leer
 		$infoFecha = $this->_infoFechas[$sFecha];
+		$iOffsetMensaje = (int)$iOffsetMensaje;
 		$iPosArchivo = $iOffsetMensaje;
 		$archivoFecha = NULL;
 		foreach ($infoFecha as $posibleArchivoFecha) {
@@ -265,7 +325,12 @@ class LogParser_Full
 		// Abrir el archivo si es necesario
 		if (is_null($this->_hArchivo)) {
 			$this->_sNombreArchivo = $archivoFecha['ruta'];
-			$this->_hArchivo = fopen($this->_sNombreArchivo, 'rb');
+			$this->_hArchivo = @fopen($this->_sNombreArchivo, 'rb');
+			if ($this->_hArchivo === FALSE) {
+				$this->_hArchivo = NULL;
+				$this->_sNombreArchivo = NULL;
+				return FALSE;
+			}
 		}
 		fseek($this->_hArchivo, $archivoFecha['offset_inicio'] + $iPosArchivo, SEEK_SET);
 		$this->_pos_Fecha = $sFecha;
@@ -297,12 +362,13 @@ class LogParser_Full
 	{
 		if (!is_resource($this->_hArchivo)) return NULL;
 		$sLinea = fgets($this->_hArchivo);
+		if ($sLinea === FALSE) $sLinea = NULL;
 		$iPosArchivo = ftell($this->_hArchivo);
 
         // Leer tentativamente las siguientes líneas. Si las líneas no empiezan con corchete,
         // se asume que son continuación del mensaje anterior y se concatenan.
         while (($sContinuacion = fgets($this->_hArchivo)) !== FALSE) {
-            if ($sContinuacion[0] == '[') {
+            if ($sContinuacion === '' || $sContinuacion[0] == '[') {
                 // Siguiente línea es nuevo mensaje
                 fseek($this->_hArchivo, $iPosArchivo, SEEK_SET);
                 break;
@@ -343,8 +409,13 @@ class LogParser_Full
 			if (!is_null($this->_hArchivo)) fclose($this->_hArchivo);
 			$this->_hArchivo = NULL;
 			$this->_sNombreArchivo = $sigArchivo['ruta'];
-			$this->_hArchivo = fopen($this->_sNombreArchivo, 'rb');
-			fseek($this->_hArchivo, $iOffsetNuevo, SEEK_SET);
+			$this->_hArchivo = @fopen($this->_sNombreArchivo, 'rb');
+			if ($this->_hArchivo === FALSE) {
+				$this->_hArchivo = NULL;
+				$this->_sNombreArchivo = NULL;
+			} else {
+				fseek($this->_hArchivo, $iOffsetNuevo, SEEK_SET);
+			}
 		} elseif ($bOverflow) {
 			// Se ha alcanzado el final del archivo
 			if (!is_null($this->_hArchivo)) fclose($this->_hArchivo);
@@ -371,6 +442,7 @@ class LogParser_Full
 	    // Guardar posición vieja
 	    $tuplaPosVieja = $this->obtenerPosicionMensaje();
 	    $tuplaPosTexto = NULL;
+	    if (!is_string($text) || $text === '') return NULL;
 	    
         do {
             $tuplaPosTexto = $this->obtenerPosicionMensaje();
@@ -383,7 +455,8 @@ class LogParser_Full
         } while(1);
 
         // Restaurar posición anterior
-        $this->posicionarMensaje($tuplaPosVieja[0], $tuplaPosVieja[1]);
+        if (is_array($tuplaPosVieja))
+            $this->posicionarMensaje($tuplaPosVieja[0], $tuplaPosVieja[1]);
 	    return $tuplaPosTexto;
 	}
 }

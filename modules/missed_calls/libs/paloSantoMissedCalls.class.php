@@ -45,94 +45,180 @@ class paloSantoMissedCalls{
         }
     }
 
-    /*HERE YOUR FUNCTIONS*/
+    /* Columns accepted by the source/destination filter. The value is never
+     * interpolated unless it is in this list. */
+    static $allowedFilterFields = array('src', 'dst');
+
+    /* Applications (upper case) whose CDR rows take part in the report. With
+     * the Gosub-based issabelPBX dialplan the bridged CDR keeps lastapp Dial;
+     * ring groups dial Local channels (lastapp Dial); queues keep Queue. */
+    static $reportApps = array('DIAL', 'HANGUP', 'VOICEMAIL', 'QUEUE');
+
+    /**
+     * Returns the filter field if it is an allowed column name, NULL otherwise.
+     */
+    static function sanitizeFilterField($filter_field)
+    {
+        $filter_field = is_string($filter_field) ? trim($filter_field) : '';
+        return in_array($filter_field, self::$allowedFilterFields, TRUE) ? $filter_field : NULL;
+    }
+
+    /**
+     * Builds the WHERE fragment and parameters for the source/destination
+     * filter and the viewany restriction. The table alias prefixes columns.
+     */
+    private function _buildConditions($alias, $filter_field, $filter_value, $sExtension, $withFilter = TRUE)
+    {
+        $cond = array();
+        $param = array();
+        $p = ($alias == '') ? '' : "$alias.";
+        $filter_field = self::sanitizeFilterField($filter_field);
+        if ($withFilter && !is_null($filter_field) && "$filter_value" !== '') {
+            $cond[] = "{$p}{$filter_field} LIKE ?";
+            $param[] = "$filter_value%";
+        }
+        $sExtension = trim((string)$sExtension);
+        if ($sExtension !== '') {
+            $cond[] = "({$p}src = ? OR {$p}dst = ?".
+                " OR SUBSTRING_INDEX(SUBSTRING_INDEX({$p}channel,'-',1),'/',-1) = ?".
+                " OR SUBSTRING_INDEX(SUBSTRING_INDEX({$p}dstchannel,'-',1),'/',-1) = ?)";
+            array_push($param, $sExtension, $sExtension, $sExtension, $sExtension);
+        }
+        return array($cond, $param);
+    }
+
+    private function _appCondition($alias)
+    {
+        $p = ($alias == '') ? '' : "$alias.";
+        return "UPPER(TRIM({$p}lastapp)) IN ('".implode("','", self::$reportApps)."')";
+    }
+
+    /* SQL condition for a call that was answered by a person: Dial answered
+     * with billable time, or Queue answered by an agent (dstchannel set). */
+    private function _successCondition($alias)
+    {
+        $p = ($alias == '') ? '' : "$alias.";
+        return "({$p}disposition = 'ANSWERED' AND {$p}billsec > 0 AND (UPPER(TRIM({$p}lastapp)) = 'DIAL'".
+            " OR (UPPER(TRIM({$p}lastapp)) = 'QUEUE' AND {$p}dstchannel <> '')))";
+    }
 
     function getNumCallingReport($date_start, $date_end, $filter_field, $filter_value, $sExtension)
     {
-	$where = "";
-	$arrParam = array();
-        if(isset($filter_field) & $filter_field !=""){
-            $where = " AND $filter_field like ? ";
-	    $arrParam = array("$filter_value%");
-	}
-	$dates = array($date_start, $date_end);
-	$arrParam = array_merge($dates,$arrParam);
+        list($cond, $param) = $this->_buildConditions('', $filter_field, $filter_value, $sExtension);
+        array_unshift($param, $date_start, $date_end);
+        $where = (count($cond) > 0) ? ' AND '.implode(' AND ', $cond) : '';
+        $query = 'SELECT COUNT(*) FROM cdr WHERE '.$this->_appCondition('').
+            " AND calldate >= ? AND calldate <= ?$where";
+        $result = $this->_DB->getFirstRowQuery($query, FALSE, $param);
 
-	$query   = "select COUNT(*) from cdr where (lastapp = 'Dial' OR lastapp = 'Hangup' OR lastapp = 'Voicemail') AND calldate >= ? AND calldate <= ? $where order by calldate desc;";
-        $result=$this->_DB->getFirstRowQuery($query, false, $arrParam);
-
-        if($result==FALSE){
+        if (!is_array($result)) {
             $this->errMsg = $this->_DB->errMsg;
             return 0;
         }
-        return $result[0];
+        return (int)$result[0];
     }
 
     function getCallingReport($date_start, $date_end, $filter_field, $filter_value, $sExtension)
     {
-        $paramSQL = array($date_start, $date_end);
-        $filtercond = '1';
-        if (empty($filter_value) || !in_array($filter_field, array('src', 'dst')))
-            $filter_field = NULL;
-        if (!is_null($filter_field)) {
-        	$filtercond = "cdr.$filter_field LIKE ?";
-            $paramSQL[] = "$filter_value%";
-        }
+        // Successful calls are restricted only by extension: a success in
+        // either direction resets the failure count for the pair.
+        list($succCond, $succParam) = $this->_buildConditions('', $filter_field, $filter_value, $sExtension, FALSE);
+        list($mainCond, $mainParam) = $this->_buildConditions('cdr', $filter_field, $filter_value, $sExtension);
+        $succWhere = (count($succCond) > 0) ? ' AND '.implode(' AND ', $succCond) : '';
+        $mainWhere = (count($mainCond) > 0) ? implode(' AND ', $mainCond) : '1';
+        $succ = $this->_successCondition('');
+        $mainSucc = $this->_successCondition('cdr');
+        $apps = $this->_appCondition('cdr');
 
-        $paramSQL = array_merge($paramSQL, array($date_start, $date_end, $date_start, $date_end));
+        $paramSQL = array_merge(
+            array($date_start, $date_end), $succParam,
+            $mainParam, array($date_start, $date_end),
+            array($date_start, $date_end), $succParam);
 
-        // Se require UNION debido a la ausencia de FULL OUTER JOIN
-    	$sql = <<<SQL_MISSING_CALLS
+        // UNION is required because MySQL lacks FULL OUTER JOIN
+        $sql = <<<SQL_MISSING_CALLS
 (SELECT
-    cdr.calldate, 
-    IF(TRIM(cdr.src) = '', 'UNKNOWN', TRIM(cdr.src)) AS src, 
-    IF(TRIM(cdr.dst) = '', 'UNKNOWN', TRIM(cdr.dst)) AS dst, 
+    cdr.calldate,
+    IF(TRIM(cdr.src) = '', 'UNKNOWN', TRIM(cdr.src)) AS src,
+    IF(TRIM(cdr.dst) = '', 'UNKNOWN', TRIM(cdr.dst)) AS dst,
     UCASE(TRIM(cdr.lastapp)) AS lastapp,
     UCASE(TRIM(cdr.lastdata)) AS lastdata,
     cdr.billsec,
     UCASE(TRIM(cdr.disposition)) AS disposition,
+    cdr.dstchannel,
     MAX(succ_cdr.maxcalldate) AS maxcalldate
 FROM cdr
 LEFT JOIN (
     SELECT src, dst, MAX(calldate) AS maxcalldate
     FROM cdr
-    WHERE lastapp = 'Dial' AND disposition = 'ANSWERED' AND billsec > 0 AND calldate BETWEEN ? AND ?
+    WHERE $succ AND calldate BETWEEN ? AND ?$succWhere
     GROUP BY src, dst
 ) succ_cdr ON ((succ_cdr.src = cdr.src AND succ_cdr.dst = cdr.dst) OR (succ_cdr.src = cdr.dst AND succ_cdr.dst = cdr.src))
-WHERE $filtercond
+WHERE $mainWhere
     AND cdr.calldate BETWEEN ? AND ?
-    AND (cdr.lastapp = 'Dial' OR cdr.lastapp = 'Hangup' OR cdr.lastapp = 'Voicemail')
-    AND (NOT (cdr.lastapp = 'Dial' AND cdr.disposition = 'ANSWERED' AND cdr.billsec > 0))
+    AND $apps
+    AND (NOT $mainSucc)
     AND (succ_cdr.maxcalldate IS NULL OR cdr.calldate > succ_cdr.maxcalldate)
-GROUP BY cdr.calldate, cdr.src, cdr.dst, cdr.lastapp, cdr.lastdata, cdr.billsec, cdr.disposition
+GROUP BY cdr.calldate, cdr.src, cdr.dst, cdr.lastapp, cdr.lastdata, cdr.billsec, cdr.disposition, cdr.dstchannel
 )
 UNION
 (
 SELECT
     NULL AS calldate,
-    IF(TRIM(cdr.src) = '', 'UNKNOWN', TRIM(cdr.src)) AS src, 
+    IF(TRIM(cdr.src) = '', 'UNKNOWN', TRIM(cdr.src)) AS src,
     IF(TRIM(cdr.dst) = '', 'UNKNOWN', TRIM(cdr.dst)) AS dst,
+    NULL,
     NULL,
     NULL,
     NULL,
     NULL,
     MAX(calldate) AS maxcalldate
 FROM cdr
-WHERE lastapp = 'Dial' AND disposition = 'ANSWERED' AND billsec > 0 AND calldate BETWEEN ? AND ?
-GROUP BY src, dst 
+WHERE $succ AND calldate BETWEEN ? AND ?$succWhere
+GROUP BY src, dst
 )
 ORDER BY calldate DESC
 SQL_MISSING_CALLS;
-        $result = $this->_DB->fetchTable($sql, true, $paramSQL);
+        $result = $this->_DB->fetchTable($sql, TRUE, $paramSQL);
 
-        if ($result == FALSE) {
+        if (!is_array($result)) {
             $this->errMsg = $this->_DB->errMsg;
             return array();
         }
 
         return $result;
     }
-    
+
+    /**
+     * Classifies one CDR row. Returns NULL when the call was answered by a
+     * person, otherwise the untranslated failure cause. Application and
+     * disposition comparisons are case-insensitive.
+     */
+    static function classifyCall($lastapp, $disposition, $billsec, $dstchannel = '')
+    {
+        $lastapp = strtoupper(trim((string)$lastapp));
+        $disposition = strtoupper(trim((string)$disposition));
+        $billsec = (int)$billsec;
+        $dstchannel = trim((string)$dstchannel);
+
+        if ($disposition == 'ANSWERED' && $billsec > 0 &&
+            ($lastapp == 'DIAL' || ($lastapp == 'QUEUE' && $dstchannel != ''))) {
+            return NULL;
+        }
+        if ($disposition == 'BUSY' ||
+            ($lastapp == 'DIAL' && $billsec == 0 && in_array($disposition, array('NO ANSWER', 'ANSWERED')))) {
+            return 'NO ANSWER';
+        }
+        if ($lastapp == 'QUEUE') {
+            // Queue answered the caller (music on hold) but no agent took it
+            return 'NO ANSWER';
+        }
+        if (($lastapp == 'HANGUP' || $lastapp == 'VOICEMAIL') && $billsec > 0 && $disposition == 'ANSWERED') {
+            return 'NO ANSWER - VOICEMAIL';
+        }
+        return ($disposition == '') ? 'UNKNOWN' : $disposition;
+    }
+
     /**********************************************************************************/
     /*    Manejo de estados:
 	  1)    ext1 => call => ext2   
@@ -209,7 +295,9 @@ SQL_MISSING_CALLS;
         $reportPos = array();
         $report = array();
         foreach ($arrData as $tupla) if (!is_null($tupla['calldate'])) {
-        	if (!($tupla['lastapp'] == 'DIAL' && $tupla['disposition'] == 'ANSWERED' && $tupla['billsec'] > 0)) {
+            $cause = self::classifyCall($tupla['lastapp'], $tupla['disposition'],
+                $tupla['billsec'], isset($tupla['dstchannel']) ? $tupla['dstchannel'] : '');
+            if (!is_null($cause)) {
         		// Buscar fecha de la última llamada exitosa, si existe
                 $src = $tupla['src'];
                 $dst = $tupla['dst'];
@@ -227,15 +315,7 @@ SQL_MISSING_CALLS;
                 if (is_null($llamada_exitosa) || $llamada_exitosa < $tupla['calldate']) {
                 	// Este CDR debe contribuir al reporte de llamadas fallidas
                     if (!isset($reportPos[$src]) || !isset($reportPos[$src][$dst])) {
-                        if (($tupla['lastapp'] == 'DIAL' && $tupla['billsec'] == 0 && $tupla['disposition'] == 'NO ANSWER') ||
-                            ($tupla['lastapp'] == 'DIAL' && $tupla['billsec'] == 0 && $tupla['disposition'] == 'ANSWERED') ||
-                            ($tupla['disposition'] == 'BUSY')) {
-                            $failcause = _tr('NO ANSWER');
-                        } elseif (($tupla['lastapp'] == 'HANGUP' || $tupla['lastapp'] == 'VOICEMAIL') && $tupla['billsec'] > 0 && $tupla['disposition'] == 'ANSWERED') {
-                            $failcause = _tr('NO ANSWER - VOICEMAIL');
-                        } else {
-                        	$failcause = _tr($tupla['disposition']);
-                        }
+                        $failcause = _tr($cause);
                     	$reportPos[$src][$dst] = count($report);
                         $report[] = array(
                             date('d-M-Y H:i:s', strtotime($tupla['calldate'])),
@@ -330,30 +410,9 @@ SQL_MISSING_CALLS;
 
     function getDataByPagination($arrData, $limit, $offset)
     {
-	$arrResult = array();
-	$limitInferior = "";
-	$limitSuperior = "";
-	if($offset == 0){
-	    $limitInferior = $offset;
-	    $limitSuperior = $offset + $limit -1;
-	}else{
-	    $limitInferior = $offset + 1;
-	    $limitSuperior = $offset + $limit + 1;
-	}
-	$cont = 0;
-	foreach($arrData as $key => $value){
-	    if($key > $limitSuperior){
-		$cont = 0;
-		break;
-	    }
-	    if($key >= $limitInferior & $key <= $limitSuperior){
-		$arrResult[]=$arrData[$key]; //echo $key."<br />";
-	    }
-
-	}
-	//echo "limit: $limit , offset $offset , $limitInferior-$limitSuperior   ";
-	//echo count($arrResult);
-	return $arrResult;
+        $limit = max(0, (int)$limit);
+        $offset = max(0, (int)$offset);
+        return array_slice(array_values($arrData), $offset, $limit);
     }
 }
 ?>

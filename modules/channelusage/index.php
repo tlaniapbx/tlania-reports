@@ -22,28 +22,29 @@
   $Id: index.php, Thu 13 May 2021 06:40:42 PM EDT, nicolas@issabel.com
 */
 
-include_once "libs/paloSantoGraphImage.lib.php";
+/* Chart.js draws the graph client side (themes/default/js); JpGraph is not
+ * used by this module. */
+
+/**
+ * Samples of the first line of sampler graph $id: timestamps in ms when
+ * $getTime == 1, values otherwise. Empty when there are not enough samples.
+ */
+function channelusage_getData($id, $getTime = 0)
+{
+    $chUsage = new paloSantoChannelUsage();
+    $hours = array();
+    $channels = array();
+    $data = $chUsage->channelsUsage($id);
+    $times = (isset($data['DATA']['DAT_1']['VALUES']) && is_array($data['DATA']['DAT_1']['VALUES']))
+        ? $data['DATA']['DAT_1']['VALUES'] : array();
+    foreach ($times as $index => $value) {
+        $hours[] = $index * 1000;
+        $channels[] = $value;
+    }
+    return ($getTime == 1) ? $hours : $channels;
+}
 
 function _moduleContent(&$smarty, $module_name) {
-
-    function getData($id, $getTime=0) {
-        $chUsage = new paloSantoChannelUsage;
-        $hours = array();
-        $channels = array();
-        $data = $chUsage->channelsUsage($id);
-        $times = $data['DATA']['DAT_1']['VALUES'];
-        foreach ($times as $index => $value) {
-            //echo $index.' - '.$value.'</br>';
-            //echo date('d-M H:m:s',$value). '</br>';
-            array_push($hours,$index*1000);
-            array_push($channels,$value);
-        }
-        if ($getTime==1) {
-           return $hours;
-        } else {
-           return $channels;
-        }
-    }
 
     //include module files
     include_once "modules/$module_name/configs/default.conf.php";
@@ -63,19 +64,16 @@ function _moduleContent(&$smarty, $module_name) {
 
     $smarty->assign("title",_tr("Channels Usage Report"));
     $smarty->assign("icon","modules/$module_name/images/reports_channel_usage.png");
-    if (date_default_timezone_get()) {
-       $timezone = date_default_timezone_get();
-    }
-    $chUsage = new paloSantoChannelUsage;
+    $timezone = date_default_timezone_get();
     //2 - total 3 - dahdi 4 - SIP 5 - IAX 6 - H323 7 - Local
-    $arrHours = getData(2,1);
-    $arrTotal = getData(2);
-    $arrDahdi = getData(3);
-    $arrSIP   = getData(4);
-    $arrIAX   = getData(5);
-    $arrH323  = getData(6);
-    $arrLocal = getData(7);
-    $smarty->assign("timezone", $timezone);
+    $arrHours = channelusage_getData(2,1);
+    $arrTotal = channelusage_getData(2);
+    $arrDahdi = channelusage_getData(3);
+    $arrSIP   = channelusage_getData(4);
+    $arrIAX   = channelusage_getData(5);
+    $arrH323  = channelusage_getData(6);
+    $arrLocal = channelusage_getData(7);
+    $smarty->assign("timezoneJSON", json_encode((string)$timezone, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT));
     $smarty->assign("hoursJSON", json_encode($arrHours));
     $smarty->assign("totalJSON", json_encode($arrTotal));
     $smarty->assign("dahdiJSON", json_encode($arrDahdi));

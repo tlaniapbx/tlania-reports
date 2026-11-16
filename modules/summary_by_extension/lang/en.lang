@@ -42,6 +42,7 @@ $arrLangModule=array(
 "calls" => "calls",
 "call" => "call",
 "No data to display" => "No data to display",
-"Details" => "Details"
+"Details" => "Details",
+"UNKNOWN" => "UNKNOWN"
 );
 ?>

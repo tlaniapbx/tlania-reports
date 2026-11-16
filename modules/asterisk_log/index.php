@@ -53,14 +53,14 @@ function _moduleContent(&$smarty, $module_name)
     switch($accion)
     {
         default:
-            $content = report_AsteriskLogs($smarty, $module_name, $local_templates_dir);
+            $content = report_AsteriskLogs($smarty, $module_name, $local_templates_dir, $arrConf);
             break;
     }
 
     return $content;
 }
 
-function report_AsteriskLogs($smarty, $module_name, $local_templates_dir)
+function report_AsteriskLogs($smarty, $module_name, $local_templates_dir, $arrConf = array())
 {
     $arrFormElements = array(
             "filter"            => array(   "LABEL"                  => _tr("Date"),
@@ -104,24 +104,31 @@ function report_AsteriskLogs($smarty, $module_name, $local_templates_dir)
     $smarty->assign("SHOW", _tr("Show"));
     $smarty->assign("SEARCHNEXT", _tr('Search'));
     $field_pattern = getParameter("filter");
+    if (!is_string($field_pattern)) $field_pattern = '';
     $busqueda = getParameter('busqueda');
-    if (is_null($busqueda) || trim($busqueda) == '') $busqueda = '';
+    if (!is_string($busqueda) || trim($busqueda) == '') $busqueda = '';
 
     /* Última búsqueda, si existe */
     $sUltimaBusqueda = getParameter('ultima_busqueda');
     $iUltimoOffset = getParameter('ultimo_offset');
-    if (is_null($sUltimaBusqueda) || $sUltimaBusqueda == '' ||
-        is_null($iUltimoOffset) || !preg_match('/^[[:digit:]]+$/', $iUltimoOffset)) {
+    if (!is_string($sUltimaBusqueda) || $sUltimaBusqueda == '' ||
+        !is_string($iUltimoOffset) || !preg_match('/^[[:digit:]]+$/', $iUltimoOffset)) {
         $sUltimaBusqueda = NULL;
         $iUltimoOffset = NULL;
     }
 
-    $pAsteriskLogs = new paloSantoAsteriskLogs();
+    // Log location comes from the module configuration only; base names are
+    // validated by LogParser_Full (no path components).
+    $sLogDir = isset($arrConf['asterisk_log_dir']) ? $arrConf['asterisk_log_dir'] : '/var/log/asterisk';
+    $logNames = isset($arrConf['asterisk_log_files']) ? $arrConf['asterisk_log_files'] : array('full', 'messages');
+    $pAsteriskLogs = new paloSantoAsteriskLogs($sLogDir, $logNames);
 
     $listaFechas = $pAsteriskLogs->astLog->listarFechas();
+    $sUltimaFecha = (count($listaFechas) > 0) ? $listaFechas[count($listaFechas) - 1] : '';
 
-    if (!preg_match("/".$arrFormElements['filter']['VALIDATION_EXTRA_PARAM']."/", $field_pattern))
-        $field_pattern = $listaFechas[count($listaFechas) - 1];
+    if (!preg_match("/".$arrFormElements['filter']['VALIDATION_EXTRA_PARAM']."/", $field_pattern) ||
+        !in_array($field_pattern, $listaFechas, TRUE))
+        $field_pattern = $sUltimaFecha;
     $_POST['filter'] = $field_pattern;
     $total_datos = $pAsteriskLogs->ObtainNumAsteriskLogs($field_pattern);
     $comboFechas = array();
@@ -138,9 +145,10 @@ function report_AsteriskLogs($smarty, $module_name, $local_templates_dir)
     $iEstimadoBytesPagina = $iNumLineasPorPagina * 128;
 
     $iOffsetVerdadero = getParameter('offset');
-    if (is_null($iOffsetVerdadero) || !preg_match("/^[[:digit:]]+$/", $iOffsetVerdadero)) {
-        $iOffsetVerdadero = 0;        
+    if (!is_string($iOffsetVerdadero) || !preg_match("/^[[:digit:]]+$/", $iOffsetVerdadero)) {
+        $iOffsetVerdadero = 0;
     }
+    $iOffsetVerdadero = (int)$iOffsetVerdadero;
     $totalBytes = $total_datos[0];
     if ($iOffsetVerdadero >= $totalBytes) $iOffsetVerdadero = 0;
 
@@ -162,8 +170,8 @@ function report_AsteriskLogs($smarty, $module_name, $local_templates_dir)
     $iPosSiguiente = $iPos + $iNumLineasPorPagina;
     if ($iPosPrevio < 0) $iPosPrevio = 0;
     if ($iPosSiguiente > count($arrResult) - 1) $iPosSiguiente = count($arrResult) - 1;
-    $iOffsetPrevio = $arrResult[$iPosPrevio]['offset'];
-    $iOffsetSiguiente = $arrResult[$iPosSiguiente]['offset'];
+    $iOffsetPrevio = isset($arrResult[$iPosPrevio]) ? $arrResult[$iPosPrevio]['offset'] : 0;
+    $iOffsetSiguiente = isset($arrResult[$iPosSiguiente]) ? $arrResult[$iPosSiguiente]['offset'] : 0;
 
     $limit = $iNumLineasPorPagina;
     $total = (int)($totalBytes / 128);
@@ -184,7 +192,9 @@ function report_AsteriskLogs($smarty, $module_name, $local_templates_dir)
         $inicioRango = $totalBytes - 5 * $iEstimadoBytesPagina;
         if ($inicioRango < 0) $inicioRango = 0;
         $arrResult =$pAsteriskLogs->ObtainAsteriskLogs(10 * $iEstimadoBytesPagina, $inicioRango, $field_pattern);
-        if (count($arrResult) <= $iNumLineasPorPagina)
+        if (count($arrResult) == 0)
+            $offset = 0;
+        elseif (count($arrResult) <= $iNumLineasPorPagina)
             $offset = $arrResult[0]['offset'];
         else $offset = $arrResult[count($arrResult) - $iNumLineasPorPagina]['offset'];
         break;
@@ -198,8 +208,9 @@ function report_AsteriskLogs($smarty, $module_name, $local_templates_dir)
         $numPage = ($limit==0)?0:ceil($total / $limit);
 
         $page  = getParameter("page");
-        if(preg_match("/[0-9]+/",$page)==0)// no es un número
+        if (!is_string($page) || !preg_match("/^[0-9]+$/", $page)) // no es un número
             $page = 1;
+        $page = max(1, (int)$page);
 
         if( $page > $numPage) // se está solicitando una pagina mayor a las que existen
             $page = $numPage;
@@ -213,7 +224,7 @@ function report_AsteriskLogs($smarty, $module_name, $local_templates_dir)
 
         $inicioBusqueda = ($page * $iEstimadoBytesPagina) - ($iEstimadoBytesPagina);
         $arrResult =$pAsteriskLogs->ObtainAsteriskLogs(10 * $iEstimadoBytesPagina, $inicioBusqueda, $field_pattern);
-                $offset = $arrResult[0]['offset'];
+        $offset = isset($arrResult[0]) ? $arrResult[0]['offset'] : 0;
 
         $oGrid->setOffsetValue($offset);
         break;
@@ -262,9 +273,10 @@ function report_AsteriskLogs($smarty, $module_name, $local_templates_dir)
     $arrResult = array_slice($arrResult, 0, $iNumLineasPorPagina);
     $posLog = $pAsteriskLogs->astLog->obtenerPosicionMensaje();
     $arrData = null;
+    $arrTmp = array();
     if(is_array($arrResult) && $totalBytes>0){
+        // Every field in $value is already HTML-escaped by paloSantoAsteriskLogs::parseLine()
         foreach($arrResult as $key => $value){
-            //$partes = preg_split("/\[/",$value['tipo']);
             $l     = $value['tipo'];
             $linea = $value['fecha'].' '.$value['tipo'].' '.$value['origen'].' '.$value['linea'];
             switch (true) {
@@ -299,7 +311,7 @@ function report_AsteriskLogs($smarty, $module_name, $local_templates_dir)
     $_POST['offset'] = $offset;
 
     //$defaultEnd=end($comboFechas);
-    $oGrid->addFilterControl(_tr("Filter applied: ")._tr("Date")." = ".$_POST['filter'], $_POST, array('filter' => $listaFechas[count($listaFechas) - 1]),true);
+    $oGrid->addFilterControl(_tr("Filter applied: ")._tr("Date")." = ".$_POST['filter'], $_POST, array('filter' => $sUltimaFecha),true);
     $oGrid->addFilterControl(_tr("Filter applied: ")._tr('Search string')." = ".$busqueda, $_POST, array('busqueda' => ""));
 
     $htmlFilter = $oFilterForm->fetchForm("$local_templates_dir/filter.tpl", "", $_POST);

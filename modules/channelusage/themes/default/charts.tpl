@@ -8,7 +8,7 @@ var sip = {$sipJSON};
 var iax = {$iaxJSON};
 var h323 = {$h323JSON};
 var local = {$localJSON};
-var localtz = "{$timezone}";
+var localtz = {$timezoneJSON};
 </script>
 
 <div class="chart-container" id=chart>

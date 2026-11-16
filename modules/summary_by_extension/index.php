@@ -30,7 +30,6 @@ function _moduleContent(&$smarty, $module_name)
     //include module files
     include_once "modules/$module_name/configs/default.conf.php";
     include_once "modules/$module_name/libs/paloSantoReportCall.class.php";
-    include_once "libs/paloSantoConfig.class.php";
 
     $base_dir=dirname($_SERVER['SCRIPT_FILENAME']);
 
@@ -46,15 +45,8 @@ function _moduleContent(&$smarty, $module_name)
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
 
     //conexion resource
-    $pConfig = new paloConfig("/etc", "amportal.conf", "=", "[[:space:]]*=[[:space:]]*");
-    $arrConfig = $pConfig->leer_configuracion(false);
-    $dsnAsteriskCdr = $arrConfig['AMPDBENGINE']['valor']."://".
-                      $arrConfig['AMPDBUSER']['valor']. ":".
-                      $arrConfig['AMPDBPASS']['valor']. "@".
-                      $arrConfig['AMPDBHOST']['valor']."/asteriskcdrdb";
-
-    $pDB_cdr = new paloDB($dsnAsteriskCdr);//asteriskcdrdb -> CDR
-    $pDB_billing = new paloDB("sqlite3:///$arrConf[issabel_dbdir]/rate.db"); //sqlite3 -> rate.db
+    $pDB_cdr = new paloDB(generarDSNSistema('asteriskuser', 'asteriskcdrdb')); //asteriskcdrdb -> CDR
+    $pDB_billing = NULL;    // rate.db is not used by this report
 
     //actions
     $accion = getAction();
@@ -62,13 +54,7 @@ function _moduleContent(&$smarty, $module_name)
 
     switch($accion){
         case 'graph':
-            $content = graphLinks($smarty, $module_name, $local_templates_dir);
-            break;
-        case 'imageTop10Salientes':
-        case 'imageTop10Entrantes':
-            // The following outputs image data directly and depends on rawmode=yes
-            executeImage($module_name, $accion);
-            $content = '';
+            $content = graphLinks($smarty, $module_name, $local_templates_dir, $pDB_cdr);
             break;
         default:
             $content = reportReportCall($smarty, $module_name, $local_templates_dir, $pDB_cdr, $pDB_billing, $arrConf);
@@ -91,11 +77,14 @@ function reportReportCall($smarty, $module_name, $local_templates_dir, &$pDB_cdr
     $action = getParameter("nav");
     $start  = getParameter("start");
 
-    $value     = isset($value_tmp)   ?$value_tmp:"";
-    $order_by  = isset($order_by_tmp)?$order_by_tmp:1;
-    $order_type= isset($order_type_tmp)?$order_type_tmp:"asc";
-    $date_from = isset($date_ini_tmp)?$date_ini_tmp:date("d M Y");
-    $date_to   = isset($date_end_tmp)?$date_end_tmp:date("d M Y");
+    if (!in_array($type, array('Ext', 'User'), TRUE)) $type = 'Ext';
+    $value     = is_string($value_tmp) ? $value_tmp : "";
+    $order_by  = (int)$order_by_tmp;
+    if ($order_by < 1 || $order_by > 6) $order_by = 1;
+    $order_type= ($order_type_tmp === 'desc') ? 'desc' : 'asc';
+    $rxDate    = '/^\d{1,2}\s+[[:alnum:]]{3}\s+\d{4}$/';
+    $date_from = (is_string($date_ini_tmp) && preg_match($rxDate, $date_ini_tmp)) ? $date_ini_tmp : date("d M Y");
+    $date_to   = (is_string($date_end_tmp) && preg_match($rxDate, $date_end_tmp)) ? $date_end_tmp : date("d M Y");
 
     $date_ini  = translateDate($date_from)." 00:00:00";
     $date_end  = translateDate($date_to)." 23:59:59";
@@ -138,15 +127,26 @@ function reportReportCall($smarty, $module_name, $local_templates_dir, &$pDB_cdr
     if(is_array($arrResult) && $total>0){
         foreach($arrResult as $key => $val){
             $ext = $val['extension'];
+            $urlGraph = construirURL(array(
+                'menu'      =>  $module_name,
+                'action'    =>  'graph',
+                'rawmode'   =>  'yes',
+                'ext'       =>  $ext,
+                'dini'      =>  $date_ini,
+                'dfin'      =>  $date_end,
+            ));
+            $jsGraph = htmlspecialchars('javascript: popup_ventana('.
+                json_encode($urlGraph, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');',
+                ENT_QUOTES, 'UTF-8');
 
-            $arrTmp[0] = $ext;
-            $arrTmp[1] = $val['user_name'];
+            $arrTmp = array();
+            $arrTmp[0] = htmlspecialchars((string)$ext, ENT_QUOTES, 'UTF-8');
+            $arrTmp[1] = htmlspecialchars((string)$val['user_name'], ENT_QUOTES, 'UTF-8');
             $arrTmp[2] = $val['num_incoming_call'];
             $arrTmp[3] = $val['num_outgoing_call'];
             $arrTmp[4] = "<label style='color: green;' title='{$val['duration_incoming_call']} "._tr('seconds')."'>".$pReportCall->Sec2HHMMSS($val['duration_incoming_call'])."</label>";
             $arrTmp[5] = "<label style='color: green;' title='{$val['duration_outgoing_call']} "._tr('seconds')."'>".$pReportCall->Sec2HHMMSS($val['duration_outgoing_call'])."</label>";
-            $arrTmp[6] = "<a href='javascript: popup_ventana(\"?menu=$module_name&action=graph&rawmode=yes&ext=$ext&dini=$date_ini&dfin=$date_end\");'>".
-                    ""._tr('Call Details')."</a>";
+            $arrTmp[6] = "<a href=\"$jsGraph\">"._tr('Call Details')."</a>";
 
             $arrData[] = $arrTmp;
         }
@@ -262,52 +262,74 @@ function createFieldForm(){
     return $arrFormElements;
 }
 
-function graphLinks($smarty, $module_name, $local_templates_dir)
+/**
+ * Chart.js datasets for the Top 10 popup, as a JSON string safe to embed
+ * inside a <script> element.
+ */
+function top10ChartsJSON($pReportCall, $date_ini, $date_end, $ext)
 {
-    $getParams = array('ext', 'dini', 'dfin');
-    foreach ($getParams as $k) if (!isset($_GET[$k])) $_GET[$k] = '';
-    $urlEntrantes = construirURL(array(
-        'module'    =>  $module_name,
-        'rawmode'   =>  'yes',
-        'action'    =>  'imageTop10Entrantes',
-        'ext'       =>  $_GET['ext'],
-        'dini'      =>  $_GET['dini'],
-        'dfin'      =>  $_GET['dfin'],
-    ));
-    $urlSalientes = construirURL(array(
-        'module'    =>  $module_name,
-        'rawmode'   =>  'yes',
-        'action'    =>  'imageTop10Salientes',
-        'ext'       =>  $_GET['ext'],
-        'dini'      =>  $_GET['dini'],
-        'dfin'      =>  $_GET['dfin'],
-    ));
+    $charts = array(
+        'incoming'  =>  $pReportCall->top10ChartData($date_ini, $date_end, $ext, 'dst'),
+        'outgoing'  =>  $pReportCall->top10ChartData($date_ini, $date_end, $ext, 'src'),
+        'nodata'    =>  _tr('No data to display'),
+    );
+    return json_encode($charts, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+}
+
+function graphLinks($smarty, $module_name, $local_templates_dir, &$pDB_cdr)
+{
+    $rxDate = '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/';
+    $ext = (isset($_GET['ext']) && is_string($_GET['ext'])) ? trim($_GET['ext']) : '';
+    $dini = (isset($_GET['dini']) && is_string($_GET['dini']) && preg_match($rxDate, $_GET['dini']))
+        ? $_GET['dini'] : date('Y-m-d').' 00:00:00';
+    $dfin = (isset($_GET['dfin']) && is_string($_GET['dfin']) && preg_match($rxDate, $_GET['dfin']))
+        ? $_GET['dfin'] : date('Y-m-d').' 23:59:59';
+
+    $pReportCall = new paloSantoReportCall($pDB_cdr);
+    $sJSON = top10ChartsJSON($pReportCall, $dini, $dfin, $ext);
+    $sChartJS = htmlspecialchars("modules/$module_name/themes/default/js/Chart.js", ENT_QUOTES, 'UTF-8');
+
     $sPlantilla = <<<PLANTILLA_GRAPH
+<!DOCTYPE html>
 <html>
-<head><title>Top 10</title></head>
+<head><meta charset="UTF-8"><title>Top 10</title>
+<script type="text/javascript" src="$sChartJS"></script>
+<style>.top10{width:700px;max-width:100%;margin:0 auto 20px auto;}</style>
+</head>
 <body>
-<table width='100%' border='0' cellspacing='0' cellpadding='0' align='center'>
-<tr><td align='center'><img alt='imageTop10Entrantes' src='$urlEntrantes' /></td></tr>
-<tr><td align='center'><img alt='imageTop10Salientes' src='$urlSalientes' /></td></tr>
-</table>
+<div class="top10"><canvas id="top10_incoming" width="700" height="300"></canvas></div>
+<div class="top10"><canvas id="top10_outgoing" width="700" height="300"></canvas></div>
+<script type="text/javascript">
+(function () {
+    var charts = $sJSON;
+    var colors = ['#1f77b4','#d62728','#ffdd00','#8c564b','#2ca02c','#ff7f0e',
+        '#e377c2','#9467bd','#7f7f7f','#bcbd22','#c5b0d5'];
+    ['incoming', 'outgoing'].forEach(function (k) {
+        var c = charts[k];
+        var empty = (c.values.length == 0);
+        new Chart(document.getElementById('top10_' + k).getContext('2d'), {
+            type: 'pie',
+            data: {
+                labels: empty ? [charts.nodata] : c.labels,
+                datasets: [{
+                    data: empty ? [1] : c.values,
+                    backgroundColor: empty ? ['#dddddd'] : colors.slice(0, c.values.length)
+                }]
+            },
+            options: {
+                responsive: true,
+                title: { display: true, text: c.title },
+                legend: { position: 'right' },
+                tooltips: { enabled: !empty }
+            }
+        });
+    });
+})();
+</script>
 </body>
 </html>
 PLANTILLA_GRAPH;
     return $sPlantilla;
-}
-
-function executeImage($module_name, $sImage)
-{
-    require_once "libs/paloSantoGraphImage.lib.php";
-
-    $arrParameterCallbyGraph = array();
-    $getParams = array('dini', 'dfin', 'ext');
-    foreach ($getParams as $k) $arrParameterCallbyGraph[] = isset($_GET[$k]) ? $_GET[$k] : '';
-
-    if ($sImage == 'imageTop10Entrantes')
-        displayGraph($module_name,"paloSantoReportCall","callbackTop10Entrantes",$arrParameterCallbyGraph);
-    if ($sImage == 'imageTop10Salientes')
-        displayGraph($module_name,"paloSantoReportCall","callbackTop10Salientes",$arrParameterCallbyGraph);
 }
 
 function getAction()
@@ -318,10 +340,6 @@ function getAction()
         return "show";
     else if(getParameter("action")=="graph") //Get parameter by GET (command pattern, links)
         return "graph";
-    else if(getParameter("action")=="imageTop10Entrantes")
-        return "imageTop10Entrantes";
-    else if(getParameter("action")=="imageTop10Salientes")
-        return "imageTop10Salientes";
     else
         return "report";
 }
