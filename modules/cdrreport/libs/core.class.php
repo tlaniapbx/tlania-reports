@@ -72,19 +72,40 @@ class core_CDR
      * Constructor
      *
      */
-    public function core_CDR()
+    public function __construct()
     {
         $this->_dbCache   = array();
         $this->_pACL      = NULL;
         $this->_id_user   = NULL;
-        $pConfig          = new paloConfig("/etc", "amportal.conf", "=", "[[:space:]]*=[[:space:]]*");
-        $ampConf   = $pConfig->leer_configuracion(false);
-        $this->_astcdrDSN = 
-            $ampConf['AMPDBENGINE']['valor']."://".
-            $ampConf['AMPDBUSER']['valor']. ":".
-            $ampConf['AMPDBPASS']['valor']. "@".
-            $ampConf['AMPDBHOST']['valor']."/asteriskcdrdb";
+        $this->_astcdrDSN = NULL;   // built on first use
         $this->errMsg = NULL;
+    }
+
+    /**
+     * DSN of the asteriskcdrdb database (issabelpbx.conf credentials,
+     * URL-encoded by generarDSNSistema)
+     *
+     * @return  string
+     */
+    private function _getCdrDSN()
+    {
+        if (is_null($this->_astcdrDSN)) {
+            $this->_astcdrDSN = generarDSNSistema('asteriskuser', 'asteriskcdrdb');
+        }
+        return $this->_astcdrDSN;
+    }
+
+    /**
+     * Set the error returned by getError()
+     */
+    private function _fail($code, $message, $detail, $class = NULL)
+    {
+        $this->errMsg = array(
+            'fc' => $code,
+            'fm' => $message,
+            'fd' => $detail,
+            'cn' => is_null($class) ? get_class($this) : $class,
+        );
     }
 
     /**
@@ -161,13 +182,15 @@ class core_CDR
     {
         if (!is_null($this->_id_user)) return $this->_id_user;
 
-        $pACL = $this->_getACL();        
-        $id_user = $pACL->getIdUser($_SERVER['PHP_AUTH_USER']);
+        $sUser = isset($_SERVER['PHP_AUTH_USER']) ? (string)$_SERVER['PHP_AUTH_USER'] : '';
+        if ($sUser === '') {
+            $this->_fail('INTERNAL', 'User-ID not found', 'No authenticated user');
+            return NULL;
+        }
+        $pACL = $this->_getACL();
+        $id_user = $pACL->getIdUser($sUser);
         if ($id_user == FALSE) {
-            $this->errMsg["fc"] = 'INTERNAL';
-            $this->errMsg["fm"] = 'User-ID not found';
-            $this->errMsg["fd"] = 'Could not find User-ID in ACL for user '.$_SERVER['PHP_AUTH_USER'];
-            $this->errMsg["cn"] = get_class($this);
+            $this->_fail('INTERNAL', 'User-ID not found', 'Could not find User-ID in ACL for user '.$sUser);
             return NULL;
         }
         $this->_id_user = $id_user;
@@ -183,10 +206,11 @@ class core_CDR
     {
         // Identificar el usuario para averiguar el número telefónico origen
         $id_user = $this->_leerIdUser();
+        if (is_null($id_user)) return NULL;
 
-        $pACL = $this->_getACL();        
+        $pACL = $this->_getACL();
         $user = $pACL->getUsers($id_user);
-        if ($user == FALSE) {
+        if (!is_array($user) || !isset($user[0])) {
             $this->errMsg["fc"] = 'ACL';
             $this->errMsg["fm"] = 'ACL lookup failed';
             $this->errMsg["fd"] = 'Unable to read information from ACL - '.$pACL->errMsg;
@@ -195,7 +219,7 @@ class core_CDR
         }
         
         // Verificar si tiene una extensión
-        $extension = $user[0][3];
+        $extension = isset($user[0][3]) ? (string)$user[0][3] : '';
         if ($extension == "") {
             $this->errMsg["fc"] = 'EXTENSION';
             $this->errMsg["fm"] = 'Extension lookup failed';
@@ -216,7 +240,7 @@ class core_CDR
      */
     private function _checkDateTimeFormat($sDateString)
     {
-        $sTimestamp = strtotime($sDateString);
+        $sTimestamp = is_scalar($sDateString) ? strtotime((string)$sDateString) : FALSE;
         if ($sTimestamp === FALSE) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
@@ -238,20 +262,22 @@ class core_CDR
     {
         // Validar los parámetros de offset y limit
         if (!isset($offset)) $offset = 0;
-        if (!preg_match('/\d+/', $offset)) {
+        if (!is_scalar($offset) || !preg_match('/^\d+$/D', (string)$offset)) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
             $this->errMsg["fd"] = 'Invalid offset, must be numeric and positive';
             $this->errMsg["cn"] = get_class($this);
             return NULL;
         }
-        if (isset($limit) && !preg_match('/\d+/', $limit)) {
+        if (isset($limit) && (!is_scalar($limit) || !preg_match('/^\d+$/D', (string)$limit))) {
             $this->errMsg["fc"] = 'PARAMERROR';
             $this->errMsg["fm"] = 'Invalid format';
             $this->errMsg["fd"] = 'Invalid limit, must be numeric and positive';
             $this->errMsg["cn"] = get_class($this);
             return NULL;
         }
+        $offset = (int)$offset;
+        if (isset($limit)) $limit = (int)$limit;
         return TRUE;
     }
 
@@ -277,7 +303,7 @@ class core_CDR
      *                          accountcode (string)
      *                    or false if an error exists
      */
-    function listCDR($startdate,$enddate,$offset,$limit)
+    protected function queryCDRs($startdate = NULL, $enddate = NULL, $offset = NULL, $limit = NULL)
     {
         /* La verificación siguiente se desactiva porque normalmente cdrreport 
          * sólo se puede consultar por administrador. */
@@ -287,7 +313,9 @@ class core_CDR
 
         // Validación de instantes de inicio y final
         $sFechaInicio = isset($startdate) ? $this->_checkDateTimeFormat($startdate) : NULL;
+        if (isset($startdate) && is_null($sFechaInicio)) return NULL;
         $sFechaFinal  = isset($enddate) ? $this->_checkDateTimeFormat($enddate) : NULL;
+        if (isset($enddate) && is_null($sFechaFinal)) return NULL;
         if (!(is_null($sFechaInicio) || is_null($sFechaFinal)) && $sFechaFinal < $sFechaInicio) {
             $t = $sFechaFinal; $sFechaFinal = $sFechaInicio; $sFechaInicio = $t;
         }
@@ -297,10 +325,12 @@ class core_CDR
 
 	// nuevo realizado por eduardo cueva
         $id_user = $this->_leerIdUser();
-	
+        if (is_null($id_user)) return FALSE;
+
         $pACL = $this->_getACL();
         $user = $pACL->getUsers($id_user);
-	$isUserAdmin = $pACL->isUserAdministratorGroup($user[0][1]);
+        $isUserAdmin = (is_array($user) && isset($user[0][1]))
+            ? ($pACL->isUserAdministratorGroup($user[0][1]) !== FALSE) : FALSE;
 
 	if((!isset($sExtUsuario) || $sExtUsuario == "")  && !$isUserAdmin){
 	    $this->errMsg["fc"] = 'Not data found';
@@ -313,7 +343,8 @@ class core_CDR
 
 
 
-        $sRegExp = "^[[:alnum:]]+/{$sExtUsuario}[^[:digit:]]+";
+        // Extension as a literal inside the REGEXP (PJSIP/100-xxx, SIP/100-xxx)
+        $sRegExp = "^[[:alnum:]]+/".preg_replace('/[^[:alnum:]]/', '\\\\$0', (string)$sExtUsuario)."[^[:digit:]]+";
         // Se construye la condición WHERE
         $sFromWhere = "FROM cdr ";
 	$paramSQL = array();
@@ -341,7 +372,7 @@ class core_CDR
 	    $sFromWhere .= $sWhere;
         
         // Cuenta de registros que cumplen con las condiciones
-        $pDB_AstCDR = $this->_getDB($this->_astcdrDSN);
+        $pDB_AstCDR = $this->_getDB($this->_getCdrDSN());
         $sql = 'SELECT COUNT(*) '.$sFromWhere;
         $tupla = $pDB_AstCDR->getFirstRowQuery($sql, FALSE, $paramSQL);
         if (!is_array($tupla)) {

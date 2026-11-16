@@ -69,15 +69,16 @@ class paloRate {
     function getRates($id_rate = NULL)
     {
         $arr_result = FALSE;
-        if (!is_null($id_rate) && !preg_match('/^[[:digit:]]+$/', "$id_rate")) {
+        if (!is_null($id_rate) && !preg_match('/^[[:digit:]]+$/D', "$id_rate")) {
             $this->errMsg = "Rate ID is not valid";
         } 
         else {
             $this->errMsg = "";
-              $sPeticionSQL = "SELECT id, prefix, name, rate, rate_offset, trunk FROM rate".
-                (is_null($id_rate) ? '' : " WHERE id = $id_rate");
+            $sPeticionSQL = "SELECT id, prefix, name, rate, rate_offset, trunk FROM rate".
+                (is_null($id_rate) ? '' : " WHERE id = ?");
             $sPeticionSQL .=" ORDER BY name";
-            $arr_result =& $this->_DB->fetchTable($sPeticionSQL);
+            $arr_result = $this->_DB->fetchTable($sPeticionSQL, FALSE,
+                is_null($id_rate) ? array() : array($id_rate));
             if (!is_array($arr_result)) {
                 $arr_result = FALSE;
                 $this->errMsg = $this->_DB->errMsg;
@@ -100,28 +101,20 @@ class paloRate {
     function createRate($prefix, $name, $rate, $rate_offset, $trunk)
     {
         $bExito = FALSE;
-        if ($prefix == "" && $num_digits == "") {
+        if ((string)$prefix === "") {
             $this->errMsg = "Prefix can't be empty";
         } else {
             //verificar que no exista la misma combinacion de prefijo
-            $sPeticionSQL = "SELECT id FROM rate ".
-                " WHERE prefix = '$prefix' AND trunk = '$trunk'";
-            $arr_result =& $this->_DB->fetchTable($sPeticionSQL);
+            $sPeticionSQL = "SELECT id FROM rate WHERE prefix = ? AND trunk = ?";
+            $arr_result = $this->_DB->fetchTable($sPeticionSQL, FALSE,
+                array((string)$prefix, (string)$trunk));
             if (is_array($arr_result) && count($arr_result)>0) {
                 $bExito = FALSE;
                 $this->errMsg = "Rate for prefix already exists";
             }else{
-                $sPeticionSQL = paloDB::construirInsert(
-                    "rate",
-                    array(
-                        "prefix"       =>  paloDB::DBCAMPO($prefix),
-                        "name"         =>  paloDB::DBCAMPO($name),
-                        "rate"         =>  paloDB::DBCAMPO($rate),
-                        "rate_offset"  =>  paloDB::DBCAMPO($rate_offset),
-                        "trunk"        =>  paloDB::DBCAMPO($trunk)
-                    )
-                );
-                if ($this->_DB->genQuery($sPeticionSQL)) {
+                $sPeticionSQL = 'INSERT INTO rate (prefix, name, rate, rate_offset, trunk) VALUES (?, ?, ?, ?, ?)';
+                if ($this->_DB->genQuery($sPeticionSQL, array((string)$prefix, (string)$name,
+                    (string)$rate, (string)$rate_offset, (string)$trunk))) {
                     $bExito = TRUE;
                 } else {
                     $this->errMsg = $this->_DB->errMsg;
@@ -146,22 +139,13 @@ class paloRate {
     function updateRate($id_rate, $prefix, $name, $rate, $rate_offset ,$trunk)
     {
         $bExito = FALSE;
-        if (!preg_match("/^[[:digit:]]+$/", "$id_rate")) {
+        if (!preg_match("/^[[:digit:]]+$/D", "$id_rate")) {
             $this->errMsg = "Rate ID is not valid";
         } else {
             //modificar rate
-                    $sPeticionSQL = paloDB::construirUpdate(
-                        "rate",
-                        array(
-                            "name"          =>  paloDB::DBCAMPO($name),
-                            "rate"          =>  paloDB::DBCAMPO($rate),
-                            "rate_offset"   =>  paloDB::DBCAMPO($rate_offset),
-                            "trunk"         =>  paloDB::DBCAMPO($trunk)
-                         ),
-                        array(
-                            "id"  => $id_rate)
-                        );
-                    if ($this->_DB->genQuery($sPeticionSQL)) {
+                    $sPeticionSQL = 'UPDATE rate SET name = ?, rate = ?, rate_offset = ?, trunk = ? WHERE id = ?';
+                    if ($this->_DB->genQuery($sPeticionSQL, array((string)$name, (string)$rate,
+                        (string)$rate_offset, (string)$trunk, $id_rate))) {
                         $bExito = TRUE;
                     } else {
                         $this->errMsg = $this->_DB->errMsg;
@@ -174,15 +158,12 @@ class paloRate {
     function deleteRate($id_rate)
     {
         $bExito = FALSE;
-        if (!preg_match('/^[[:digit:]]+$/', "$id_rate")) {
+        if (!preg_match('/^[[:digit:]]+$/D', "$id_rate")) {
             $this->errMsg = "Rate ID is not valid";
         } 
         else {
             $this->errMsg = "";
-            $sPeticionSQL = 
-                "DELETE FROM rate WHERE id = '$id_rate'";
-            $bExito = TRUE;
-            $bExito = $this->_DB->genQuery($sPeticionSQL);
+            $bExito = $this->_DB->genQuery('DELETE FROM rate WHERE id = ?', array($id_rate));
             if (!$bExito) {
                 $this->errMsg = $this->_DB->errMsg;
                 return $bExito;
@@ -198,6 +179,7 @@ class paloRate {
   {
     $bExito=TRUE;
 
+    $sNumeroMarcado = (string)$sNumeroMarcado;
     if ($sNumeroMarcado != "" ) {
 
         # Construir un límite inferior para la búsqueda del número. Esto
@@ -209,27 +191,30 @@ class paloRate {
         $listaLimites = $this->_privado_construirListaLimitesPrefijo($sNumeroMarcado);
         if (is_null($listaLimites)) {
            $sPeticionSQL="SELECT id, rate, rate_offset, name FROM rate ".
-                     "WHERE prefix > '$sLimiteInferior' ".
-                     "AND prefix <= '$sNumeroMarcado' ".
-                     "AND SUBSTR('$sNumeroMarcado',1,length(prefix)) = prefix ".
-                     "AND trunk = '$trunk' ".
+                     "WHERE prefix > ? ".
+                     "AND prefix <= ? ".
+                     "AND SUBSTR(?,1,length(prefix)) = prefix ".
+                     "AND trunk = ? ".
                      "ORDER BY prefix DESC LIMIT 0,1 ";
+           $paramSQL = array($sLimiteInferior, $sNumeroMarcado, $sNumeroMarcado, (string)$trunk);
          }else{
            $sPeticionSQL="SELECT id, rate, rate_offset, name FROM rate ".
                      "WHERE (
-                          prefix = '{$listaLimites[0]}' OR
-                          prefix = '{$listaLimites[1]}' OR
-                          prefix = '{$listaLimites[2]}' OR
-                          prefix = '{$listaLimites[3]}' OR
-                          prefix >= '{$listaLimites[4]}'
+                          prefix = ? OR
+                          prefix = ? OR
+                          prefix = ? OR
+                          prefix = ? OR
+                          prefix >= ?
                       ) ".
-                     "AND prefix <= '$sNumeroMarcado' ".
-                     "AND SUBSTR('$sNumeroMarcado',1,length(prefix)) = prefix ".
-                     "AND trunk = '$trunk' ".
+                     "AND prefix <= ? ".
+                     "AND SUBSTR(?,1,length(prefix)) = prefix ".
+                     "AND trunk = ? ".
                      "ORDER BY prefix DESC LIMIT 0,1 ";
+           $paramSQL = array_merge($listaLimites,
+               array($sNumeroMarcado, $sNumeroMarcado, (string)$trunk));
          }
         # Ejecutar la sentencia y verificar si se obtiene una tarifa
-            $result = $this->_DB->fetchTable($sPeticionSQL, false);
+            $result = $this->_DB->fetchTable($sPeticionSQL, false, $paramSQL);
             if(!is_array($result))
             {
                 $bExito=FALSE;
@@ -241,7 +226,8 @@ class paloRate {
                     $id  = $value[0];
                     $tarifa[$id]['rate'] = $value[1];
                     $tarifa[$id]['offset'] = $value[2];
-                    $tarifa[$id]['name'] = utf8_decode($value[3]);
+                    // The name is stored and shown as UTF-8 (utf8_decode is deprecated)
+                    $tarifa[$id]['name'] = $value[3];
                     $tarifa[$id]['id'] = $id;
                 }
             }

@@ -15,6 +15,7 @@ var cdrs = {$CDR};
 var lang = "{$LANG}";
 var DELMSG = "{$DELMSG}";
 var module = "{$module_name}";
+var CSRF_TOKEN = "{$CSRF_TOKEN}";
 </script>
 
 <script>

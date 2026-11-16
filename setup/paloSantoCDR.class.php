@@ -24,6 +24,23 @@
 */
 class paloSantoCDR
 {
+    var $_DB;
+    var $errMsg;
+
+    /* CDR columns a field_name filter may search (asteriskcdrdb.cdr) */
+    private static $_searchableFields = array(
+        'src', 'dst', 'channel', 'dstchannel', 'accountcode', 'userfield', 'did',
+        'clid', 'dcontext', 'lastapp', 'lastdata', 'disposition', 'uniqueid',
+        'recordingfile', 'cnum', 'cnam', 'outbound_cnum', 'outbound_cnam',
+        'dst_cnam', 'linkedid', 'peeraccount',
+    );
+
+    /* Channels that look like a trunk: DAHDI/ZAP spans, and PJSIP (Asterisk
+       24), SIP, IAX, IAX2 and H323 peers (old CDR rows) whose name contains
+       at least one letter. Extensions are numeric, so PJSIP/101-xxx is not
+       a trunk.
+       FIXME: trunks with an all-numeric name look like extensions. */
+    const TRUNK_REGEXP = '^(ZAP/.+|DAHDI/.+|(PJSIP|SIP|IAX|IAX2|H323)/([[:alnum:]_.]*[[:alpha:]][[:alnum:]_.]*))-';
 
     function __construct(&$pDB)
     {
@@ -37,19 +54,7 @@ class paloSantoCDR
 
             if (!$this->_DB->connStatus) {
                 $this->errMsg = $this->_DB->errMsg;
-                // debo llenar alguna variable de error
-            } else {
-                // debo llenar alguna variable de error
             }
-        }
-    }
-
-    private function _mb_escape(string $string)
-    {
-        if (function_exists('mb_ereg_replace')) {
-            return mb_ereg_replace('[\x00\x0A\x0D\x1A\x22\x27\x5C]', '\\\0', $string);
-        } else {
-            return preg_replace('~[\x00\x0A\x0D\x1A\x22\x27\x5C]~u', '\\\$0', $string);
         }
     }
 
@@ -59,45 +64,47 @@ class paloSantoCDR
         $paramSQL = array();
 
         if (!is_array($param)) {
-        	$this->errMsg = '(internal) invalid parameter array';
-            return NULL;
+            $this->errMsg = '(internal) invalid parameter array';
+            return array(NULL, NULL);
         }
-        if (!function_exists('_construirWhereCDR_notempty')) {
-        	function _construirWhereCDR_notempty($x) { return ($x != ''); }
-        }
-        $param = array_filter($param, '_construirWhereCDR_notempty');
+        $notEmpty = function ($x) { return !is_null($x) && $x !== '' && $x !== array(); };
+        $param = array_filter($param, $notEmpty);
 
         // Fecha y hora de inicio y final del rango
-        $sRegFecha = '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/';
+        $sRegFecha = '/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D';
         if (isset($param['date_start'])) {
-            if (preg_match($sRegFecha, $param['date_start'])) {
+            if (is_string($param['date_start']) && preg_match($sRegFecha, $param['date_start'])) {
                 $condSQL[] = 'calldate >= ?';
                 $paramSQL[] = $param['date_start'];
             } else {
                 $this->errMsg = '(internal) Invalid start date, must be yyyy-mm-dd hh:mm:ss';
-            	return NULL;
+                return array(NULL, NULL);
             }
         }
         if (isset($param['date_end'])) {
-            if (preg_match($sRegFecha, $param['date_end'])) {
+            if (is_string($param['date_end']) && preg_match($sRegFecha, $param['date_end'])) {
                 $condSQL[] = 'calldate <= ?';
                 $paramSQL[] = $param['date_end'];
             } else {
                 $this->errMsg = '(internal) Invalid end date, must be yyyy-mm-dd hh:mm:ss';
-                return NULL;
+                return array(NULL, NULL);
             }
         }
-        
+
+        // Lista de uniqueid separados por comas
+        if (isset($param['uniqueid'])) {
+            $uniques = array_values(array_filter(
+                array_map('trim', explode(',', (string)$param['uniqueid'])),
+                function ($x) { return $x !== ''; }));
+            if (count($uniques) > 0) {
+                $condSQL[] = 'uniqueid IN ('.implode(', ', array_fill(0, count($uniques), '?')).')';
+                $paramSQL = array_merge($paramSQL, $uniques);
+            } else {
+                // A list without ids matches no CDR (never the whole range)
+                $condSQL[] = '1 = 0';
+            }
+        }
         // Estado de la llamada
-        if (isset($param['uniqueid']) && $param['uniqueid'] != '') {
-            $uniques = preg_split("/,/",$param['uniqueid']);
-            $uns=array();
-            foreach($uniques as $un) {
-               $uns[]=$this->_mb_escape($un);
-            }
-            $uniques = implode("','",$uns);
-            $condSQL[] = 'uniqueid IN (\'' . $uniques . '\')';
-        }
         if (isset($param['status']) && $param['status'] != 'ALL') {
             $condSQL[] = 'disposition = ?';
             $paramSQL[] = $param['status'];
@@ -119,79 +126,78 @@ SQL_COND_EXTENSION;
 
         // Grupo de timbrado
         if (isset($param['ringgroup'])) {
-        	$condSQL[] = 'dst = ?';
+            $condSQL[] = 'dst = ?';
             $paramSQL[] = $param['ringgroup'];
         }
-        
+
         // Dirección de la llamada
-        if (isset($param['calltype']) && 
-            in_array($param['calltype'], array('incoming', 'outgoing'))) {
+        if (isset($param['calltype']) &&
+            in_array($param['calltype'], array('incoming', 'outgoing'), TRUE)) {
             $sCampo = ($param['calltype'] == 'incoming') ? 'channel' : 'dstchannel';
             $listaTroncales = array();
             if (isset($param['troncales']) && is_array($param['troncales'])) {
-                $listaTroncales = $param['troncales'];
+                $listaTroncales = array_values(array_filter($param['troncales'], 'is_string'));
             }
 
             // TODO: expandir troncales al estilo DAHDI/g0
 
             if (count($listaTroncales) > 0) {
-                /* Se asume que la lista de troncales es válida, y que todo canal
-                   empieza con la troncal correspondiente */
-                if (!function_exists('_construirWhereCDR_troncal2like')) {
-                    // Búsqueda por DAHDI/1 debe ser 'DAHDI/1-%'
-                    function _construirWhereCDR_troncal2like($s) { return $s.'-%'; }
+                /* Se asume que todo canal empieza con la troncal
+                   correspondiente: PJSIP/trunk1 es PJSIP/trunk1-%. Los
+                   comodines de LIKE en el nombre se buscan literalmente. */
+                foreach ($listaTroncales as $sTroncal) {
+                    $paramSQL[] = addcslashes($sTroncal, '\\%_').'-%';
                 }
-                $paramSQL = array_merge($paramSQL, array_map('_construirWhereCDR_troncal2like', $listaTroncales));
-                $condSQL[] = '('.implode(' OR ', array_fill(0, count($listaTroncales), "$sCampo LIKE ?")).')';                
+                $condSQL[] = '('.implode(' OR ', array_fill(0, count($listaTroncales), "$sCampo LIKE ?")).')';
             } else {
-                /* Filtrar por todo lo que parezca troncal. Actualmente se recoge 
-                   ZAP, DAHDI, y SIP/IAX2/H323 con un valor a la derecha que 
-                   contenga al menos un caracter alfabético.
-                   FIXME: no reconoce troncales enteramente numéricas que parecen teléfonos
-                   FIXME: no reconoce troncales si tienen caracteres no alfanuméricos
-                   FIXME: no reconoce troncales custom (¿cómo se las busca?)
-                 */
-                $sRegExpTroncal = '^(ZAP/.+|DAHDI/.+|(SIP|IAX|IAX2|H323)/([[:alnum:]]*[[:alpha:]][[:alnum:]]*))-';
-                $condSQL[] = "$sCampo REGEXP '$sRegExpTroncal'";
+                // Filtrar por todo lo que parezca troncal
+                $condSQL[] = "$sCampo REGEXP ?";
+                $paramSQL[] = self::TRUNK_REGEXP;
             }
         }
 
         // field_name, field_pattern
-        if (isset($param['field_name']) && isset($param['field_pattern'])) {            
+        if (isset($param['field_name']) && isset($param['field_pattern'])) {
             /* No se intenta interpretar field_pattern. Únicamente se construye
                la condición LIKE para que el campo correspondiente contenga como
                subcadena el valor de field_pattern. */
             $sCampo = $param['field_name'];
-            $listaPat = array_filter(
-                array_map('trim', 
-                    is_array($param['field_pattern']) 
-                        ? $param['field_pattern'] 
-                        : explode(',', trim($param['field_pattern']))), 
-                '_construirWhereCDR_notempty');
+            if (!is_string($sCampo) || !preg_match('/^[a-z_]+$/D', $sCampo)
+                || !in_array($sCampo, self::$_searchableFields, TRUE)) {
+                $this->errMsg = '(internal) Invalid field name';
+                return array(NULL, NULL);
+            }
+            $listaPat = array_values(array_filter(
+                array_map('trim',
+                    is_array($param['field_pattern'])
+                        ? array_map('strval', $param['field_pattern'])
+                        : explode(',', trim((string)$param['field_pattern']))),
+                function ($x) { return $x !== ''; }));
 
-            if (!function_exists('_construirWhereCDR_troncal2like2')) {
-                function _construirWhereCDR_troncal2like2($s) { return '%'.$s.'%'; }
+            if (count($listaPat) > 0) {
+                $likes = array_map(function ($s) { return '%'.$s.'%'; }, $listaPat);
+                $paramSQL = array_merge($paramSQL, $likes);
+                $fieldSQL = array_fill(0, count($listaPat), "$sCampo LIKE ?");
+
+                /* Caso especial: si se especifica field_pattern=src|dst, también
+                 * debe buscarse si el canal fuente o destino contiene el patrón
+                 * dentro de su especificación de canal. */
+                if ($sCampo == 'src' || $sCampo == 'dst') {
+                    $chanexpr = ($sCampo == 'src')
+                        ? "SUBSTRING_INDEX(SUBSTRING_INDEX(channel,'-',1),'/',-1)"
+                        : "SUBSTRING_INDEX(SUBSTRING_INDEX(dstchannel,'-',1),'/',-1)";
+                    $paramSQL = array_merge($paramSQL, $likes);
+                    $fieldSQL = array_merge($fieldSQL, array_fill(0, count($listaPat), "$chanexpr LIKE ?"));
+                }
+
+                $condSQL[] = '('.implode(' OR ', $fieldSQL).')';
             }
-            $paramSQL = array_merge($paramSQL, array_map('_construirWhereCDR_troncal2like2', $listaPat));
-            $fieldSQL = array_fill(0, count($listaPat), "$sCampo LIKE ?");
-            
-            /* Caso especial: si se especifica field_pattern=src|dst, también 
-             * debe buscarse si el canal fuente o destino contiene el patrón
-             * dentro de su especificación de canal. */
-            if ($sCampo == 'src' || $sCampo == 'dst') {
-            	if ($sCampo == 'src') $chanexpr = "SUBSTRING_INDEX(SUBSTRING_INDEX(channel,'-',1),'/',-1)";
-                if ($sCampo == 'dst') $chanexpr = "SUBSTRING_INDEX(SUBSTRING_INDEX(dstchannel,'-',1),'/',-1)";
-                $paramSQL = array_merge($paramSQL, array_map('_construirWhereCDR_troncal2like2', $listaPat));
-                $fieldSQL = array_merge($fieldSQL, array_fill(0, count($listaPat), "$chanexpr LIKE ?"));
-            }
-            
-            $condSQL[] = '('.implode(' OR ', $fieldSQL).')';
         }
-        
+
         //Filter local channels ;2 from channel field
         if ($filterLocalChannel) {
             $condSQL[] = "channel NOT LIKE 'Local/%;2'";
-        }   
+        }
 
         // Construir fragmento completo de sentencia SQL
         $where = array(implode(' AND ', $condSQL), $paramSQL);

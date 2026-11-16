@@ -68,13 +68,7 @@ class paloTrunk {
             $this->errMsg = "Values for trunks are invalid";
         } else {
             foreach ($listaTrunks as $trunk){
-                $sPeticionSQL = paloDB::construirInsert(
-                    "trunk_bill",
-                    array(
-                        "trunk"       =>  paloDB::DBCAMPO($trunk),
-                    )
-                );
-                if ($this->_DB->genQuery($sPeticionSQL)) {
+                if ($this->_DB->genQuery('INSERT INTO trunk_bill (trunk) VALUES (?)', array((string)$trunk))) {
                     $bExito = TRUE;
                 } else {
                     $this->errMsg = $this->_DB->errMsg;
@@ -101,11 +95,8 @@ class paloTrunk {
         else {
             $this->errMsg = "";
             foreach ($listaTrunks as $trunk){
-                $sPeticionSQL = 
-                    "DELETE FROM trunk_bill WHERE trunk = ".paloDB::DBCAMPO($trunk);
-                $bExito = TRUE;
-                $bExito = $this->_DB->genQuery($sPeticionSQL);
-                if (!$bExito) {print $sPeticionSQL;
+                $bExito = $this->_DB->genQuery('DELETE FROM trunk_bill WHERE trunk = ?', array((string)$trunk));
+                if (!$bExito) {
                     $this->errMsg = $this->_DB->errMsg;
                     break;
                 }
@@ -123,9 +114,8 @@ class paloTrunk {
         $sPeticionSQL = 
             "SELECT * FROM trunk_bill ";
 
-        $arr_result =& $this->_DB->fetchTable($sPeticionSQL);
+        $arr_result = $this->_DB->fetchTable($sPeticionSQL);
         if (!is_array($arr_result)) {
-            $arr_result = FALSE;
             $this->errMsg = $this->_DB->errMsg;
         }else
         {
@@ -239,7 +229,7 @@ function getTrunks($oDB)
 								"SELECT * FROM globals ".
 								"WHERE variable LIKE 'OUT\\\_%' ".
 								"ORDER BY RIGHT( variable, LENGTH( variable ) - 4 )+0";
-					$arrResult =& $oDB->fetchTable($sPeticionSQL);
+					$arrResult = $oDB->fetchTable($sPeticionSQL);
 					// si se esta usando  2.5 o menor a 2.5
 					if (is_array($arrResult) && count($arrResult)>0) {
 						foreach($arrResult as $key => $trunk){

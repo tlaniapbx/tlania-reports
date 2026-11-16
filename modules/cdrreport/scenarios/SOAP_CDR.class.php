@@ -38,10 +38,16 @@ class SOAP_CDR extends core_CDR
      *
      * @param  object   $objSOAPServer     SOAP Server Object
      */
-    public function SOAP_CDR($objSOAPServer)
+    public function __construct($objSOAPServer)
     {
-         parent::core_CDR();
-         $this->objSOAPServer = $objSOAPServer;
+        parent::__construct();
+        $this->objSOAPServer = $objSOAPServer;
+    }
+
+    // A request member, or NULL when the client did not send it
+    private static function _param($request, $name)
+    {
+        return (is_object($request) && isset($request->$name)) ? $request->$name : NULL;
     }
 
     /**
@@ -67,9 +73,12 @@ class SOAP_CDR extends core_CDR
      */
     public function listCDR($request)
     {
-        $return = parent::listCDR($request->startdate,$request->enddate,$request->offset,$request->limit);
+        $return = $this->queryCDRs(self::_param($request, 'startdate'), self::_param($request, 'enddate'),
+            self::_param($request, 'offset'), self::_param($request, 'limit'));
         if(!$return){
             $eMSG = parent::getError();
+            if (!is_array($eMSG)) $eMSG = array();
+            $eMSG = array_merge(array('fc' => 'ERROR', 'fm' => 'Unknown error', 'cn' => get_class($this), 'fd' => ''), $eMSG);
             $this->objSOAPServer->fault($eMSG['fc'],$eMSG['fm'],$eMSG['cn'],$eMSG['fd'],'fault');
         }
         return $return;

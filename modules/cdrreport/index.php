@@ -212,7 +212,6 @@ function _moduleContent(&$smarty, $module_name)
     if(isset($_REQUEST['loading'])) {
         $content="<html><body><div style='margin:auto; text-align:center'><img src='/modules/$module_name/images/loading.svg'></div>";
         return $content;
-        die();
     }
 
     if(isset($_REQUEST['uniqueid'])) {
@@ -220,21 +219,20 @@ function _moduleContent(&$smarty, $module_name)
         $arrColumns =array('eventtime', 'eventtype', 'cid_name', 'cid_num', 'cid_dnid', 'exten', 'appname', 'uniqueid');
         $columnas = implode(",",$arrColumns);
 
-        $sPeticionSQL = "SELECT linkedid FROM cel WHERE uniqueid=? LIMIT 1";
-        $paramSQL=array($_REQUEST['uniqueid']);
-        $arrData = $pDB->fetchTable($sPeticionSQL, FALSE, $paramSQL);
-        $linkedId = $arrData[0][0];
-
-        $sPeticionSQL = "SELECT $columnas FROM cel WHERE linkedid=?";
-        $paramSQL = array($linkedId);
-
-        $arrData = $pDB->fetchTable($sPeticionSQL, FALSE, $paramSQL);
+        $arrData = array();
+        if (cdrreportCanViewCall($oCDR, $_REQUEST['uniqueid'], $bPuedeVerTodos, $extension)) {
+            $sPeticionSQL = "SELECT linkedid FROM cel WHERE uniqueid=? LIMIT 1";
+            $tupla = $pDB->fetchTable($sPeticionSQL, FALSE, array($_REQUEST['uniqueid']));
+            if (is_array($tupla) && isset($tupla[0][0])) {
+                $sPeticionSQL = "SELECT $columnas FROM cel WHERE linkedid=?";
+                $arrData = cdrreportCelRows($pDB->fetchTable($sPeticionSQL, FALSE, array($tupla[0][0])));
+            }
+        }
         $oGrid->setColumns($arrColumns);
         $oGrid->setData($arrData);
         $content = $smarty->fetch("$local_templates_dir/cel.tpl");
         $content.= $oGrid->fetchGrid();
         return $content;
-        die();
     }
 
     if($paramFiltro['date_start']==="") {
@@ -245,10 +243,6 @@ function _moduleContent(&$smarty, $module_name)
         $paramFiltro['date_end']  = " ";
     }
 
-    $valueFieldName = $arrFormElements['field_name']["INPUT_EXTRA_PARAM"][$paramFiltro['field_name']];
-    $valueStatus    = $arrFormElements['status']["INPUT_EXTRA_PARAM"][$paramFiltro['status']];
-    $valueRingGRoup = $arrFormElements['ringgroup']["INPUT_EXTRA_PARAM"][$paramFiltro['ringgroup']];
-
     if (!$oFilterForm->validateForm($paramFiltro)) {
         $smarty->assign(array(
             'mb_title'      =>  _tr('Validation Error'),
@@ -258,6 +252,9 @@ function _moduleContent(&$smarty, $module_name)
         $paramFiltro = $paramFiltroBase;
         unset($_POST['delete']);    // Se aborta el intento de borrar CDRs, si había uno.
     }
+    $valueFieldName = $arrFormElements['field_name']["INPUT_EXTRA_PARAM"][$paramFiltro['field_name']] ?? '';
+    $valueStatus    = $arrFormElements['status']["INPUT_EXTRA_PARAM"][$paramFiltro['status']] ?? '';
+    $valueRingGRoup = $arrFormElements['ringgroup']["INPUT_EXTRA_PARAM"][$paramFiltro['ringgroup']] ?? '';
 
     // Tradudir fechas a formato ISO para comparación y para API de CDRs.
     $url = array_merge($url, $paramFiltro);
@@ -267,100 +264,24 @@ function _moduleContent(&$smarty, $module_name)
     // Valores de filtrado que no se seleccionan mediante filtro
     if (!$bPuedeVerTodos) $paramFiltro['extension'] = $extension;
 
-    // Ejecutar el borrado, si se ha validado.
+    // Ejecutar el borrado, si se ha validado. The response body is empty on
+    // success and the error message otherwise (javascript.js shows it).
     if (isset($_POST['delete'])) {
-        if ($bPuedeBorrar) {
-            if ($paramFiltro['date_start'] <= $paramFiltro['date_end']) {
-                $paramFiltro['uniqueid'] = $_POST['UIDsList'];
-                $r = $oCDR->borrarCDRs($paramFiltro);
-                if (!$r) {
-                     $smarty->assign(array(
-                       'mb_title'      =>  _tr('ERROR'),
-                       'mb_message'    =>  $oCDR->errMsg,
-                    ));
-                } else {
-                    die();
-                }
-            } else {
-                $smarty->assign(array(
-                    'mb_title'      =>  _tr('ERROR'),
-                    'mb_message'    =>  _tr("Please End Date must be greater than Start Date"),
-                ));
-            }
-        } else {
-            $smarty->assign(array(
-                'mb_title'      =>  _tr('ERROR'),
-                'mb_message'    =>  _tr("Only administrators can delete CDRs"),
-            ));
-            die(_tr("Only administrators can delete CDRs"));
-        }
+        die(cdrreportDeleteCDRs($oCDR, $paramFiltro, $bPuedeBorrar, $_POST));
     }
 
-    $arrData   = null;
     $limit     = $paramFiltro['limit'];
     $timeInSecs = $paramFiltro['timeInSecs'];
     $arrResult = $oCDR->listarCDRs($paramFiltro, $limit, 0, $filterLocalChannel);
-    $total     = count($arrResult['cdrs']);
-
-    if(is_array($arrResult['cdrs']) && $total>0) {
-        foreach($arrResult['cdrs'] as $key => $value) {
-            $arrTmp[0] = $value[0];
-            $arrTmp[1] = $value[1];
-            $arrTmp[2] = $value[11];
-            $arrTmp[3] = $value[2];
-            $arrTmp[4] = $value[3];
-            $arrTmp[5] = $value[9];
-            $arrTmp[6] = $value[4];
-
-            if ($value[5] == "ANSWERED") {
-               $value[5] = "<font color=green>"._tr($value[5])."</font>";
-            }
-            elseif ($value[5] == "NO ANSWER") {
-               $value[5] = "<font color=red>"._tr($value[5])."</font>";
-            }
-            elseif ($value[5] == "BUSY") {
-                $value[5] = "<font color=ambar>"._tr($value[5])."</font>";
-            }
-            elseif ($value[5] == "FAILED") {
-                $value[5] = "<font color=red>"._tr($value[5])."</font>";
-            }
-            else {
-                $value[5] = "<font color=red>$value[5]</font>";
-            }
-
-            $arrTmp[7] = $value[5];
-            $iDuracion = $value[8];
-
-            if ($timeInSecs == "on") {
-                 $sTiempo = $iDuracion;
-            } else {
-                $iSec = $iDuracion % 60; $iDuracion = (int)(($iDuracion - $iSec) / 60);
-                $iMin = $iDuracion % 60; $iDuracion = (int)(($iDuracion - $iMin) / 60);
-                $sTiempo = "{$value[8]}s";
-                if ($value[8] >= 60) {
-                      if ($iDuracion > 0) $sTiempo = "{$iDuracion}h {$iMin}m {$iSec}s";
-                      elseif ($iMin > 0)  $sTiempo = "{$iMin}m {$iSec}s";
-                }
-            }
-            $arrTmp[8]  = $sTiempo;
-            $arrTmp[9]  = $value[6];  // uniqueid
-            $arrTmp[10] = $value[17]; // userfield
-            $arrTmp[11] = $value[16]; // did
-
-            if(!$disableCel) {
-                $arrTmp[12] = '<a onclick="showCel(\''.$value[6].'\')"> <span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span> </a>';
-            }
-            
-            $arrData[] = $arrTmp;
-        }
-
-        if (!is_array($arrResult)) {
-            $smarty->assign(array(
-                'mb_title'      =>  _tr('ERROR'),
-                'mb_message'    =>  $oCDR->errMsg,
-            ));
-        }
+    if (!is_array($arrResult)) {
+        $smarty->assign(array(
+            'mb_title'      =>  _tr('ERROR'),
+            'mb_message'    =>  htmlspecialchars((string)$oCDR->errMsg, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+        ));
+        $arrResult = array('total' => 0, 'cdrs' => array());
     }
+    $total     = count($arrResult['cdrs']);
+    $arrData   = cdrreportFormatRows($arrResult['cdrs'], $timeInSecs, !$disableCel);
     $smarty->assign('modalClass','modal-lg');
     $smarty->assign('modalContent','<iframe id="celdetails" onLoad="celFrameLoaded();" src="index.php?menu='.$module_name.'&rawmode=yes&loading=yes" frameborder=0 width="100%" height="100px"></iframe>');
 
@@ -393,7 +314,7 @@ function _moduleContent(&$smarty, $module_name)
 
     $smarty->assign('customJS',$cel_code);
 
-    $valueLimit = $arrFormElements['limit']["INPUT_EXTRA_PARAM"][$paramFiltro['limit']];
+    $valueLimit = $arrFormElements['limit']["INPUT_EXTRA_PARAM"][$paramFiltro['limit']] ?? '';
     if ($total == $paramFiltro['limit']) {
         $msgLimit =    '<font color=red>'.
                        '<span class="glyphicon glyphicon-info-sign" aria-hidden="true"></span>'." ".
@@ -406,16 +327,17 @@ function _moduleContent(&$smarty, $module_name)
                        '</font>';
     }
 
+    $h = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); };
     $MsgFilter = "<b>"._tr("Filter applied: ")."</b>".
     '<span class="glyphicon glyphicon-calendar" aria-hidden="true"></span>'." ".
-    _tr("Start Date")." = ".$paramFiltro['date_start'].", "._tr("End Date")." = ".
-    $paramFiltro['date_end']." - ".
+    _tr("Start Date")." = ".$h($paramFiltro['date_start']).", "._tr("End Date")." = ".
+    $h($paramFiltro['date_end'])." - ".
     '<span class="glyphicon glyphicon-phone-alt" aria-hidden="true"></span>'." ".
-    $valueFieldName." = ".$paramFiltro['field_pattern']. " - ".
+    $h($valueFieldName)." = ".htmlspecialchars($paramFiltro['field_pattern'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'). " - ".
     '<span class="glyphicon glyphicon-tag" aria-hidden="true"></span>'." ".
-    _tr("Status")." = ".$valueStatus." - ".
+    _tr("Status")." = ".$h($valueStatus)." - ".
     '<span class="glyphicon glyphicon-list" aria-hidden="true"></span>'." ".
-    _tr("Ring Group")." = ".$valueRingGRoup." - ".
+    _tr("Ring Group")." = ".$h($valueRingGRoup)." - ".
     $msgLimit;
 
     $arrColumns = array(_tr("Date"), _tr("Source"), _tr("Ring Group"), _tr("Destination"), _tr("Src. Channel"),_tr("Account Code"),_tr("Dst. Channel"),_tr("Status"),_tr("Duration"),_tr("UniqueID"),_tr("Recording"), _tr("Cnum"),_tr("Cnam"), _tr("Outbound Cnum"), _tr("DID"), _tr("User Field"));
@@ -429,12 +351,147 @@ function _moduleContent(&$smarty, $module_name)
     $smarty->assign("LANG",$lang);
     $smarty->assign("module_name", "cdrreport");
     $smarty->assign($arrFormElements); 
-    $smarty->assign("CDR", json_encode($arrData));
+    $smarty->assign("CDR", cdrreportJsonForScript($arrData));
+    $smarty->assign("CSRF_TOKEN", cdrreportCsrfToken());
     $paramFiltro['date_start'] = date('d M Y', strtotime($paramFiltro['date_start']));
     $paramFiltro['date_end']   = date('d M Y', strtotime($paramFiltro['date_end']));
     $content = $oFilterForm->fetchForm("$local_templates_dir/filter.tpl", "", $paramFiltro);
     $content .= $smarty->fetch("$local_templates_dir/datatables.tpl");
     return $content;
+}
+
+// Per-session token that the CDR delete request must send back (CSRF protection)
+function cdrreportCsrfToken()
+{
+    if (!isset($_SESSION['cdrreport_csrf']) || !is_string($_SESSION['cdrreport_csrf']) || strlen($_SESSION['cdrreport_csrf']) < 32) {
+        $_SESSION['cdrreport_csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['cdrreport_csrf'];
+}
+
+function cdrreportCsrfValid($token)
+{
+    return is_string($token) && $token !== ''
+        && isset($_SESSION['cdrreport_csrf']) && is_string($_SESSION['cdrreport_csrf']) && $_SESSION['cdrreport_csrf'] !== ''
+        && hash_equals($_SESSION['cdrreport_csrf'], $token);
+}
+
+/**
+ * Delete the CDRs listed in $post['UIDsList'] (comma separated uniqueids)
+ * that also match the filter $paramFiltro (date range, extension of a user
+ * without reportany). Only a POST request with the session CSRF token and
+ * the deleteany privilege deletes anything.
+ *
+ * @return string   '' on success, or the error message
+ */
+function cdrreportDeleteCDRs($oCDR, $paramFiltro, $bPuedeBorrar, $post)
+{
+    if (!$bPuedeBorrar) return _tr("Only administrators can delete CDRs");
+    if (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST'
+        || !cdrreportCsrfValid(isset($post['cdrreport_csrf']) ? $post['cdrreport_csrf'] : NULL)) {
+        return _tr('Invalid or expired security token, reload the page');
+    }
+    if (!isset($post['UIDsList']) || !is_string($post['UIDsList']) || trim($post['UIDsList'], " ,") === '') {
+        return _tr('No row(s) selected');
+    }
+    if (!isset($paramFiltro['date_start'], $paramFiltro['date_end'])
+        || $paramFiltro['date_start'] > $paramFiltro['date_end']) {
+        return _tr("Please End Date must be greater than Start Date");
+    }
+    $paramFiltro['uniqueid'] = $post['UIDsList'];
+    if (!$oCDR->borrarCDRs($paramFiltro)) {
+        $msg = (string)$oCDR->errMsg;
+        return ($msg !== '') ? $msg : _tr('ERROR');
+    }
+    return '';
+}
+
+/* May the user see the CEL events of the call $uniqueid? */
+function cdrreportCanViewCall($oCDR, $uniqueid, $bPuedeVerTodos, $extension)
+{
+    if (!is_string($uniqueid) || $uniqueid === '' || strpos($uniqueid, ',') !== FALSE) return FALSE;
+    if ($bPuedeVerTodos) return TRUE;
+    if (is_null($extension) || $extension === '') return FALSE;
+    $n = $oCDR->contarCDRs(array('uniqueid' => $uniqueid, 'extension' => $extension));
+    return !is_null($n) && $n > 0;
+}
+
+function cdrreportEscape($s)
+{
+    return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/**
+ * Rows for the DataTables grid from the paloSantoCDR::listarCDRs() rows.
+ * DataTables renders cells as HTML: every CDR field is escaped here, only the
+ * status markup and the CEL link are HTML.
+ */
+function cdrreportFormatRows($cdrs, $timeInSecs, $showCel)
+{
+    $arrData = array();
+    if (!is_array($cdrs)) return $arrData;
+    $colors = array('ANSWERED' => 'green', 'NO ANSWER' => 'red', 'BUSY' => 'ambar', 'FAILED' => 'red');
+    foreach ($cdrs as $value) {
+        $value = array_values((array)$value) + array_fill(0, 18, '');
+        $arrTmp = array();
+        $arrTmp[0] = cdrreportEscape($value[0]);
+        $arrTmp[1] = cdrreportEscape($value[1]);
+        $arrTmp[2] = cdrreportEscape($value[11]);
+        $arrTmp[3] = cdrreportEscape($value[2]);
+        $arrTmp[4] = cdrreportEscape($value[3]);
+        $arrTmp[5] = cdrreportEscape($value[9]);
+        $arrTmp[6] = cdrreportEscape($value[4]);
+
+        $sEstado = (string)$value[5];
+        $arrTmp[7] = isset($colors[$sEstado])
+            ? "<font color={$colors[$sEstado]}>".cdrreportEscape(_tr($sEstado))."</font>"
+            : "<font color=red>".cdrreportEscape($sEstado)."</font>";
+
+        $iDuracion = (int)$value[8];
+        if ($timeInSecs == "on") {
+            $sTiempo = (string)$iDuracion;
+        } else {
+            $iTotal = $iDuracion;
+            $iSec = $iDuracion % 60; $iDuracion = (int)(($iDuracion - $iSec) / 60);
+            $iMin = $iDuracion % 60; $iDuracion = (int)(($iDuracion - $iMin) / 60);
+            $sTiempo = "{$iTotal}s";
+            if ($iTotal >= 60) {
+                if ($iDuracion > 0) $sTiempo = "{$iDuracion}h {$iMin}m {$iSec}s";
+                elseif ($iMin > 0)  $sTiempo = "{$iMin}m {$iSec}s";
+            }
+        }
+        $arrTmp[8]  = $sTiempo;
+        $arrTmp[9]  = cdrreportEscape($value[6]);  // uniqueid
+        $arrTmp[10] = cdrreportEscape($value[17]); // userfield
+        $arrTmp[11] = cdrreportEscape($value[16]); // did
+
+        if ($showCel) {
+            // JS string literal inside an HTML attribute
+            $jsUid = cdrreportEscape(json_encode((string)$value[6], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE));
+            $arrTmp[12] = '<a onclick="showCel('.$jsUid.')"> <span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span> </a>';
+        }
+        $arrData[] = $arrTmp;
+    }
+    return $arrData;
+}
+
+/* JSON that is safe inside an inline <script> block */
+function cdrreportJsonForScript($data)
+{
+    $json = json_encode(is_array($data) ? $data : array(),
+        JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
+    return ($json === FALSE) ? '[]' : $json;
+}
+
+/* CEL rows for paloSantoGrid, which prints cells as HTML */
+function cdrreportCelRows($rows)
+{
+    $arrData = array();
+    if (!is_array($rows)) return $arrData;
+    foreach ($rows as $row) {
+        $arrData[] = array_map('cdrreportEscape', array_values((array)$row));
+    }
+    return $arrData;
 }
 
 // Abstracción de privilegio por módulo hasta implementar (Elastix bug #1100).

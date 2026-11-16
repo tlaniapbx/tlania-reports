@@ -2,16 +2,27 @@
 Summary: Issabel Reports Module
 Name: issabel-reports
 Version: 5.0.0
-Release: 3
+Release: 4
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
-BuildRoot: %{_tmppath}/%{name}-%{version}-root
 BuildArch: noarch
-Requires: issabel-framework >= 5.0.0-1
-#Requires: asterisk
-Requires: php-jpgraph
-Requires: liberation-sans-fonts
+
+# %%pre: rpm -q; %%post: issabel-menumerge, issabel-dbprocess
+Requires(pre): coreutils
+Requires(pre): rpm
+Requires(post): issabel-framework >= 5.0.0-6
+Requires(post): coreutils
+Requires(preun): issabel-framework >= 5.0.0-6
+# paloSantoGraphImage without a JpGraph fatal, PHP 8.5 framework
+Requires: issabel-framework >= 5.0.0-6
+# CDRs in MariaDB (paloDB over PDO), rate.db in SQLite
+Requires: php-pdo
+Requires: php-mysqlnd
+# cdrreport SOAP endpoint (scenarios/soap.php)
+Recommends: php-soap
+# The graphs are drawn in the browser (Chart.js): no php-jpgraph (el8 only)
+# and no liberation-sans-fonts (JpGraph TTF text) are needed.
 
 Obsoletes: elastix-reports
 
@@ -22,61 +33,50 @@ Issabel Reports Module
 %setup -n %{name}-%{version}
 
 %install
-rm -rf $RPM_BUILD_ROOT
+rm -rf %{buildroot}
 
 # Files provided by all Issabel modules
-mkdir -p    $RPM_BUILD_ROOT/var/www/html/
-mv modules/ $RPM_BUILD_ROOT/var/www/html/
+mkdir -p %{buildroot}/var/www/html/
+mv modules/ %{buildroot}/var/www/html/
 
-# Additional (module-specific) files that can be handled by RPM
-#mkdir -p $RPM_BUILD_ROOT/opt/issabel/
-#mv setup/dialer
+# Shared libraries (also used by issabel-system, issabel-pbx, the panel and
+# callcenter)
+install -d %{buildroot}/var/www/html/libs/
+for lib in paloSantoCDR paloSantoTrunk paloSantoRate paloSantoQueue; do
+    install -m 0644 setup/$lib.class.php %{buildroot}/var/www/html/libs/
+    rm -f setup/$lib.class.php
+done
 
 # The following folder should contain all the data that is required by the installer,
 # that cannot be handled by RPM.
-mkdir -p                             $RPM_BUILD_ROOT/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
-mkdir -p                             $RPM_BUILD_ROOT/var/www/html/libs/
-mv setup/paloSantoCDR.class.php      $RPM_BUILD_ROOT/var/www/html/libs/
-mv setup/paloSantoTrunk.class.php    $RPM_BUILD_ROOT/var/www/html/libs/
-mv setup/paloSantoRate.class.php     $RPM_BUILD_ROOT/var/www/html/libs/
-mv setup/paloSantoQueue.class.php    $RPM_BUILD_ROOT/var/www/html/libs/
-mv setup/                            $RPM_BUILD_ROOT/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
-mv menu.xml                          $RPM_BUILD_ROOT/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
+install -d %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
+mv setup/ menu.xml %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 
 %pre
 mkdir -p /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 touch /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
 if [ $1 -eq 2 ]; then
-    rpm -q --queryformat='%{VERSION}-%{RELEASE}' %{name} > /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
+    rpm -q --queryformat='%%{VERSION}-%%{RELEASE}' %{name} > /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
 fi
 
 %post
 pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
-# Run installer script to fix up ACLs and add module to Issabel menus.
-issabel-menumerge /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/menu.xml
+preversion=$(cat "$pathModule/preversion_%{modname}.info" 2>/dev/null)
+rm -f "$pathModule/preversion_%{modname}.info"
 
-pathSQLiteDB="/var/www/db"
-mkdir -p $pathSQLiteDB
-preversion=`cat $pathModule/preversion_%{modname}.info`
-rm $pathModule/preversion_%{modname}.info
+# Add module to Issabel menus.
+issabel-menumerge "$pathModule/menu.xml"
 
+# rate.db (billing rates) in /var/www/db
 if [ $1 -eq 1 ]; then #install
-  # The installer database
     issabel-dbprocess "install" "$pathModule/setup/db"
 elif [ $1 -eq 2 ]; then #update
     issabel-dbprocess "update"  "$pathModule/setup/db" "$preversion"
 fi
 
-# The installer script expects to be in /tmp/new_module
-mkdir -p /tmp/new_module/%{modname}
-cp -r /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/* /tmp/new_module/%{modname}/
-chown -R asterisk.asterisk /tmp/new_module/%{modname}
+# setup/installer.php had no steps (menus and databases are handled above),
+# so it is no longer shipped nor run.
 
-php /tmp/new_module/%{modname}/setup/installer.php
-rm -rf /tmp/new_module
-
-%clean
-rm -rf $RPM_BUILD_ROOT
 
 %preun
 pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
@@ -89,8 +89,37 @@ if [ $1 -eq 0 ] ; then # Validation for desinstall this rpm
 fi
 
 %files
-%defattr(-, root, root)
-%{_localstatedir}/www/html/*
-/usr/share/issabel/module_installer/*
+%defattr(-, root, root, -)
+/var/www/html/modules/asterisk_log
+/var/www/html/modules/billing_rates
+/var/www/html/modules/billing_report
+/var/www/html/modules/billing_setup
+/var/www/html/modules/cdrreport
+/var/www/html/modules/channelusage
+/var/www/html/modules/dest_distribution
+/var/www/html/modules/graphic_report
+/var/www/html/modules/missed_calls
+/var/www/html/modules/summary_by_extension
+/var/www/html/libs/paloSantoCDR.class.php
+/var/www/html/libs/paloSantoTrunk.class.php
+/var/www/html/libs/paloSantoRate.class.php
+/var/www/html/libs/paloSantoQueue.class.php
+/usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Sun Nov 15 2026 Issabel modernization <noreply@localhost> - 5.0.0-4
+- EL10 packaging: no php-jpgraph (el8 only) nor liberation-sans-fonts, the
+  graphs are drawn with Chart.js; requires issabel-framework >= 5.0.0-6,
+  php-pdo and php-mysqlnd, php-soap as Recommends.
+- %%pre queryformat escaped; %%post without /tmp/new_module and without the
+  no-op installer.php; %%files lists only this package's modules, the shared
+  libraries and its module_installer directory, owned by root.
+- paloSantoCDR: uniqueid lists through placeholders, field_name allowlist,
+  anchored dates, trunk detection recognizes PJSIP channels; paloSantoRate,
+  paloSantoTrunk and paloSantoQueue use placeholders and no static paloDB
+  calls (PHP 8 fatal), rate names stay UTF-8.
+- cdrreport: CDR fields and CEL events escaped (stored XSS from caller ID),
+  CSRF token on CDR delete, CEL details only for calls the user may see,
+  SOAP endpoint loads on PHP 8 (__construct, no incompatible listCDR
+  override, DSN from generarDSNSistema).
+

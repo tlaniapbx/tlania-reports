@@ -69,7 +69,7 @@ $(document).ready( function () {
                $.ajax({
                     url:'./index.php',
                     type: 'post',
-                    data: {rawmode: 'yes', delete: 'delete', date_start: date_start, date_end: date_end, UIDsList: uidslist},
+                    data: {rawmode: 'yes', delete: 'delete', date_start: date_start, date_end: date_end, UIDsList: uidslist, cdrreport_csrf: CSRF_TOKEN},
                     success: function(response) {
                         if(response!="") {
                             alert(response);
