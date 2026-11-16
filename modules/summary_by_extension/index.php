@@ -127,17 +127,7 @@ function reportReportCall($smarty, $module_name, $local_templates_dir, &$pDB_cdr
     if(is_array($arrResult) && $total>0){
         foreach($arrResult as $key => $val){
             $ext = $val['extension'];
-            $urlGraph = construirURL(array(
-                'menu'      =>  $module_name,
-                'action'    =>  'graph',
-                'rawmode'   =>  'yes',
-                'ext'       =>  $ext,
-                'dini'      =>  $date_ini,
-                'dfin'      =>  $date_end,
-            ));
-            $jsGraph = htmlspecialchars('javascript: popup_ventana('.
-                json_encode($urlGraph, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT).');',
-                ENT_QUOTES, 'UTF-8');
+            $jsGraph = top10PopupHref($module_name, $ext, $date_ini, $date_end);
 
             $arrTmp = array();
             $arrTmp[0] = htmlspecialchars((string)$ext, ENT_QUOTES, 'UTF-8');
@@ -263,6 +253,27 @@ function createFieldForm(){
 }
 
 /**
+ * href (HTML-escaped) of the link that opens the Top 10 popup. The URL is
+ * built with a plain '&' (construirURL() already joins with '&amp;', which
+ * would be escaped twice) and only carries the popup parameters.
+ */
+function top10PopupHref($module_name, $ext, $date_ini, $date_end)
+{
+    $urlGraph = '?'.http_build_query(array(
+        'menu'      =>  $module_name,
+        'action'    =>  'graph',
+        'rawmode'   =>  'yes',
+        'ext'       =>  (string)$ext,
+        'dini'      =>  $date_ini,
+        'dfin'      =>  $date_end,
+    ), '', '&', PHP_QUERY_RFC1738);
+    return htmlspecialchars('javascript: popup_ventana('.
+        json_encode($urlGraph, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+            | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE).');',
+        ENT_QUOTES, 'UTF-8');
+}
+
+/**
  * Chart.js datasets for the Top 10 popup, as a JSON string safe to embed
  * inside a <script> element.
  */
@@ -273,7 +284,8 @@ function top10ChartsJSON($pReportCall, $date_ini, $date_end, $ext)
         'outgoing'  =>  $pReportCall->top10ChartData($date_ini, $date_end, $ext, 'src'),
         'nodata'    =>  _tr('No data to display'),
     );
-    return json_encode($charts, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+    return json_encode($charts, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        | JSON_INVALID_UTF8_SUBSTITUTE);
 }
 
 function graphLinks($smarty, $module_name, $local_templates_dir, &$pDB_cdr)

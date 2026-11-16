@@ -2,7 +2,7 @@
 Summary: Issabel Reports Module
 Name: issabel-reports
 Version: 5.0.0
-Release: 4
+Release: 5
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -107,6 +107,18 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Mon Nov 16 2026 Issabel modernization <noreply@localhost> - 5.0.0-5
+- cdrreport SOAP: the CDR DSN is built with the document root as base path,
+  so listCDR no longer fatals when run from modules/cdrreport/scenarios.
+- paloSantoCDR: the ringgroups and queues_config joins are used only when
+  those tables exist (cdrreport works without the ring groups or queues
+  modules); counting and deleting CDRs no longer join ringgroups.
+- missed_calls: a Dial answered by voicemail (no bridged channel) is a
+  failed contact and no longer hides the earlier failed calls.
+- summary_by_extension: the Top 10 popup link keeps action=graph (URL was
+  HTML-escaped twice); chart JSON tolerates invalid UTF-8 in CDR data.
+- billing_report: no PHP 8.5 deprecation when no filter field is selected.
+
 * Sun Nov 15 2026 Issabel modernization <noreply@localhost> - 5.0.0-4
 - EL10 packaging: no php-jpgraph (el8 only) nor liberation-sans-fonts, the
   graphs are drawn with Chart.js; requires issabel-framework >= 5.0.0-6,

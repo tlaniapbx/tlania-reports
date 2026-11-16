@@ -148,7 +148,7 @@ class paloSantobilling_report {
                 $cond[] = 'billsec = ?';
                 $param[] = (int)$time;
             }
-        } elseif (isset(self::$sqlFilters[$filter_field]) && is_string($filter_value) && $filter_value !== '') {
+        } elseif (is_string($filter_field) && isset(self::$sqlFilters[$filter_field]) && is_string($filter_value) && $filter_value !== '') {
             list($sql, $bLike) = self::$sqlFilters[$filter_field];
             $cond[] = $sql;
             $param[] = $bLike ? '%'.self::escapeLike($filter_value).'%' : $filter_value;

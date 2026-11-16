@@ -93,6 +93,9 @@ if (method_exists('paloSantoMissedCalls', 'classifyCall')) {
         array('Queue', 'NO ANSWER', 0, '', 'NO ANSWER'),
         array('Dial', 'FAILED', 0, '', 'FAILED'),
         array('Dial', 'CONGESTION', 0, '', 'CONGESTION'),
+        // answered by voicemail: Dial bridged to no channel
+        array('Dial', 'ANSWERED', 15, '', 'NO ANSWER - VOICEMAIL'),
+        array('Dial', 'ANSWERED', 15, NULL, 'NO ANSWER - VOICEMAIL'),
     );
     foreach ($table as $t) {
         $got = paloSantoMissedCalls::classifyCall($t[0], $t[1], $t[2], $t[3]);
@@ -117,6 +120,51 @@ check(isset($report[0]) && $report[0][4] == 2 && $report[0][5] == 'NO ANSWER', '
 check(isset($report[1]) && $report[1][5] == 'NO ANSWER', 'abandoned queue call is a missed call');
 $page = $pMC->getDataByPagination(range(0, 44), 20, 20);
 check($page === range(20, 39), 'getDataByPagination returns exactly the requested page');
+
+// End to end on SQLite with the CDR rows seen live: three failed calls
+// 1001->1002, then one answered by the voicemail of 1002. The voicemail call
+// is not a successful contact, so the failures stay in the report.
+class SQLiteCDR {
+    var $errMsg = '';
+    var $pdo;
+    function __construct() {
+        // Pdo\Sqlite on PHP >= 8.4 (sqliteCreateFunction is deprecated in 8.5)
+        $this->pdo = method_exists('PDO', 'connect') ? PDO::connect('sqlite::memory:') : new PDO('sqlite::memory:');
+        $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $ucase = function ($s) { return is_null($s) ? NULL : strtoupper($s); };
+        if (method_exists($this->pdo, 'createFunction')) $this->pdo->createFunction('UCASE', $ucase, 1);
+        else $this->pdo->sqliteCreateFunction('UCASE', $ucase, 1);
+        $this->pdo->exec('CREATE TABLE cdr (calldate TEXT, src TEXT, dst TEXT, lastapp TEXT, lastdata TEXT,
+            billsec INTEGER, disposition TEXT, channel TEXT, dstchannel TEXT)');
+    }
+    function add($row) {
+        $st = $this->pdo->prepare('INSERT INTO cdr VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $st->execute($row);
+    }
+    // MySQL "(SELECT ...) UNION (SELECT ...)" -> SQLite compound select
+    function fetchTable($sql, $assoc = FALSE, $param = array()) {
+        $sql = preg_replace('/^\s*\(\s*SELECT/', 'SELECT', $sql);
+        $sql = preg_replace('/\)\s*UNION\s*\(/', ' UNION ', $sql);
+        $sql = preg_replace('/\)\s*ORDER BY calldate DESC\s*$/', ' ORDER BY calldate DESC', $sql);
+        $st = $this->pdo->prepare($sql);
+        $st->execute($param);
+        return $st->fetchAll($assoc ? PDO::FETCH_ASSOC : PDO::FETCH_NUM);
+    }
+}
+$live = new SQLiteCDR();
+$live->add(array('2026-11-16 10:00:00', '1001', '1002', 'Dial', 'PJSIP/1002,30', 0, 'NO ANSWER', 'PJSIP/1001-00000001', 'PJSIP/1002-00000002'));
+$live->add(array('2026-11-16 10:01:00', '1001', '1002', 'Dial', 'PJSIP/1002,30', 0, 'BUSY', 'PJSIP/1001-00000003', 'PJSIP/1002-00000004'));
+$live->add(array('2026-11-16 10:02:00', '1001', '1002', 'Dial', 'PJSIP/1002,30', 0, 'NO ANSWER', 'PJSIP/1001-00000005', 'PJSIP/1002-00000006'));
+$live->add(array('2026-11-16 10:03:00', '1001', '1002', 'Dial', 'PJSIP/1002,30', 14, 'ANSWERED', 'PJSIP/1001-00000007', ''));
+$pLive = new paloSantoMissedCalls($live);
+$rows = $pLive->getCallingReport('2026-11-16 00:00:00', '2026-11-16 23:59:59', '', '', '');
+$report = $pLive->showDataReport($rows);
+check(count($report) == 1 && $report[0][4] == 4 && $report[0][5] == 'NO ANSWER - VOICEMAIL',
+    'voicemail-answered Dial does not hide earlier failures (got '.json_encode($report).')');
+// a call really answered by 1002 afterwards resets the pair
+$live->add(array('2026-11-16 10:04:00', '1002', '1001', 'Dial', 'PJSIP/1001,30', 40, 'ANSWERED', 'PJSIP/1002-00000008', 'PJSIP/1001-00000009'));
+$rows = $pLive->getCallingReport('2026-11-16 00:00:00', '2026-11-16 23:59:59', '', '', '');
+check(count($pLive->showDataReport($rows)) == 0, 'a call answered by a person resets the failures');
 
 check(count($GLOBALS['r2_notices']) == 0, 'no PHP notices/warnings ('.implode('; ', $GLOBALS['r2_notices']).')');
 echo ($fails == 0) ? "ALL PASS\n" : "$fails FAILED\n";

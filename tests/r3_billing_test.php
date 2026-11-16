@@ -258,6 +258,12 @@ section('billing_report: SQL uses placeholders, no master.db', function () use (
     $p->obtainReport('2026-01-01 00:00:00', '2026-11-30 23:59:59', 'duration', '', '75', $map, $rates, $settingsDefault);
     list($sql, $params) = $db->log[0];
     check('duration filter binds billsec as an integer', strpos($sql, 'billsec = ?') !== FALSE && end($params) === 75);
+    // No filter selected: filter_field arrives as NULL (getParameter) or an array
+    foreach (array(NULL, array('src')) as $ff) {
+        $db->log = array();
+        $rows = $p->obtainReport('2026-01-01 00:00:00', '2026-11-30 23:59:59', $ff, 'x', 0, $map, $rates, $settingsDefault);
+        check('filter_field '.var_export($ff, TRUE).': report without a filter', count($db->log) == 1 && is_array($rows) && count($rows) == 5);
+    }
     check('LIKE wildcards in trunk names are escaped', $cls::escapeLike('a_b%c') === 'a\\_b\\%c');
 
     $db->log = array();

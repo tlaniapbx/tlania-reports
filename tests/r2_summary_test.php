@@ -16,7 +16,12 @@ function check($cond, $msg) {
     if (!$cond) $fails++;
 }
 function _tr($s) { return $s; }
-function construirURL($a, $x = array()) { return '?'.http_build_query($a); }
+// Same output as the framework's construirURL(): pairs joined with &amp;
+function construirURL($a, $x = array()) {
+    $kv = array();
+    foreach ($a as $k => $v) if (!is_null($v)) $kv[] = urlencode($k).'='.urlencode($v);
+    return '?'.implode('&amp;', $kv);
+}
 
 class FakeDB {
     var $errMsg = '';
@@ -79,6 +84,31 @@ if (function_exists('top10ChartsJSON')) {
     check(strpos($json, '<') === FALSE && strpos($json, '\\u003Cb\\u003Eevil') !== FALSE, 'JSON is safe inside <script>');
 } else {
     check(FALSE, 'top10ChartsJSON exists');
+}
+
+if (function_exists('top10ChartsJSON')) {
+    $db->rows = array(array(3, "10\xff1"));
+    $json = top10ChartsJSON($pRC, '2026-11-01 00:00:00', '2026-11-30 23:59:59', '1001');
+    $d = json_decode((string)$json, TRUE);
+    check(is_array($d) && isset($d['outgoing']['labels'][0]), 'invalid UTF-8 in CDR data still yields chart JSON');
+}
+
+if (function_exists('top10PopupHref')) {
+    $_GET = array('menu' => 'summary_by_extension', 'nav' => 'next', 'start' => '41');
+    $href = top10PopupHref('summary_by_extension', '1001', '2026-11-01 00:00:00', '2026-11-30 23:59:59');
+    $js = html_entity_decode($href, ENT_QUOTES, 'UTF-8');
+    $ok = preg_match('/^javascript: popup_ventana\((".*")\);$/', $js, $m);
+    $url = $ok ? json_decode($m[1]) : '';
+    parse_str((string)parse_url((string)$url, PHP_URL_QUERY), $q);
+    check(strpos($href, '&amp;amp;') === FALSE && strpos((string)$url, '&amp;') === FALSE, 'popup URL is not double-escaped');
+    check(($q['action'] ?? '') === 'graph' && ($q['rawmode'] ?? '') === 'yes' && ($q['ext'] ?? '') === '1001'
+        && ($q['dini'] ?? '') === '2026-11-01 00:00:00' && ($q['dfin'] ?? '') === '2026-11-30 23:59:59'
+        && ($q['menu'] ?? '') === 'summary_by_extension', 'popup URL carries action=graph and its parameters ('.$url.')');
+    check(!isset($q['nav']) && !isset($q['start']), 'popup URL does not carry the grid paging parameters');
+    check(strpos($href, '"') === FALSE && strpos($href, '<') === FALSE, 'href is safe inside a double-quoted attribute');
+    $_GET = array();
+} else {
+    check(FALSE, 'top10PopupHref exists');
 }
 
 if (function_exists('graphLinks')) {

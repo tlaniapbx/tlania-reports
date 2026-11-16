@@ -90,7 +90,16 @@ class core_CDR
     private function _getCdrDSN()
     {
         if (is_null($this->_astcdrDSN)) {
-            $this->_astcdrDSN = generarDSNSistema('asteriskuser', 'asteriskcdrdb');
+            // The SOAP endpoint runs from modules/cdrreport/scenarios, so the
+            // framework libraries need an absolute base path.
+            $sBase = isset($_SERVER['DOCUMENT_ROOT']) ? (string)$_SERVER['DOCUMENT_ROOT'] : '';
+            if ($sBase === '') {
+                // modules/cdrreport/libs -> web root; else the legacy relative path
+                $sBase = dirname(__DIR__, 3);
+                if (!is_file("$sBase/libs/paloSantoConfig.class.php")) $sBase = '';
+            }
+            if ($sBase !== '') $sBase = rtrim($sBase, '/').'/';
+            $this->_astcdrDSN = generarDSNSistema('asteriskuser', 'asteriskcdrdb', $sBase);
         }
         return $this->_astcdrDSN;
     }

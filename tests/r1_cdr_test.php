@@ -120,6 +120,9 @@ class FakeDB
     public $rows = array();         // what fetchTable() returns
     public $firstRow = array(0);    // what getFirstRowQuery() returns
 
+    public $tables = array('ringgroups', 'queues_config');  // tables in the asterisk schema
+    public $schemaLog = array();    // information_schema lookups, kept out of $log
+
     function genQuery($query, $param = NULL)
     {
         $this->log[] = array($query, $param);
@@ -127,6 +130,10 @@ class FakeDB
     }
     function fetchTable($query, $arr_colnames = FALSE, $param = NULL)
     {
+        if (stripos($query, 'information_schema') !== FALSE) {
+            $this->schemaLog[] = array($query, $param);
+            return array_map(function ($t) { return array($t); }, $this->tables);
+        }
         $this->log[] = array($query, $param);
         return $this->rows;
     }
@@ -288,6 +295,43 @@ section('cdr list', function () {
     check('listarCDRs: Local ;2 legs filtered', strpos($sql, "channel NOT LIKE 'Local/%;2'") !== FALSE);
     $old = $cdr->obtenerCDRs(10, 0, '2024-01-01 00:00:00', '2024-01-01 23:59:59', '', '', 'ANSWERED', 'outgoing', array('PJSIP/trunk1'));
     check('obtenerCDRs compatibility wrapper keeps its shape', is_array($old) && isset($old['NumRecords'], $old['Data']));
+});
+
+section('cdr without the ringgroups/queues modules', function () {
+    // Full install: both joins kept
+    $db = new FakeDB();
+    $db->firstRow = array(1);
+    $cdr = new paloSantoCDR($db);
+    $cdr->listarCDRs(array('date_start' => '2024-01-01 00:00:00'), 10, 0);
+    list($sql, ) = $db->last();
+    check('with ringgroups and queues_config: both joined, grpnum and description listed',
+        strpos($sql, 'asterisk.ringgroups') !== FALSE && strpos($sql, 'asterisk.queues_config') !== FALSE
+        && strpos($sql, 'COALESCE(description, descr)') !== FALSE, $sql);
+
+    // No ringgroups table (module not installed): no reference to it at all
+    foreach (array(array('queues_config'), array()) as $tables) {
+        $label = $tables ? 'without ringgroups' : 'without ringgroups and queues_config';
+        $db = new FakeDB();
+        $db->tables = $tables;
+        $db->firstRow = array(1);
+        $db->rows = array(array_fill(0, 18, 'x'));
+        $cdr = new paloSantoCDR($db);
+        $r = $cdr->listarCDRs(array('date_start' => '2024-01-01 00:00:00', 'ringgroup' => '600'), 10, 0);
+        $n = $cdr->contarCDRs(array('ringgroup' => '600'));
+        $cdr->borrarCDRs(array('uniqueid' => '1700000000.1'));
+        $all = implode("\n", array_map(function ($l) { return $l[0]; }, $db->log));
+        check("$label: no query references asterisk.ringgroups", strpos($all, 'ringgroups') === FALSE, $all);
+        check("$label: listarCDRs and contarCDRs still work", is_array($r) && $r['total'] == 1 && count($r['cdrs']) == 1 && $n == 1);
+        check("$label: ringgroup filter still restricts dst", in_array('600', all_params($db), TRUE)
+            && strpos($all, 'dst = ?') !== FALSE);
+        check("$label: queues_config joined only when present",
+            (strpos($all, 'queues_config') !== FALSE) === in_array('queues_config', $tables, TRUE), $all);
+        check("$label: listarCDRs keeps 18 columns (grpnum, description as NULL)",
+            preg_match('/SELECT calldate,(.*)FROM cdr/s', $db->log[1][0], $m)
+            && substr_count(preg_replace('/\([^()]*\)/', '', $m[1]), ',') == 16, $db->log[1][0]);
+    }
+    check('table lookup cached: one information_schema query per object', count($db->schemaLog) == 1,
+        var_export($db->schemaLog, TRUE));
 });
 
 /* ------------------------------------------------------------- paloTrunk */
@@ -564,6 +608,30 @@ echo json_encode($out);
     $core = file_get_contents("$module/libs/core.class.php");
     check('core_CDR builds its DSN with generarDSNSistema',
         strpos($core, "generarDSNSistema('asteriskuser', 'asteriskcdrdb'") !== FALSE && strpos($core, 'AMPDBPASS') === FALSE);
+});
+
+// Regression: SOAP listCDR runs with the scenarios directory as cwd and the
+// web root off the include path; the CDR DSN must not need a relative require.
+section('soap from scenarios cwd', function () use ($module, $docroot, $scratch) {
+    $child = "$scratch/soap_cwd_child.php";
+    file_put_contents($child, '<?php
+error_reporting(E_ALL);
+$_SERVER["DOCUMENT_ROOT"] = '.var_export($docroot, TRUE).';
+chdir($_SERVER["DOCUMENT_ROOT"]."/modules/cdrreport/scenarios");
+require_once "SOAP_CDR.class.php";
+class FakeSoapServer { function fault($c, $s, $a = NULL, $d = NULL, $n = NULL) {} }
+$soap = new SOAP_CDR(new FakeSoapServer());
+$m = new ReflectionMethod("core_CDR", "_getCdrDSN");
+$dsn = @$m->invoke($soap);
+echo json_encode(array("dsn" => $dsn));
+');
+    $cmd = 'cd '.escapeshellarg("$docroot/modules/cdrreport/scenarios").' && '.escapeshellarg(PHP_BINARY)
+        .' -d include_path=.:/usr/share/pear -d display_errors=stderr '.escapeshellarg($child).' 2>&1';
+    $res = (string)shell_exec($cmd);
+    $out = json_decode($res, TRUE);
+    check('core_CDR CDR DSN from the scenarios cwd: no fatal (absolute base path)', is_array($out), trim($res));
+    check('core_CDR CDR DSN names asteriskcdrdb', is_array($out) && is_string($out['dsn'])
+        && substr($out['dsn'], -strlen('/asteriskcdrdb')) == '/asteriskcdrdb', $res);
 });
 
 echo $failures ? "FAILED: $failures\n" : "ALL PASS\n";

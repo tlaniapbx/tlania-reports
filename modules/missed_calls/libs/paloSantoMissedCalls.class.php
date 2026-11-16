@@ -93,13 +93,15 @@ class paloSantoMissedCalls{
         return "UPPER(TRIM({$p}lastapp)) IN ('".implode("','", self::$reportApps)."')";
     }
 
-    /* SQL condition for a call that was answered by a person: Dial answered
-     * with billable time, or Queue answered by an agent (dstchannel set). */
+    /* SQL condition for a call that was answered by a person: Dial or Queue
+     * answered with billable time and bridged to a channel (dstchannel set).
+     * A Dial answered by voicemail has no dstchannel and is not a success.
+     * COALESCE keeps the condition TRUE/FALSE (never NULL) so NOT() works. */
     private function _successCondition($alias)
     {
         $p = ($alias == '') ? '' : "$alias.";
-        return "({$p}disposition = 'ANSWERED' AND {$p}billsec > 0 AND (UPPER(TRIM({$p}lastapp)) = 'DIAL'".
-            " OR (UPPER(TRIM({$p}lastapp)) = 'QUEUE' AND {$p}dstchannel <> '')))";
+        return "({$p}disposition = 'ANSWERED' AND {$p}billsec > 0".
+            " AND UPPER(TRIM({$p}lastapp)) IN ('DIAL', 'QUEUE') AND COALESCE({$p}dstchannel, '') <> '')";
     }
 
     function getNumCallingReport($date_start, $date_end, $filter_field, $filter_value, $sExtension)
@@ -201,8 +203,8 @@ SQL_MISSING_CALLS;
         $billsec = (int)$billsec;
         $dstchannel = trim((string)$dstchannel);
 
-        if ($disposition == 'ANSWERED' && $billsec > 0 &&
-            ($lastapp == 'DIAL' || ($lastapp == 'QUEUE' && $dstchannel != ''))) {
+        if ($disposition == 'ANSWERED' && $billsec > 0 && $dstchannel != '' &&
+            ($lastapp == 'DIAL' || $lastapp == 'QUEUE')) {
             return NULL;
         }
         if ($disposition == 'BUSY' ||
@@ -213,7 +215,8 @@ SQL_MISSING_CALLS;
             // Queue answered the caller (music on hold) but no agent took it
             return 'NO ANSWER';
         }
-        if (($lastapp == 'HANGUP' || $lastapp == 'VOICEMAIL') && $billsec > 0 && $disposition == 'ANSWERED') {
+        if (($lastapp == 'HANGUP' || $lastapp == 'VOICEMAIL' || $lastapp == 'DIAL') && $billsec > 0 && $disposition == 'ANSWERED') {
+            // Dial answered with no bridged channel: picked up by voicemail
             return 'NO ANSWER - VOICEMAIL';
         }
         return ($disposition == '') ? 'UNKNOWN' : $disposition;

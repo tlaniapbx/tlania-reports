@@ -58,6 +58,32 @@ class paloSantoCDR
         }
     }
 
+    /* Tables of the asterisk schema joined by listarCDRs(), NULL until read */
+    private $_asteriskTables = NULL;
+
+    /**
+     * Whether the asterisk schema holds the given table. The ringgroups and
+     * queues_config tables belong to optional issabelPBX modules; the list is
+     * read once per object from information_schema. If it cannot be read the
+     * tables are assumed present (previous behaviour).
+     */
+    private function _existeTablaAsterisk($sTabla)
+    {
+        if (is_null($this->_asteriskTables)) {
+            $r = $this->_DB->fetchTable(
+                'SELECT table_name FROM information_schema.tables '.
+                "WHERE table_schema = 'asterisk' AND table_name IN ('ringgroups', 'queues_config')",
+                FALSE, array());
+            if (is_array($r)) {
+                $this->_asteriskTables = array();
+                foreach ($r as $tupla) $this->_asteriskTables[] = $tupla[0];
+            } else {
+                $this->_asteriskTables = array('ringgroups', 'queues_config');
+            }
+        }
+        return in_array($sTabla, $this->_asteriskTables, TRUE);
+    }
+
     private function _construirWhereCDR($param, $filterLocalChannel=false)
     {
         $condSQL = array();
@@ -249,10 +275,7 @@ SQL_COND_EXTENSION;
         if (is_null($sWhere)) return NULL;
         // Cuenta del total de registros recuperados
         $sPeticionSQL = 
-            'SELECT COUNT(*) FROM cdr '.
-            'LEFT JOIN asterisk.ringgroups '.
-                'ON asteriskcdrdb.cdr.dst = asterisk.ringgroups.grpnum '.
-            $sWhere;
+            'SELECT COUNT(*) FROM cdr '.$sWhere;
         $r = $this->_DB->getFirstRowQuery($sPeticionSQL, FALSE, $paramSQL);
         if (!is_array($r)) {
             $this->errMsg = '(internal) Failed to count CDRs - '.$this->_DB->errMsg;
@@ -264,15 +287,31 @@ SQL_COND_EXTENSION;
         $resultado['cdrs'] = array();
         if ($resultado['total'] <= 0) return $resultado;
 
+        // Ring group / queue name, only when their (optional) tables exist
+        $bRG = $this->_existeTablaAsterisk('ringgroups');
+        $bQueue = $this->_existeTablaAsterisk('queues_config');
+        $sJoin = '';
+        if ($bRG) $sJoin .=
+            'LEFT JOIN asterisk.ringgroups '.
+                'ON asteriskcdrdb.cdr.dst = asterisk.ringgroups.grpnum ';
+        if ($bQueue) $sJoin .=
+            'LEFT JOIN asterisk.queues_config '.
+                'ON asteriskcdrdb.cdr.dst = asterisk.queues_config.extension ';
+        if ($bRG && $bQueue)
+            $sDescripcion = 'COALESCE(description, descr)';
+        elseif ($bRG)
+            $sDescripcion = 'description';
+        elseif ($bQueue)
+            $sDescripcion = 'descr';
+        else
+            $sDescripcion = 'NULL';
+
         // Los datos de los registros, respetando limit y offset
         $sPeticionSQL = 
             'SELECT calldate, IF(cnum<>src AND cnum <> "",cnum,src), dst, channel, dstchannel, disposition, '.
-                'uniqueid, duration, billsec, accountcode, grpnum, COALESCE(description, descr), recordingfile, cnum, cnam, outbound_cnum, did, userfield '.
-            'FROM cdr '.
-            'LEFT JOIN asterisk.ringgroups '.
-                'ON asteriskcdrdb.cdr.dst = asterisk.ringgroups.grpnum '.
-            'LEFT JOIN asterisk.queues_config '.
-                'ON asteriskcdrdb.cdr.dst = asterisk.queues_config.extension '.
+                'uniqueid, duration, billsec, accountcode, '.($bRG ? 'grpnum' : 'NULL').", $sDescripcion, ".
+                'recordingfile, cnum, cnam, outbound_cnum, did, userfield '.
+            'FROM cdr '.$sJoin.
             $sWhere.
             ' ORDER BY calldate DESC';
         if (!empty($limit)) {
@@ -302,10 +341,7 @@ SQL_COND_EXTENSION;
 
         // Cuenta del total de registros recuperados
         $sPeticionSQL = 
-            'SELECT COUNT(*) FROM cdr '.
-            'LEFT JOIN asterisk.ringgroups '.
-                'ON asteriskcdrdb.cdr.dst = asterisk.ringgroups.grpnum '.
-            $sWhere;
+            'SELECT COUNT(*) FROM cdr '.$sWhere;
         $r = $this->_DB->getFirstRowQuery($sPeticionSQL, FALSE, $paramSQL);
         if (!is_array($r)) {
             $this->errMsg = '(internal) Failed to count CDRs - '.$this->_DB->errMsg;
@@ -337,10 +373,7 @@ SQL_COND_EXTENSION;
         //return $sWhere . ' ' . var_dump($paramSQL); 
         // Borrado de los registros seleccionados
         $sPeticionSQL = 
-            'DELETE cdr FROM cdr '.
-            'LEFT JOIN asterisk.ringgroups '.
-                'ON asteriskcdrdb.cdr.dst = asterisk.ringgroups.grpnum '.
-            $sWhere;
+            'DELETE cdr FROM cdr '.$sWhere;
         $r = $this->_DB->genQuery($sPeticionSQL, $paramSQL);
         if (!$r) {
             $this->errMsg = '(internal) Failed to delete CDRs - '.$this->_DB->errMsg;
