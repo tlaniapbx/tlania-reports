@@ -261,7 +261,9 @@ section('cdr trunks', function () {
     check('trunk detection without a trunk list uses a regular expression', !is_null($re),
         $db->log ? $db->log[0][0] : '');
     if (!is_null($re)) {
-        $sql = $db->log[0][0];
+        // the last statement is the count; an asterisk.trunks lookup with no
+        // rows (FakeDB) comes first and leaves the regular expression fallback
+        $sql = $db->last()[0];
         check('trunk regular expression on dstchannel for outgoing calls', strpos($sql, 'dstchannel REGEXP') !== FALSE, $sql);
         $m = function ($chan) use ($re) { return preg_match('~'.str_replace('~', '\~', $re).'~', $chan) === 1; };
         foreach (array('PJSIP/trunk1-0000000a', 'PJSIP/my_trunk-00000001', 'SIP/x-1', 'SIP/provider-00000a3c',

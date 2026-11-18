@@ -89,7 +89,7 @@ function reportMissedCalls($smarty, $module_name, $local_templates_dir, &$pDB, $
     $oFilterForm  = new paloForm($smarty, createFieldFilter());
     // Only fixed column names reach the SQL layer
     $filter_field = paloSantoMissedCalls::sanitizeFilterField(getParameter("filter_field"));
-    $filter_value = (string)getParameter("filter_value");
+    $filter_value = paloSantoMissedCalls::sanitizeFilterValue(getParameter("filter_value"));
     if (is_null($filter_field)) {
         $filter_field = '';
         $filter_value = '';

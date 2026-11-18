@@ -35,11 +35,11 @@ class paloSantoCDR
         'dst_cnam', 'linkedid', 'peeraccount',
     );
 
-    /* Channels that look like a trunk: DAHDI/ZAP spans, and PJSIP (Asterisk
-       24), SIP, IAX, IAX2 and H323 peers (old CDR rows) whose name contains
-       at least one letter. Extensions are numeric, so PJSIP/101-xxx is not
-       a trunk.
-       FIXME: trunks with an all-numeric name look like extensions. */
+    /* Fallback when asterisk.trunks cannot be read: channels that look like
+       a trunk: DAHDI/ZAP spans, and PJSIP (Asterisk 24), SIP, IAX, IAX2 and
+       H323 peers (old CDR rows) whose name contains at least one letter.
+       Here trunks with an all-numeric name look like extensions and
+       letter-containing extension names look like trunks. */
     const TRUNK_REGEXP = '^(ZAP/.+|DAHDI/.+|(PJSIP|SIP|IAX|IAX2|H323)/([[:alnum:]_.]*[[:alpha:]][[:alnum:]_.]*))-';
 
     function __construct(&$pDB)
@@ -82,6 +82,54 @@ class paloSantoCDR
             }
         }
         return in_array($sTabla, $this->_asteriskTables, TRUE);
+    }
+
+    private $_trunkChannels = NULL;
+
+    /* Channel prefixes (PJSIP/name, SIP/name, IAX2/name) of the trunks of
+     * asterisk.trunks, plus whether a DAHDI/ZAP trunk exists, read once per
+     * object. NULL when the table cannot be read or lists no usable trunk. */
+    private function _trunkChannels()
+    {
+        if (is_null($this->_trunkChannels)) {
+            $this->_trunkChannels = FALSE;
+            $r = $this->_DB->fetchTable('SELECT tech, channelid FROM asterisk.trunks', TRUE);
+            if (is_array($r)) {
+                $techs = array('pjsip' => 'PJSIP', 'sip' => 'SIP', 'iax' => 'IAX2', 'iax2' => 'IAX2');
+                $prefixes = array(); $dahdi = FALSE;
+                foreach ($r as $tupla) {
+                    $tech = strtolower(trim((string)$tupla['tech']));
+                    $name = trim((string)$tupla['channelid']);
+                    if ($tech == 'dahdi' || $tech == 'zap') {
+                        $dahdi = TRUE;
+                    } elseif (isset($techs[$tech]) && $name !== '') {
+                        $prefixes[$techs[$tech].'/'.$name] = TRUE;
+                    }
+                }
+                if (count($prefixes) > 0 || $dahdi)
+                    $this->_trunkChannels = array(array_keys($prefixes), $dahdi);
+            }
+        }
+        return ($this->_trunkChannels === FALSE) ? NULL : $this->_trunkChannels;
+    }
+
+    /* SQL condition and parameters matching $sCampo against the configured
+     * trunks (DAHDI/ZAP spans by technology: the channel number is not the
+     * trunk's group), or NULL when the trunk list is not available. */
+    private function _trunkConditions($sCampo)
+    {
+        $trunks = $this->_trunkChannels();
+        if (is_null($trunks)) return NULL;
+        $cond = array(); $params = array();
+        foreach ($trunks[0] as $prefix) {
+            $cond[] = "$sCampo LIKE ?";
+            $params[] = addcslashes($prefix, '\\%_').'-%';
+        }
+        if ($trunks[1]) {
+            $cond[] = "$sCampo REGEXP ?";
+            $params[] = '^(ZAP|DAHDI)/';
+        }
+        return array('('.implode(' OR ', $cond).')', $params);
     }
 
     private function _construirWhereCDR($param, $filterLocalChannel=false)
@@ -176,9 +224,16 @@ SQL_COND_EXTENSION;
                 }
                 $condSQL[] = '('.implode(' OR ', array_fill(0, count($listaTroncales), "$sCampo LIKE ?")).')';
             } else {
-                // Filtrar por todo lo que parezca troncal
-                $condSQL[] = "$sCampo REGEXP ?";
-                $paramSQL[] = self::TRUNK_REGEXP;
+                /* The trunks configured in issabelPBX; only when they cannot
+                 * be read, everything that looks like a trunk */
+                $trunkCond = $this->_trunkConditions($sCampo);
+                if (!is_null($trunkCond)) {
+                    $condSQL[] = $trunkCond[0];
+                    $paramSQL = array_merge($paramSQL, $trunkCond[1]);
+                } else {
+                    $condSQL[] = "$sCampo REGEXP ?";
+                    $paramSQL[] = self::TRUNK_REGEXP;
+                }
             }
         }
 

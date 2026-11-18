@@ -64,6 +64,15 @@ class paloSantoMissedCalls{
     }
 
     /**
+     * The filter value as a string; anything else (an array from
+     * filter_value[]=x, NULL) is an empty filter.
+     */
+    static function sanitizeFilterValue($filter_value)
+    {
+        return is_string($filter_value) ? $filter_value : '';
+    }
+
+    /**
      * Builds the WHERE fragment and parameters for the source/destination
      * filter and the viewany restriction. The table alias prefixes columns.
      */
