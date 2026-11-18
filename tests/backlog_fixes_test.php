@@ -147,6 +147,138 @@ check('N72: index.php no longer casts filter_value to string',
     strpos($idx, '(string)getParameter("filter_value")') === FALSE
     && strpos($idx, 'paloSantoMissedCalls::sanitizeFilterValue(getParameter("filter_value"))') !== FALSE);
 
+/* ------------------------------------------------- missed calls: member legs
+ * A queue call rings every member through a Local channel: the caller's
+ * channel gets one Queue CDR row per member (dstchannel Local/x@from-queue;1)
+ * and each member leg its own row (channel Local/x@from-queue;2, empty src).
+ * Ring groups with an external "#" member do the same through
+ * Local/x@from-internal. One call must count once, from the caller's rows,
+ * and the member legs must not be listed. Rows as seen live (Asterisk 24). */
+
+if (!function_exists('_tr')) {
+    function _tr($s) { return $s; }
+}
+
+// CDR table on SQLite; MySQL-only syntax of the report query mapped to SQLite
+class SQLiteCDR
+{
+    public $errMsg = '';
+    public $pdo;
+    function __construct()
+    {
+        $this->pdo = method_exists('PDO', 'connect') ? PDO::connect('sqlite::memory:') : new PDO('sqlite::memory:');
+        $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        $ucase = function ($s) { return is_null($s) ? NULL : strtoupper($s); };
+        if (method_exists($this->pdo, 'createFunction')) $this->pdo->createFunction('UCASE', $ucase, 1);
+        else $this->pdo->sqliteCreateFunction('UCASE', $ucase, 1);
+        // MySQL SUBSTRING_INDEX(str, delim, count)
+        $si = function ($s, $d, $n) {
+            if (is_null($s)) return NULL;
+            $parts = explode($d, $s);
+            return implode($d, ($n >= 0) ? array_slice($parts, 0, $n) : array_slice($parts, $n));
+        };
+        if (method_exists($this->pdo, 'createFunction')) $this->pdo->createFunction('SUBSTRING_INDEX', $si, 3);
+        else $this->pdo->sqliteCreateFunction('SUBSTRING_INDEX', $si, 3);
+        $this->pdo->exec('CREATE TABLE cdr (calldate TEXT, src TEXT, dst TEXT, lastapp TEXT, lastdata TEXT,
+            billsec INTEGER, disposition TEXT, channel TEXT, dstchannel TEXT)');
+    }
+    function add(array $rows)
+    {
+        $st = $this->pdo->prepare('INSERT INTO cdr VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        foreach ($rows as $r) $st->execute($r);
+    }
+    function fetchTable($sql, $assoc = FALSE, $param = array())
+    {
+        $sql = preg_replace('/^\s*\(\s*SELECT/', 'SELECT', $sql);
+        $sql = preg_replace('/\)\s*UNION\s*\(/', ' UNION ', $sql);
+        $sql = preg_replace('/\)\s*ORDER BY calldate DESC\s*$/', ' ORDER BY calldate DESC', $sql);
+        $st = $this->pdo->prepare($sql);
+        $st->execute($param);
+        return $st->fetchAll($assoc ? PDO::FETCH_ASSOC : PDO::FETCH_NUM);
+    }
+    function getFirstRowQuery($sql, $assoc = FALSE, $param = array())
+    {
+        $st = $this->pdo->prepare($sql);
+        $st->execute($param);
+        return $st->fetch($assoc ? PDO::FETCH_ASSOC : PDO::FETCH_NUM);
+    }
+}
+
+$ds = '2026-11-18 00:00:00';
+$de = '2026-11-18 23:59:59';
+// calldate, src, dst, lastapp, lastdata, billsec, disposition, channel, dstchannel
+$queueAnswered = array(
+    array('2026-11-18 06:50:49', '', '7700', 'Queue', '7700,t,,,,,,,', 7, 'ANSWERED', 'PJSIP/sipp-0000000c', 'Local/7655@from-queue-0000000e;1'),
+    array('2026-11-18 06:50:49', '', '7700', 'Queue', '7700,t,,,,,,,', 0, 'NO ANSWER', 'PJSIP/sipp-0000000c', 'Local/7101@from-queue-0000000f;1'),
+    array('2026-11-18 06:50:49', '', '7655', 'Dial', 'PJSIP/sipp/sip:7655@172.31.0.50:5070,20', 7, 'ANSWERED', 'Local/7655@from-queue-0000000e;2', 'PJSIP/sipp-0000000d'),
+);
+$queueAbandoned = array(
+    array('2026-11-18 06:51:02', '', '7700', 'Queue', '7700,t,,,,,,,', 7, 'NO ANSWER', 'PJSIP/sipp-0000000e', 'Local/7655@from-queue-00000010;1'),
+    array('2026-11-18 06:51:02', '', '7700', 'Queue', '7700,t,,,,,,,', 7, 'NO ANSWER', 'PJSIP/sipp-0000000e', 'Local/7101@from-queue-00000011;1'),
+    array('2026-11-18 06:51:02', '', '7655', 'Dial', 'PJSIP/sipp/sip:7655@172.31.0.50:5070,20', 0, 'NO ANSWER', 'Local/7655@from-queue-00000010;2', 'PJSIP/sipp-0000000f'),
+    array('2026-11-18 06:51:02', '', '7101', 'Dial', 'PJSIP/7101/sip:7101@172.31.0.50:5072,15,trU(macro-auto-blkvm)', 0, 'NO ANSWER', 'Local/7101@from-queue-00000011;2', 'PJSIP/7101-00000010'),
+);
+$ringGroupHash = array(
+    array('2026-11-18 06:51:16', '', '7600', 'Dial', 'PJSIP/7101/sip:7101@172.31.0.50:5072&Local/7655@from-internal/n,10', 7, 'NO ANSWER', 'PJSIP/sipp-00000011', 'PJSIP/7101-00000012'),
+    array('2026-11-18 06:51:16', '', '7600', 'Dial', 'PJSIP/7101/sip:7101@172.31.0.50:5072&Local/7655@from-internal/n,10', 6, 'NO ANSWER', 'PJSIP/sipp-00000011', 'Local/7655@from-internal-00000012;1'),
+    array('2026-11-18 06:51:16', '', '7655', 'Dial', 'PJSIP/sipp/sip:7655@172.31.0.50:5070,20', 0, 'NO ANSWER', 'Local/7655@from-internal-00000012;2', 'PJSIP/sipp-00000013'),
+);
+
+/* Report rows keyed "src>dst" => array(attempts, cause), and the row count */
+function missed_report(array $rows, $ds, $de, $filter_field = '', $filter_value = '', $ext = '')
+{
+    $db = new SQLiteCDR();
+    $db->add($rows);
+    $m = new paloSantoMissedCalls($db);
+    $out = array();
+    $rows = $m->getCallingReport($ds, $de, $filter_field, $filter_value, $ext);   // showDataReport takes a reference
+    foreach ($m->showDataReport($rows) as $r)
+        $out[$r[1].'>'.$r[2]] = array($r[4], $r[5]);
+    ksort($out);
+    return array($out, $m->getNumCallingReport($ds, $de, $filter_field, $filter_value, $ext));
+}
+
+list($rep, $num) = missed_report($queueAbandoned, $ds, $de);
+check('abandoned queue call listed once, from the caller', $rep === array('UNKNOWN>7700' => array(1, 'NO ANSWER')),
+    json_encode($rep));
+check('abandoned queue call counted once by getNumCallingReport', $num === 1, var_export($num, TRUE));
+list($rep, $num) = missed_report($queueAnswered, $ds, $de);
+check('queue call answered by one member: nothing listed', $rep === array(), json_encode($rep));
+list($rep, $num) = missed_report($ringGroupHash, $ds, $de);
+check('ring group with a # member: listed once, from the caller', $rep === array('UNKNOWN>7600' => array(1, 'NO ANSWER')),
+    json_encode($rep));
+check('ring group with a # member counted once by getNumCallingReport', $num === 1, var_export($num, TRUE));
+list($rep, $num) = missed_report(array_merge($queueAnswered, $queueAbandoned, $ringGroupHash), $ds, $de);
+check('all three calls: one row per caller destination',
+    $rep === array('UNKNOWN>7600' => array(1, 'NO ANSWER'), 'UNKNOWN>7700' => array(1, 'NO ANSWER')), json_encode($rep));
+
+// Existing behavior sharing the query: plain calls keep their classification
+$plain = array(
+    array('2026-11-18 10:00:00', '1001', '1002', 'Dial', 'PJSIP/1002,30', 0, 'NO ANSWER', 'PJSIP/1001-00000001', 'PJSIP/1002-00000002'),
+    array('2026-11-18 10:01:00', '1001', '1002', 'Dial', 'PJSIP/1002,30', 0, 'BUSY', 'PJSIP/1001-00000003', 'PJSIP/1002-00000004'),
+    array('2026-11-18 10:02:00', '1001', '1002', 'Dial', 'PJSIP/1002,30', 14, 'ANSWERED', 'PJSIP/1001-00000005', ''),
+    array('2026-11-18 10:03:00', '1003', '1004', 'VoiceMail', 'u1004', 9, 'ANSWERED', 'PJSIP/1003-00000006', ''),
+    array('2026-11-18 10:04:00', '1005', '1006', 'Hangup', '', 0, 'FAILED', 'PJSIP/1005-00000007', ''),
+    array('2026-11-18 10:05:00', '1007', '7700', 'Queue', '7700,t', 20, 'ANSWERED', 'PJSIP/1007-00000008', ''),
+);
+list($rep, $num) = missed_report($plain, $ds, $de);
+check('existing: failures before a voicemail answer counted, newest cause shown',
+    isset($rep['1001>1002']) && $rep['1001>1002'] === array(3, 'NO ANSWER - VOICEMAIL'), json_encode($rep));
+check('existing: VoiceMail answered is NO ANSWER - VOICEMAIL',
+    isset($rep['1003>1004']) && $rep['1003>1004'] === array(1, 'NO ANSWER - VOICEMAIL'));
+check('existing: FAILED Hangup kept as FAILED', isset($rep['1005>1006']) && $rep['1005>1006'] === array(1, 'FAILED'));
+check('existing: queue answered by MoH but no agent is NO ANSWER', isset($rep['1007>7700']) && $rep['1007>7700'] === array(1, 'NO ANSWER'));
+check('existing: getNumCallingReport counts every plain CDR row', $num === 6, var_export($num, TRUE));
+// a Local ;2 leg nobody in the range dialed (Originate of a Local channel) is a caller
+$orig = array(array('2026-11-18 11:00:00', '1010', '1011', 'Dial', 'PJSIP/1011,30', 0, 'NO ANSWER',
+    'Local/1010@from-internal-00000020;2', 'PJSIP/1011-00000021'));
+list($rep, $num) = missed_report($orig, $ds, $de);
+check('existing: an originated Local ;2 caller is still listed', $rep === array('1010>1011' => array(1, 'NO ANSWER')) && $num === 1,
+    json_encode($rep));
+// extension restriction still applies with the member-leg exclusion
+list($rep, $num) = missed_report(array_merge($queueAbandoned, $plain), $ds, $de, '', '', '1001');
+check('existing: extension restriction keeps only that extension\'s calls', array_keys($rep) === array('1001>1002'), json_encode($rep));
+
 check('no PHP warnings/notices/deprecations', empty($php_messages), implode("\n  ", array_unique($php_messages)));
 
 echo ($failures == 0) ? "ALL PASS\n" : "$failures FAILED\n";

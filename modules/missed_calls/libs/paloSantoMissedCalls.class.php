@@ -113,13 +113,38 @@ class paloSantoMissedCalls{
             " AND UPPER(TRIM({$p}lastapp)) IN ('DIAL', 'QUEUE') AND COALESCE({$p}dstchannel, '') <> '')";
     }
 
+    /* SQL condition excluding the member legs of a call: a Local/...;2 channel
+     * whose ;1 side was dialed by another CDR row in the range (queue members
+     * through Local/x@from-queue, ring group "#" members through
+     * Local/x@from-internal). The caller's own rows already stand for the
+     * call. A Local ;2 that nobody dialed (Originate) is a real caller.
+     * Parameters: the date range, twice. */
+    private function _notMemberLegCondition($alias)
+    {
+        $p = ($alias == '') ? 'cdr.' : "$alias.";
+        return "NOT ({$p}channel LIKE 'Local/%;2' AND EXISTS (SELECT 1 FROM cdr leg".
+            " WHERE leg.calldate BETWEEN ? AND ?".
+            " AND leg.dstchannel = CONCAT(SUBSTR({$p}channel, 1, LENGTH({$p}channel) - 2), ';1')))";
+    }
+
+    /* Columns that identify one call attempt: a call that rings several
+     * members (queue, ring group) leaves one row per member on the caller's
+     * channel; they count once. */
+    private function _attemptGroup($alias)
+    {
+        $p = ($alias == '') ? '' : "$alias.";
+        return "{$p}calldate, {$p}src, {$p}dst, {$p}lastapp, {$p}channel";
+    }
+
     function getNumCallingReport($date_start, $date_end, $filter_field, $filter_value, $sExtension)
     {
         list($cond, $param) = $this->_buildConditions('', $filter_field, $filter_value, $sExtension);
         array_unshift($param, $date_start, $date_end);
+        array_push($param, $date_start, $date_end);
         $where = (count($cond) > 0) ? ' AND '.implode(' AND ', $cond) : '';
-        $query = 'SELECT COUNT(*) FROM cdr WHERE '.$this->_appCondition('').
-            " AND calldate >= ? AND calldate <= ?$where";
+        $query = 'SELECT COUNT(*) FROM (SELECT 1 FROM cdr WHERE '.$this->_appCondition('').
+            " AND calldate >= ? AND calldate <= ?$where AND ".$this->_notMemberLegCondition('').
+            ' GROUP BY '.$this->_attemptGroup('').') attempts';
         $result = $this->_DB->getFirstRowQuery($query, FALSE, $param);
 
         if (!is_array($result)) {
@@ -140,10 +165,12 @@ class paloSantoMissedCalls{
         $succ = $this->_successCondition('');
         $mainSucc = $this->_successCondition('cdr');
         $apps = $this->_appCondition('cdr');
+        $notLeg = $this->_notMemberLegCondition('cdr');
+        $attempt = $this->_attemptGroup('cdr');
 
         $paramSQL = array_merge(
             array($date_start, $date_end), $succParam,
-            $mainParam, array($date_start, $date_end),
+            $mainParam, array($date_start, $date_end), array($date_start, $date_end),
             array($date_start, $date_end), $succParam);
 
         // UNION is required because MySQL lacks FULL OUTER JOIN
@@ -153,10 +180,10 @@ class paloSantoMissedCalls{
     IF(TRIM(cdr.src) = '', 'UNKNOWN', TRIM(cdr.src)) AS src,
     IF(TRIM(cdr.dst) = '', 'UNKNOWN', TRIM(cdr.dst)) AS dst,
     UCASE(TRIM(cdr.lastapp)) AS lastapp,
-    UCASE(TRIM(cdr.lastdata)) AS lastdata,
-    cdr.billsec,
-    UCASE(TRIM(cdr.disposition)) AS disposition,
-    cdr.dstchannel,
+    MAX(UCASE(TRIM(cdr.lastdata))) AS lastdata,
+    MAX(cdr.billsec) AS billsec,
+    MAX(UCASE(TRIM(cdr.disposition))) AS disposition,
+    MAX(cdr.dstchannel) AS dstchannel,
     MAX(succ_cdr.maxcalldate) AS maxcalldate
 FROM cdr
 LEFT JOIN (
@@ -168,9 +195,10 @@ LEFT JOIN (
 WHERE $mainWhere
     AND cdr.calldate BETWEEN ? AND ?
     AND $apps
+    AND $notLeg
     AND (NOT $mainSucc)
     AND (succ_cdr.maxcalldate IS NULL OR cdr.calldate > succ_cdr.maxcalldate)
-GROUP BY cdr.calldate, cdr.src, cdr.dst, cdr.lastapp, cdr.lastdata, cdr.billsec, cdr.disposition, cdr.dstchannel
+GROUP BY $attempt
 )
 UNION
 (
