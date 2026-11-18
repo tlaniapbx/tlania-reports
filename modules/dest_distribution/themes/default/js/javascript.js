@@ -1,4 +1,5 @@
-/* Destination Distribution pie chart (Chart.js 2.x). The page defines
+/* Destination Distribution pie chart (Chart.js 4, libs/js/chart.js loaded by
+ * dest_distribution.tpl). The page defines
  * destDistData = {title, labels, values} and destDistNoRecords. */
 $(document).ready(function () {
     if (typeof destDistData === 'undefined' || typeof Chart === 'undefined') return;
@@ -34,8 +35,10 @@ $(document).ready(function () {
         },
         options: {
             responsive: true,
-            title: { display: true, text: destDistData.title },
-            legend: { position: 'right' }
+            plugins: {
+                title: { display: true, text: destDistData.title },
+                legend: { position: 'right' }
+            }
         }
     });
 });

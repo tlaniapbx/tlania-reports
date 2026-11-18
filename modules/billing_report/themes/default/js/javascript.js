@@ -2,7 +2,7 @@
 
 $(document).ready((function(){
 
-	$('select').click(function(){ 
+	$('select').on('click', function(){ 
 		var val = $('select option:selected').val(); //obtenemos el value para el valor del item es .text()
 		if(val=='duration'){
 			//$('.time').attr('style','visibility:show;');

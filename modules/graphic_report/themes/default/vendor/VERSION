@@ -1,0 +1,6 @@
+chartjs-plugin-datalabels 2.2.0 (MIT, see chartjs-plugin-datalabels.LICENSE.md), for Chart.js >= 3
+Source: npm chartjs-plugin-datalabels@2.2.0, dist/chartjs-plugin-datalabels.min.js
+npm integrity: sha512-14ZU30lH7n89oq+A4bWaJPnAG8a7ZTk7dKf48YAzMvJjQtjrgg5Dpk9f+LbjCF6bpx3RAGTeL13IXpKQYyRvlw==
+sha256 chartjs-plugin-datalabels.min.js: 20c08f3d9c6d2ef76df6d6a6f1127c0013339fe32add24222276c398c6308c38
+(identical to cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0)
+Not auto-loaded (it needs the Chart global): extension.tpl loads it after libs/js/chart.js/chart.umd.min.js.

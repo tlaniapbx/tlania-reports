@@ -1,0 +1,7 @@
+chartjs-adapter-moment 1.0.1 (MIT, see chartjs-adapter-moment.LICENSE.md), Chart.js >= 3 time scale adapter for moment
+Source: npm chartjs-adapter-moment@1.0.1, dist/chartjs-adapter-moment.min.js
+npm integrity: sha512-Uz+nTX/GxocuqXpGylxK19YG4R3OSVf8326D+HwSTsNw1LgzyIGRo+Qujwro1wy6X+soNSnfj5t2vZ+r6EaDmA==
+sha256 chartjs-adapter-moment.min.js: 4ca6ddbc16c438c7decc60f16fbee9639d37277af609390f7794eb2729addb55
+(identical to cdn.jsdelivr.net/npm/chartjs-adapter-moment@1.0.1)
+Not auto-loaded (it needs the Chart global): charts.tpl loads it after libs/js/chart.js/chart.umd.min.js;
+moment itself is themes/default/js/1moment.min.js.

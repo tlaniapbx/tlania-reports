@@ -1,3 +1,5 @@
+<script type="text/javascript" src="libs/js/chart.js/chart.umd.min.js"></script>
+<script type="text/javascript" src="modules/graphic_report/themes/default/vendor/chartjs-plugin-datalabels.min.js"></script>
 <script>
 var chartLabels = "{$chartLabels|escape:'javascript'}";
 var chartData = "{$chartData|escape:'javascript'}";

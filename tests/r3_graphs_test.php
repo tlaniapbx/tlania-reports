@@ -198,7 +198,9 @@ section('dest_distribution: no JpGraph, DSN, template', function () use ($dd) {
     $tpl = src("$dd/themes/default/dest_distribution.tpl");
     check('template: canvas + JSON data, no <img> chart', strpos($tpl, '<canvas id="destDistChart"') !== FALSE
         && strpos($tpl, 'destDistData = {$CHART_DATA') !== FALSE && strpos($tpl, 'URL_GRAPHIC') === FALSE);
-    check('Chart.js and the chart script ship with the module', is_file("$dd/themes/default/js/Chart.js")
+    check('template loads the framework Chart.js 4, the module ships no Chart.js copy',
+        strpos($tpl, 'src="libs/js/chart.js/chart.umd.min.js"') !== FALSE
+        && !is_file("$dd/themes/default/js/Chart.js")
         && strpos(src("$dd/themes/default/js/javascript.js"), 'new Chart(') !== FALSE);
 });
 

@@ -2,7 +2,7 @@
 Summary: Issabel Reports Module
 Name: issabel-reports
 Version: 5.0.0
-Release: 5
+Release: 6
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -11,11 +11,11 @@ BuildArch: noarch
 # %%pre: rpm -q; %%post: issabel-menumerge, issabel-dbprocess
 Requires(pre): coreutils
 Requires(pre): rpm
-Requires(post): issabel-framework >= 5.0.0-6
+Requires(post): issabel-framework >= 5.0.0-11
 Requires(post): coreutils
-Requires(preun): issabel-framework >= 5.0.0-6
+Requires(preun): issabel-framework >= 5.0.0-11
 # paloSantoGraphImage without a JpGraph fatal, PHP 8.5 framework
-Requires: issabel-framework >= 5.0.0-6
+Requires: issabel-framework >= 5.0.0-11
 # CDRs in MariaDB (paloDB over PDO), rate.db in SQLite
 Requires: php-pdo
 Requires: php-mysqlnd
@@ -107,6 +107,17 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-6
+- jQuery 3: charts use the framework Chart.js 4.6.1 (five Chart.js 2.7.2
+  copies removed; datalabels 2.2.0 and chartjs-adapter-moment 1.0.1
+  bundled); English DataTables strings with a language fallback; unused
+  cdrreport js/ removed.
+- Requires issabel-framework >= 5.0.0-11 (jQuery 3.7.1, jQuery UI 1.14.2).
+- CDR: incoming/outgoing trunk filter uses the trunks configured in
+  issabelPBX (numeric trunk names, extensions such as PJSIP/1001webrtc).
+- missed_calls: a queue or ring-group call counts once, from the caller's
+  rows; member Local legs are no longer listed; array filter values ignored.
+
 * Mon Nov 16 2026 Issabel modernization <noreply@localhost> - 5.0.0-5
 - cdrreport SOAP: the CDR DSN is built with the document root as base path,
   so listCDR no longer fatals when run from modules/cdrreport/scenarios.

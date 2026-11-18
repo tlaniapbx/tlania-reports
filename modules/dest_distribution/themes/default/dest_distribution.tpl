@@ -13,6 +13,7 @@
     <table width="100%" border="0" cellspacing="0" cellpadding="0">
     <tr>
         <td>
+        <script type="text/javascript" src="libs/js/chart.js/chart.umd.min.js"></script>
         <script type="text/javascript">var destDistData = {$CHART_DATA nofilter}; var destDistNoRecords = "{$NO_RECORDS|escape:'javascript'}";</script>
         <div class="chart-container" id="destDistContainer" style="max-width: 630px; margin: 0 auto;">
             <canvas id="destDistChart" height="220"></canvas>

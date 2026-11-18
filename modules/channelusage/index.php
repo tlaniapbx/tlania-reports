@@ -22,7 +22,7 @@
   $Id: index.php, Thu 13 May 2021 06:40:42 PM EDT, nicolas@issabel.com
 */
 
-/* Chart.js draws the graph client side (themes/default/js); JpGraph is not
+/* Chart.js 4 (libs/js/chart.js, see charts.tpl) draws the graph client side; JpGraph is not
  * used by this module. */
 
 /**

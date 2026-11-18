@@ -31,7 +31,7 @@ function _moduleContent(&$smarty, $module_name)
     require_once "libs/misc.lib.php";
     include_once "libs/paloSantoRate.class.php";
     include_once "libs/paloSantoTrunk.class.php";
-    // The pie chart is drawn client side with Chart.js (themes/default/js)
+    // The pie chart is drawn client side with Chart.js 4 (libs/js/chart.js, loaded by dest_distribution.tpl)
 
     //include module files
     include_once "modules/$module_name/configs/default.conf.php";

@@ -61,17 +61,19 @@ function buildChart() {
       ],
     },
     options: {
+        // Chart.js 4 time scale, through vendor/chartjs-adapter-moment
         scales: {
-          xAxes: [{
-          type: 'time',
-          time: {
-            timezone: localtz,
-            unit: 'minute',
-            tooltipFormat: 'lll',
+          x: {
+            type: 'time',
+            time: {
+              unit: 'minute',
+              tooltipFormat: 'lll',
             }
-          }]
-       }, 
-    scaleShowValues: true,
+          }
+        },
+        elements: {
+          line: { tension: 0.4 }  // the Chart.js 2 default curve
+        },
     responsive: true, // Instruct chart js to respond nicely.
     maintainAspectRatio: false, // Add to prevent default behavior of full-width/height 
     },

@@ -347,7 +347,10 @@ function _moduleContent(&$smarty, $module_name)
     $smarty->assign("FILTER_SHOW", _tr("Show Filter"));
     $smarty->assign("FILTER_MSG",  $MsgFilter);
     $smarty->assign("Filter",      _tr("Filter"));
+    // DataTables translation: only languages with a lang/datatables.<lang>.json
+    // file; anything else falls back to English instead of a 404.
     $lang = get_language();
+    if (!is_file(__DIR__."/lang/datatables.$lang.json")) $lang = 'en';
     $smarty->assign("LANG",$lang);
     $smarty->assign("module_name", "cdrreport");
     $smarty->assign($arrFormElements); 

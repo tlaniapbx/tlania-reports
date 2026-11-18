@@ -299,7 +299,8 @@ function graphLinks($smarty, $module_name, $local_templates_dir, &$pDB_cdr)
 
     $pReportCall = new paloSantoReportCall($pDB_cdr);
     $sJSON = top10ChartsJSON($pReportCall, $dini, $dfin, $ext);
-    $sChartJS = htmlspecialchars("modules/$module_name/themes/default/js/Chart.js", ENT_QUOTES, 'UTF-8');
+    // Chart.js 4 shared by the framework (libs/js/chart.js)
+    $sChartJS = 'libs/js/chart.js/chart.umd.min.js';
 
     $sPlantilla = <<<PLANTILLA_GRAPH
 <!DOCTYPE html>
@@ -330,9 +331,11 @@ function graphLinks($smarty, $module_name, $local_templates_dir, &$pDB_cdr)
             },
             options: {
                 responsive: true,
-                title: { display: true, text: c.title },
-                legend: { position: 'right' },
-                tooltips: { enabled: !empty }
+                plugins: {
+                    title: { display: true, text: c.title },
+                    legend: { position: 'right' },
+                    tooltip: { enabled: !empty }
+                }
             }
         });
     });

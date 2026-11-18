@@ -169,6 +169,7 @@ function BuildChart(labels, datalabels, all, answered, noanswer, busy, failed) {
         borderColor: "#00cc44",
         backgroundColor: "#00cc44",
         fill: false,
+        tension: 0.4,
         type: 'line'
         },
         {
@@ -177,6 +178,7 @@ function BuildChart(labels, datalabels, all, answered, noanswer, busy, failed) {
         borderColor: "#e68a00",
         backgroundColor: "#e68a00",
         fill: false,
+        tension: 0.4,
         type: 'line'
         },
         {
@@ -185,6 +187,7 @@ function BuildChart(labels, datalabels, all, answered, noanswer, busy, failed) {
         borderColor: "#e62e00",
         backgroundColor: "#e62e00",
         fill: false,
+        tension: 0.4,
         type: 'line'
         },
         {
@@ -193,6 +196,7 @@ function BuildChart(labels, datalabels, all, answered, noanswer, busy, failed) {
         borderColor: "#e6e600",
         backgroundColor: "#e6e600",
         fill: false,
+        tension: 0.4,
         type: 'line'
         },
         {
@@ -207,12 +211,12 @@ function BuildChart(labels, datalabels, all, answered, noanswer, busy, failed) {
       responsive: true, // Instruct chart js to respond nicely.
       maintainAspectRatio: false, // Add to prevent default behavior of full-width/height
       scales: {
-        yAxes: [{
+        y: {
+            beginAtZero: true,
             ticks: {
-                beginAtZero: true,
                 precision: 2,
             }
-        }],
+        },
       },
     }
   });

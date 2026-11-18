@@ -38,8 +38,8 @@ if grep -rqsE '\bimage(create|png|jpeg|gif|ttftext|string|destroy)[a-z]*[[:space
 else
     pass "modules: no GD calls, php-gd not needed"
 fi
-check "spec: requires issabel-framework >= 5.0.0-6" \
-    grep -Eq '^Requires:[[:space:]]*issabel-framework[[:space:]]*>=[[:space:]]*5\.0\.0-6' <<<"$BODY"
+check "spec: requires issabel-framework >= 5.0.0-11 (shared Chart.js 4)" \
+    grep -Eq '^Requires:[[:space:]]*issabel-framework[[:space:]]*>=[[:space:]]*5\.0\.0-11' <<<"$BODY"
 check "spec: %post requires issabel-framework (menumerge, dbprocess)" \
     grep -Eq '^Requires\(post\):[[:space:]]*issabel-framework' <<<"$BODY"
 check "spec: requires php-pdo" grep -Eq '^Requires:[[:space:]]*php-pdo' <<<"$BODY"
@@ -47,7 +47,7 @@ check "spec: requires php-mysqlnd" grep -Eq '^Requires:[[:space:]]*php-mysqlnd' 
 check "spec: php-soap is only recommended (SOAP endpoint)" grep -Eq '^Recommends:[[:space:]]*php-soap' <<<"$BODY"
 refute "spec: no file requires on /bin or /sbin paths" \
     grep -Eq '^(Requires|Requires\([a-z,]+\)):[[:space:]]*/(s?bin)/' <<<"$BODY"
-check "spec: release bumped to 5" grep -Eq '^Release:[[:space:]]*5$' <<<"$BODY"
+check "spec: release bumped to 6" grep -Eq '^Release:[[:space:]]*6$' <<<"$BODY"
 check "spec: changelog entry for 5.0.0-5" grep -Eq '^\* .* - 5\.0\.0-5$' "$SPEC"
 
 # --- spec: scriptlets ---

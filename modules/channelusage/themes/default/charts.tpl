@@ -1,3 +1,5 @@
+<script type="text/javascript" src="libs/js/chart.js/chart.umd.min.js"></script>
+<script type="text/javascript" src="modules/channelusage/themes/default/vendor/chartjs-adapter-moment.min.js"></script>
 
 <script>
 var hours = {$hoursJSON};

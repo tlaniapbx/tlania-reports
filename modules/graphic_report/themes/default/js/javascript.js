@@ -1,7 +1,5 @@
 $(document).ready( function () {
-  console.log(noData);
   if (noData == 0) {
-      console.log('pasa');
       var chart=buildChart(chartType);
   } else {
       window.chart.innerText = noData;
@@ -49,10 +47,10 @@ function buildChart(chartType) {
                 color: '#d9d9d9',
                 textAlign: 'center',
             },
-        },
-        title: {
-            display: true,
-            text: chartTitle,
+            title: {
+                display: true,
+                text: chartTitle,
+            },
         },
         responsive: true, // Instruct chart js to respond nicely.
     },
@@ -89,13 +87,13 @@ function buildChart(chartType) {
                 color: '#d9d9d9',
                 textAlign: 'center',
             },
-        },
-        legend: {
-            display: false,
-        },
-       title: {
-            display: true,
-            text: chartTitle,
+            legend: {
+                display: false,
+            },
+            title: {
+                display: true,
+                text: chartTitle,
+            },
         },
     responsive: true, // Instruct chart js to respond nicely.
     },
@@ -133,25 +131,21 @@ function buildChart(chartType) {
                 color: '#d9d9d9',
                 textAlign: 'center',
             },
-        },
-        tooltips: {
-            callbacks: {
-                label: function(tooltipItem, data) {
-
-                    let label = data.labels[tooltipItem.index];
-                    let value = data.datasets[tooltipItem.datasetIndex].data[tooltipItem.index];
-                    hours = formatMinutes(value);
-                    return ' ' + label + ': ' + hours;
-
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        hours = formatMinutes(context.raw);
+                        return ' ' + context.label + ': ' + hours;
+                    }
                 }
-            }
-        },
-        legend: {
-            display: true,
-        },
-       title: {
-            display: true,
-            text: chartTitle,
+            },
+            legend: {
+                display: true,
+            },
+            title: {
+                display: true,
+                text: chartTitle,
+            },
         },
     responsive: true, // Instruct chart js to respond nicely.
     },
@@ -185,18 +179,18 @@ function buildChart(chartType) {
                 color: '#d9d9d9',
                 textAlign: 'center',
             },
-        },
-        legend: {
-            display: true,
-        },
-       title: {
-            display: true,
-            text: chartTitle2,
+            legend: {
+                display: true,
+            },
+            title: {
+                display: true,
+                text: chartTitle2,
+            },
         },
     responsive: true, // Instruct chart js to respond nicely.
     },
   });
-  window.myChart1.render();;
+  window.myChart1.render();
   window.myChart2.render();
   return;
   }

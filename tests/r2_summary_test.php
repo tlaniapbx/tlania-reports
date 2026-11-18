@@ -40,7 +40,7 @@ check(stripos($index.$lib, 'jpgraph') === FALSE && strpos($index.$lib, 'paloSant
     'no JpGraph / paloSantoGraphImage / displayGraph in summary_by_extension');
 check(strpos($index, "generarDSNSistema('asteriskuser', 'asteriskcdrdb')") !== FALSE
     && strpos($index, 'AMPDBPASS') === FALSE, 'CDR DSN built with generarDSNSistema');
-check(is_file("$root/modules/summary_by_extension/themes/default/js/Chart.js"), 'Chart.js shipped with the module');
+check(!is_file("$root/modules/summary_by_extension/themes/default/js/Chart.js"), 'no Chart.js copy in the module (framework libs/js/chart.js)');
 
 // The framework libraries index.php include_once are not needed here.
 $stub = (getenv('R2_SCRATCH') ? getenv('R2_SCRATCH') : sys_get_temp_dir()).'/r2_stub_'.getmypid();
@@ -114,7 +114,7 @@ if (function_exists('top10PopupHref')) {
 if (function_exists('graphLinks')) {
     $_GET = array('ext' => '1001', 'dini' => "2026-11-01 00:00:00", 'dfin' => '</script><script>alert(1)</script>');
     $html = graphLinks(NULL, 'summary_by_extension', '', $db);
-    check(strpos($html, 'modules/summary_by_extension/themes/default/js/Chart.js') !== FALSE
+    check(strpos($html, 'src="libs/js/chart.js/chart.umd.min.js"') !== FALSE
         && strpos($html, 'new Chart(') !== FALSE && strpos($html, '<img') === FALSE, 'popup draws with Chart.js, no images');
     check(strpos($html, 'alert(1)') === FALSE, 'invalid date parameter is not echoed');
     check(end($db->queries)[1][1] == date('Y-m-d').' 23:59:59', 'invalid dfin falls back to today');
