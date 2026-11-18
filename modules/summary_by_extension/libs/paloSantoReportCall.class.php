@@ -54,9 +54,10 @@ class paloSantoReportCall {
     {
         $paramSQL = array();
         $condWhere = '';
+        // Same prefix match as ObtainReportCall(): the count gates the list
         if ($type == 'Ext' && !empty($value)) {
-        	$paramSQL[] = $value;
-            $condWhere = 'WHERE id = ?';
+            $paramSQL[] = $value.'%';
+            $condWhere = 'WHERE id LIKE ?';
         }
         if ($type == 'User' && !empty($value)) {
         	$paramSQL[] = $value.'%';

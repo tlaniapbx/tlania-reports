@@ -1,0 +1,39 @@
+<?php
+/* Regressions found by the functional GUI run (EL10 / PHP 8.5 / MariaDB 11.8).
+ * Run: php tests/r4_gui_fixes_test.php */
+error_reporting(E_ALL);
+$root = getenv('R4_ROOT') ? getenv('R4_ROOT') : dirname(__DIR__);
+$fails = 0;
+function check($cond, $msg) {
+    global $fails;
+    echo ($cond ? 'PASS' : 'FAIL').": $msg\n";
+    if (!$cond) $fails++;
+}
+
+class R4FakeDB {
+    var $errMsg = '';
+    var $queries = array();
+    function getFirstRowQuery($sql, $assoc = FALSE, $param = array()) {
+        $this->queries[] = array($sql, $param);
+        return array(0);
+    }
+    function fetchTable($sql, $assoc = FALSE, $param = array()) {
+        $this->queries[] = array($sql, $param);
+        return array();
+    }
+}
+
+// summary_by_extension: the device count gates the listing, so a partial
+// extension ("10") must be counted with the same prefix match as the list.
+require_once "$root/modules/summary_by_extension/libs/paloSantoReportCall.class.php";
+$db = new R4FakeDB();
+$pRC = new paloSantoReportCall($db);
+$pRC->ObtainNumberDevices('Ext', '10');
+$pRC->ObtainReportCall(40, 0, '2026-01-01 00:00:00', '2026-01-01 23:59:59', 'Ext', '10', 1, 'asc');
+list($countSql, $countParam) = $db->queries[0];
+list($listSql, $listParam) = $db->queries[1];
+check(strpos($countSql, 'id LIKE ?') !== FALSE && $countParam === array('10%'),
+    'summary_by_extension: device count uses the prefix match of the list');
+check(in_array('10%', $listParam, TRUE), 'summary_by_extension: list keeps the prefix match');
+
+exit($fails > 0 ? 1 : 0);
