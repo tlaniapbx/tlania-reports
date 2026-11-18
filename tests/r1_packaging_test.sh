@@ -47,7 +47,7 @@ check "spec: requires php-mysqlnd" grep -Eq '^Requires:[[:space:]]*php-mysqlnd' 
 check "spec: php-soap is only recommended (SOAP endpoint)" grep -Eq '^Recommends:[[:space:]]*php-soap' <<<"$BODY"
 refute "spec: no file requires on /bin or /sbin paths" \
     grep -Eq '^(Requires|Requires\([a-z,]+\)):[[:space:]]*/(s?bin)/' <<<"$BODY"
-check "spec: release bumped to 6" grep -Eq '^Release:[[:space:]]*6$' <<<"$BODY"
+check "spec: release bumped to 7" grep -Eq '^Release:[[:space:]]*7$' <<<"$BODY"
 check "spec: changelog entry for 5.0.0-5" grep -Eq '^\* .* - 5\.0\.0-5$' "$SPEC"
 
 # --- spec: scriptlets ---

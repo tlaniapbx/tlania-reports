@@ -2,7 +2,7 @@
 Summary: Issabel Reports Module
 Name: issabel-reports
 Version: 5.0.0
-Release: 6
+Release: 7
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -107,6 +107,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-7
+- jQuery 3: cdrreport DataTables Responsive modal close binds with .on("click")
+  (no jquery-migrate warning).
+
 * Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-6
 - jQuery 3: charts use the framework Chart.js 4.6.1 (five Chart.js 2.7.2
   copies removed; datalabels 2.2.0 and chartjs-adapter-moment 1.0.1
