@@ -2,7 +2,7 @@
 Summary: Issabel Reports Module
 Name: issabel-reports
 Version: 5.0.0
-Release: 7
+Release: 8
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -16,6 +16,8 @@ Requires(post): coreutils
 Requires(preun): issabel-framework >= 5.0.0-11
 # paloSantoGraphImage without a JpGraph fatal, PHP 8.5 framework
 Requires: issabel-framework >= 5.0.0-11
+# billing_report, billing_rates and dest_distribution read trunk.db (issabel-pbx)
+Requires: issabel-pbx
 # CDRs in MariaDB (paloDB over PDO), rate.db in SQLite
 Requires: php-pdo
 Requires: php-mysqlnd
@@ -107,6 +109,9 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-8
+- Requires issabel-pbx: the billing modules read its trunk.db.
+
 * Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-7
 - jQuery 3: cdrreport DataTables Responsive modal close binds with .on("click")
   (no jquery-migrate warning).

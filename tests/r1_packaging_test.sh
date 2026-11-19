@@ -47,7 +47,7 @@ check "spec: requires php-mysqlnd" grep -Eq '^Requires:[[:space:]]*php-mysqlnd' 
 check "spec: php-soap is only recommended (SOAP endpoint)" grep -Eq '^Recommends:[[:space:]]*php-soap' <<<"$BODY"
 refute "spec: no file requires on /bin or /sbin paths" \
     grep -Eq '^(Requires|Requires\([a-z,]+\)):[[:space:]]*/(s?bin)/' <<<"$BODY"
-check "spec: release bumped to 7" grep -Eq '^Release:[[:space:]]*7$' <<<"$BODY"
+check "spec: release bumped to 8" grep -Eq '^Release:[[:space:]]*8$' <<<"$BODY"
 check "spec: changelog entry for 5.0.0-5" grep -Eq '^\* .* - 5\.0\.0-5$' "$SPEC"
 
 # --- spec: scriptlets ---
@@ -99,6 +99,9 @@ if command -v rpmspec >/dev/null 2>&1; then
 else
     echo "SKIP: rpmspec not installed"
 fi
+
+# billing_report, billing_rates and dest_distribution read trunk.db of issabel-pbx
+check "spec: Requires issabel-pbx (trunk.db)" grep -Eq '^Requires:[[:space:]]*issabel-pbx$' "$SPEC"
 
 if [ "$fails" -gt 0 ]; then echo "FAILED: $fails"; exit 1; fi
 echo "ALL PASS"

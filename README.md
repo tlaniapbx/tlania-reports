@@ -68,3 +68,4 @@ GPLv2 or Later
 ### jQuery 3 (noviembre 2026)
 
 Requiere `issabel-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). Las gráficas usan el Chart.js 4 del framework (sin copias de Chart.js 2) y se añadió la traducción inglesa de DataTables. El modal de DataTables Responsive de cdrreport enlaza el cierre con `.on("click")`, sin avisos de jquery-migrate.
+- El paquete depende de `issabel-pbx`: los módulos de facturación leen su `trunk.db`.
