@@ -2,7 +2,7 @@
 Summary: Issabel Reports Module
 Name: issabel-reports
 Version: 5.0.0
-Release: 9
+Release: 10
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -109,6 +109,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-10
+- Portuguese (br) asterisk_log br.lang had a PHP syntax error: every page of the
+  module failed in that language on PHP 8.
+
 * Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-9
 - Asterisk log viewer: INFO lines and words at the start of a line get their
   colour (strpos() returning 0 was taken as no match).
