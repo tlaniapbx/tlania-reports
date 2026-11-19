@@ -1,0 +1,43 @@
+<?php
+/*
+ * Asterisk log viewer: line colour by level. A "switch (true)" on strpos()
+ * missed every word found at position 0, so INFO lines (whose level field
+ * starts with INFO) were never coloured.
+ * Run: php tests/r2_logcolor_test.php   (exit 1 on any failure)
+ */
+$fails = 0;
+function check($name, $ok, $detail = '')
+{
+    global $fails;
+    echo ($ok ? 'PASS' : 'FAIL').": $name".((!$ok && $detail !== '') ? "\n  $detail" : '')."\n";
+    if (!$ok) $fails++;
+}
+$src = file_get_contents(dirname(__DIR__).'/modules/asterisk_log/index.php');
+$toks = token_get_all($src); $fn = ''; $depth = 0; $in = FALSE;
+for ($i = 0; $i < count($toks); $i++) {
+    $t = $toks[$i];
+    if (!$in && is_array($t) && $t[0] == T_FUNCTION && is_array($toks[$i + 2]) && $toks[$i + 2][1] === 'asteriskLogLineClass') $in = TRUE;
+    if (!$in) continue;
+    $fn .= is_array($t) ? $t[1] : $t;
+    if ($t === '{') $depth++;
+    if ($t === '}' && --$depth == 0) break;
+}
+check('asteriskLogLineClass() exists', $fn !== '');
+if ($fn !== '') {
+    eval($fn);
+    $cases = array(
+        array('INFO', '[Nov 19] INFO[12] pbx.c: something', 'beige'),
+        array('WARNING', '[Nov 19] WARNING[12] chan.c: x', 'orange'),
+        array('ERROR', '[Nov 19] ERROR[12] res.c: x', 'red'),
+        array('NOTICE', '[Nov 19] NOTICE[12] x', 'cyan'),
+        array('DEBUG', '[Nov 19] DEBUG[12] x', 'green'),
+        array('VERBOSE', '[Nov 19] VERBOSE[12] x', ''),
+    );
+    foreach ($cases as $c) {
+        check("level {$c[0]} gets class '{$c[2]}'", asteriskLogLineClass($c[0], $c[1]) === $c[2], asteriskLogLineClass($c[0], $c[1]));
+    }
+    check('a word at position 0 of the line is found', asteriskLogLineClass('X', 'ERROR at start') === 'red');
+}
+check('no "switch (true)" on strpos left', strpos($src, 'switch (true)') === FALSE);
+echo $fails ? "$fails FAILED\n" : "ALL PASS\n";
+exit($fails ? 1 : 0);

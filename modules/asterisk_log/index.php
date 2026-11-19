@@ -279,29 +279,8 @@ function report_AsteriskLogs($smarty, $module_name, $local_templates_dir, $arrCo
         foreach($arrResult as $key => $value){
             $l     = $value['tipo'];
             $linea = $value['fecha'].' '.$value['tipo'].' '.$value['origen'].' '.$value['linea'];
-            switch (true) {
-                case strpos($l, 'INFO'):
-                    $linea = '<span class="beige">' . $linea . '</span>';
-                    break;
-                case strpos($linea, 'WARNING'):
-                    $linea = '<span class="orange">' . $linea . '</span>';
-                    break;
-                case strpos($linea, 'DEBUG'):
-                    $linea = '<span class="green">' . $linea . '</span>';
-                    break;
-                case strpos($linea, 'UPDATE'):
-                case strpos($linea, 'NOTICE'):
-                    $linea = '<span class="cyan">' . $linea . '</span>';
-                    break;
-                case strpos($linea, 'FATAL'):
-                case strpos($linea, 'CRITICAL'):
-                case strpos($linea, 'ERROR'):
-                    $linea = '<span class="red">' . $linea . '</span>';
-                    break;
-                default:
-                    $linea = $linea;
-                    break;
-            }
+            $cls = asteriskLogLineClass($l, $linea);
+            if ($cls !== '') $linea = '<span class="'.$cls.'">'.$linea.'</span>';
 
             $arrTmp[0] = $linea;
             $arrData[] = $arrTmp;
@@ -364,5 +343,22 @@ function getAction()
         return "show";
     else
         return "report";
+}
+
+/* CSS class of a log line: by its level (tipo) first, then by the words of
+ * the line. strpos() returns 0 when the word starts the text, so it is
+ * compared with FALSE (a switch on true over strpos() never coloured INFO). */
+function asteriskLogLineClass($tipo, $linea)
+{
+    $map = array(
+        'INFO' => 'beige', 'WARNING' => 'orange', 'DEBUG' => 'green',
+        'UPDATE' => 'cyan', 'NOTICE' => 'cyan',
+        'FATAL' => 'red', 'CRITICAL' => 'red', 'ERROR' => 'red',
+    );
+    if (strpos((string)$tipo, 'INFO') !== FALSE) return 'beige';
+    foreach ($map as $word => $cls) {
+        if ($word !== 'INFO' && strpos((string)$linea, $word) !== FALSE) return $cls;
+    }
+    return '';
 }
 ?>

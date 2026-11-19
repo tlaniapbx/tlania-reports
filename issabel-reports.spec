@@ -2,7 +2,7 @@
 Summary: Issabel Reports Module
 Name: issabel-reports
 Version: 5.0.0
-Release: 8
+Release: 9
 License: GPL
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
@@ -109,6 +109,10 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-9
+- Asterisk log viewer: INFO lines and words at the start of a line get their
+  colour (strpos() returning 0 was taken as no match).
+
 * Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-8
 - Requires issabel-pbx: the billing modules read its trunk.db.
 
