@@ -171,6 +171,10 @@ class SQLiteCDR
         $ucase = function ($s) { return is_null($s) ? NULL : strtoupper($s); };
         if (method_exists($this->pdo, 'createFunction')) $this->pdo->createFunction('UCASE', $ucase, 1);
         else $this->pdo->sqliteCreateFunction('UCASE', $ucase, 1);
+        // MariaDB IF(); built into SQLite only since 3.48 (AlmaLinux 10 ships older)
+        $if = function ($c, $a, $b) { return $c ? $a : $b; };
+        if (method_exists($this->pdo, 'createFunction')) $this->pdo->createFunction('IF', $if, 3);
+        else $this->pdo->sqliteCreateFunction('IF', $if, 3);
         // MySQL SUBSTRING_INDEX(str, delim, count)
         $si = function ($s, $d, $n) {
             if (is_null($s)) return NULL;
