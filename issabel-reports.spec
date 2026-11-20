@@ -109,22 +109,22 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-10
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-10
 - Portuguese (br) asterisk_log br.lang had a PHP syntax error: every page of the
   module failed in that language on PHP 8.
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-9
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-9
 - Asterisk log viewer: INFO lines and words at the start of a line get their
   colour (strpos() returning 0 was taken as no match).
 
-* Thu Nov 19 2026 Issabel modernization <noreply@localhost> - 5.0.0-8
+* Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-8
 - Requires issabel-pbx: the billing modules read its trunk.db.
 
-* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-7
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-7
 - jQuery 3: cdrreport DataTables Responsive modal close binds with .on("click")
   (no jquery-migrate warning).
 
-* Wed Nov 18 2026 Issabel modernization <noreply@localhost> - 5.0.0-6
+* Wed Nov 18 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-6
 - jQuery 3: charts use the framework Chart.js 4.6.1 (five Chart.js 2.7.2
   copies removed; datalabels 2.2.0 and chartjs-adapter-moment 1.0.1
   bundled); English DataTables strings with a language fallback; unused
@@ -135,7 +135,7 @@ fi
 - missed_calls: a queue or ring-group call counts once, from the caller's
   rows; member Local legs are no longer listed; array filter values ignored.
 
-* Mon Nov 16 2026 Issabel modernization <noreply@localhost> - 5.0.0-5
+* Mon Nov 16 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-5
 - cdrreport SOAP: the CDR DSN is built with the document root as base path,
   so listCDR no longer fatals when run from modules/cdrreport/scenarios.
 - paloSantoCDR: the ringgroups and queues_config joins are used only when
@@ -147,7 +147,7 @@ fi
   HTML-escaped twice); chart JSON tolerates invalid UTF-8 in CDR data.
 - billing_report: no PHP 8.5 deprecation when no filter field is selected.
 
-* Sun Nov 15 2026 Issabel modernization <noreply@localhost> - 5.0.0-4
+* Sun Nov 15 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-4
 - EL10 packaging: no php-jpgraph (el8 only) nor liberation-sans-fonts, the
   graphs are drawn with Chart.js; requires issabel-framework >= 5.0.0-6,
   php-pdo and php-mysqlnd, php-soap as Recommends.
