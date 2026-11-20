@@ -1,7 +1,7 @@
 #!/bin/bash
-# Static packaging checks for issabel-reports on EL10 (AlmaLinux 10, dnf,
+# Comprobaciones estáticas de empaquetado de issabel-reports en EL10 (AlmaLinux 10, dnf,
 # PHP 8.5, Asterisk 24).
-# Usage: bash tests/r1_packaging_test.sh   (from anywhere; exits 1 on any FAIL)
+# Uso: bash tests/r1_packaging_test.sh   (desde cualquier lugar; sale con 1 ante cualquier FAIL)
 set -u
 
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
@@ -10,16 +10,16 @@ SPEC=$REPO/issabel-reports.spec
 fails=0
 pass() { echo "PASS: $*"; }
 fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
-# check "description" command...: PASS when the command succeeds
+# check "description" command...: PASS cuando el comando tiene éxito
 check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi; }
-# refute "description" command...: PASS when the command fails (pattern absent)
+# refute "description" command...: PASS cuando el comando falla (patrón ausente)
 refute() { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pass "$d"; fi; }
 
-# Spec without %changelog (history may mention removed things).
+# Spec sin %changelog (el historial puede mencionar cosas eliminadas).
 BODY=$(sed '/^%changelog/,$d' "$SPEC")
-# Scriptlets only (%pre, %post, %preun, ...), up to %files.
+# Solo scriptlets (%pre, %post, %preun, ...), hasta %files.
 SCRIPTS=$(sed -n '/^%\(pre\|post\|preun\|postun\)\b/,/^%files/p' "$SPEC")
-# %files section only.
+# Solo la sección %files.
 FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC")
 
 # --- spec: dependencies ---
@@ -93,20 +93,20 @@ check "%install: installs the shared libraries 0644" \
     grep -Eq 'install -m 0644 setup/\$lib\.class\.php %\{buildroot\}/var/www/html/libs/' <<<"$BODY"
 refute "%files: no %attr making files asterisk-owned" grep -Eq '%attr\([^)]*asterisk' <<<"$FILES"
 
-# --- rpmspec parse (when rpm tools are installed) ---
+# --- análisis con rpmspec (cuando las herramientas rpm están instaladas) ---
 if command -v rpmspec >/dev/null 2>&1; then
     check "rpmspec parses the spec" rpmspec -P "$SPEC"
 else
     echo "SKIP: rpmspec not installed"
 fi
 
-# billing_report, billing_rates and dest_distribution read trunk.db of issabel-pbx
+# billing_report, billing_rates y dest_distribution leen trunk.db de issabel-pbx
 check "spec: Requires issabel-pbx (trunk.db)" grep -Eq '^Requires:[[:space:]]*issabel-pbx$' "$SPEC"
 
 if [ "$fails" -gt 0 ]; then echo "FAILED: $fails"; exit 1; fi
 
-# Every .lang file compiles: a parse error in one is a fatal error for every
-# page of its module in that language (PHP 8 throws ParseError from include)
+# Todo archivo .lang compila: un error de sintaxis en uno es un fatal para cada
+# página de su módulo en ese idioma (PHP 8 lanza ParseError desde include)
 for f in $(find "$REPO/modules" -name '*.lang'); do
     check "lang compiles: ${f#$REPO/}" php -l "$f"
 done

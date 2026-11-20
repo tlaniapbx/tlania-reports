@@ -1,6 +1,6 @@
 <?php
-/* Regressions found by the functional GUI run (EL10 / PHP 8.5 / MariaDB 11.8).
- * Run: php tests/r4_gui_fixes_test.php */
+/* Regresiones encontradas por la ejecución funcional de la GUI (EL10 / PHP 8.5 / MariaDB 11.8).
+ * Ejecutar: php tests/r4_gui_fixes_test.php */
 error_reporting(E_ALL);
 $root = getenv('R4_ROOT') ? getenv('R4_ROOT') : dirname(__DIR__);
 $fails = 0;
@@ -23,8 +23,8 @@ class R4FakeDB {
     }
 }
 
-// summary_by_extension: the device count gates the listing, so a partial
-// extension ("10") must be counted with the same prefix match as the list.
+// summary_by_extension: el conteo de dispositivos condiciona el listado, así que una
+// extensión parcial ("10") debe contarse con la misma coincidencia de prefijo que la lista.
 require_once "$root/modules/summary_by_extension/libs/paloSantoReportCall.class.php";
 $db = new R4FakeDB();
 $pRC = new paloSantoReportCall($db);

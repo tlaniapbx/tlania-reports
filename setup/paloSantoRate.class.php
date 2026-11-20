@@ -94,7 +94,7 @@ class paloRate {
      * @param string    $name         nombre para el rate
      * @param string    $rate         rate
      * @param string    $rate_offset  rate_offset
-     * @param string    $trunk        trunk for this rate
+     * @param string    $trunk        troncal de esta tarifa
      *
      * @return bool     VERDADERO si el rate se crea correctamente, FALSO en error
      */
@@ -226,7 +226,7 @@ class paloRate {
                     $id  = $value[0];
                     $tarifa[$id]['rate'] = $value[1];
                     $tarifa[$id]['offset'] = $value[2];
-                    // The name is stored and shown as UTF-8 (utf8_decode is deprecated)
+                    // El nombre se guarda y muestra como UTF-8 (utf8_decode está obsoleto)
                     $tarifa[$id]['name'] = $value[3];
                     $tarifa[$id]['id'] = $id;
                 }

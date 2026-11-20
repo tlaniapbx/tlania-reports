@@ -31,7 +31,7 @@ function _moduleContent(&$smarty, $module_name)
     include_once "libs/paloSantoTrunk.class.php";
     require_once "libs/misc.lib.php";
 
-    //include module files
+    //incluir archivos del módulo
     include_once "modules/$module_name/configs/default.conf.php";
 
     load_language_module($module_name);
@@ -41,7 +41,7 @@ function _moduleContent(&$smarty, $module_name)
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
 
-    //folder path for custom templates
+    //ruta de las plantillas personalizadas
     $base_dir=dirname($_SERVER['SCRIPT_FILENAME']);
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
@@ -208,12 +208,12 @@ function getTrunksBillFiltrado(&$oDB, &$oTrunk, $arrConfig, &$arrTrunks, &$arrTr
 }
 
 /**
- * Trunks eligible for billing: every non-DAHDI trunk (PJSIP, SIP, IAX2,
- * custom) and DAHDI port groups (DAHDI/gN); single DAHDI ports are billed
- * through their group.
+ * Troncales elegibles para facturación: toda troncal no DAHDI (PJSIP, SIP, IAX2,
+ * custom) y grupos de puertos DAHDI (DAHDI/gN); los puertos DAHDI individuales se facturan
+ * a través de su grupo.
  *
- * @param   mixed   $arrTrunks  getTrunks() result: list of (id, "TECH/name")
- * @return  array   Filtered list in the same format
+ * @param   mixed   $arrTrunks  resultado de getTrunks(): lista de (id, "TECH/name")
+ * @return  array   Lista filtrada en el mismo formato
  */
 function billingSetupFilterTrunks($arrTrunks)
 {
@@ -229,8 +229,8 @@ function billingSetupFilterTrunks($arrTrunks)
 }
 
 /**
- * Decode the submitted checkbox keys (base64 of the trunk name) and keep only
- * trunks offered on the page.
+ * Decodifica las claves de checkbox enviadas (base64 del nombre de la troncal) y conserva solo las
+ * troncales ofrecidas en la página.
  */
 function billingSetupSelectedTrunks($selectedKeys, $arrTrunks)
 {
@@ -245,7 +245,7 @@ function billingSetupSelectedTrunks($selectedKeys, $arrTrunks)
     return $lista;
 }
 
-// Per-session token that every billing setup write must send back (CSRF protection)
+// Token por sesión que toda escritura de billing setup debe devolver (protección CSRF)
 function billingSetupCsrfToken()
 {
     if (!isset($_SESSION['billing_setup_csrf']) || !is_string($_SESSION['billing_setup_csrf'])
@@ -263,7 +263,7 @@ function billingSetupCsrfValid($token)
         && hash_equals($_SESSION['billing_setup_csrf'], $token);
 }
 
-// Add the token as a hidden field right after the first <form> tag
+// Agrega el token como campo oculto justo después de la primera etiqueta <form>
 function billingSetupInjectToken($html)
 {
     $token = htmlspecialchars(billingSetupCsrfToken(), ENT_QUOTES, 'UTF-8');

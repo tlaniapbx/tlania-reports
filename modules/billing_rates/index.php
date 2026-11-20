@@ -21,7 +21,7 @@
   +----------------------------------------------------------------------+
   $Id: index.php, Fri 09 Jul 2021 06:15:12 PM EDT, nicolas@issabel.com
 */
-//include issabel framework
+//incluir el framework de issabel
 include_once "libs/paloSantoGrid.class.php";
 include_once "libs/paloSantoForm.class.php";
 include_once "libs/paloSantoTrunk.class.php";
@@ -30,7 +30,7 @@ include_once "libs/misc.lib.php";
 
 function _moduleContent(&$smarty, $module_name)
 {
-    //include module files
+    //incluir archivos del módulo
     include_once "modules/$module_name/configs/default.conf.php";
     include_once "modules/$module_name/libs/paloSantoBillingRates.class.php";
 
@@ -43,14 +43,14 @@ function _moduleContent(&$smarty, $module_name)
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
 
-    //folder path for custom templates
+    //ruta de las plantillas personalizadas
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
 
     //conexion resource
-    $pDB  = new paloDB($arrConf['dsn_conn_database']);   // connection with rate.db
-    $pDB2 = new paloDB($arrConf['dsn_conn_database2']);  // connection with trunk.db
-    $pDB3 = new paloDB($arrConf['dsn_conn_database3']);  // connection with settings.db
+    $pDB  = new paloDB($arrConf['dsn_conn_database']);   // conexión con rate.db
+    $pDB2 = new paloDB($arrConf['dsn_conn_database2']);  // conexión con trunk.db
+    $pDB3 = new paloDB($arrConf['dsn_conn_database3']);  // conexión con settings.db
 
 
     //actions
@@ -96,7 +96,7 @@ function reportBillingRates($smarty, $module_name, $local_templates_dir, &$pDB, 
     $as_csv = getParameter("exportcsv");
     $arrResult  = array();
     $arrColumns = array();
-    //obtain parameters from new rates
+    //obtener parámetros de las tarifas nuevas
     $prefix_new      = getParameter("Prefix");
     $name_new        = getParameter("Name");
     $rate_new        = getParameter("Rate");
@@ -113,7 +113,7 @@ function reportBillingRates($smarty, $module_name, $local_templates_dir, &$pDB, 
 
     $action = getAction();
 
-    //begin grid parameters
+    //inicio de los parámetros del grid
     $oGrid  = new paloSantoGrid($smarty);
     $totalBillingRates = $pBillingRates->getNumBillingRates();
 
@@ -121,7 +121,7 @@ function reportBillingRates($smarty, $module_name, $local_templates_dir, &$pDB, 
         'menu' =>  $module_name,
     );
     //$oGrid->enableExport();   // enable csv export.
-    $oGrid->pagingShow(true); // show paging section.
+    $oGrid->pagingShow(true); // mostrar la sección de paginación.
     $oGrid->setTitle(_tr("Billing Rates"));
     $oGrid->setIcon("modules/$module_name/images/reports_billing_rates.png");
     $oGrid->setNameFile_Export("Billing_Rates");
@@ -190,14 +190,14 @@ function reportBillingRates($smarty, $module_name, $local_templates_dir, &$pDB, 
     $oGrid->setColumns($arrColumns);
     $oGrid->setData($arrData);
 
-    //begin section filter
+    //inicio de la sección de filtro
     $arrFormFilterBillingRates = createFieldFilter();
     $oFilterForm = new paloForm($smarty, $arrFormFilterBillingRates);
     $smarty->assign("import_rate", _tr("import_rate"));
     $smarty->assign("by_min",_tr("by_min"));
     $smarty->assign("Date_close",_tr("Date close"));
     $htmlFilter = $oFilterForm->fetchForm("$local_templates_dir/filter.tpl","",$_POST);
-    //end section filter
+    //fin de la sección de filtro
     $oGrid->customAction("import_rate",_tr("import_rate"));
 
     $content = $oGrid->fetchGrid();
@@ -206,7 +206,7 @@ function reportBillingRates($smarty, $module_name, $local_templates_dir, &$pDB, 
 }
 
 function reportBillingNewRate($smarty, $module_name, $local_templates_dir, &$pDB, &$pDB2, &$pDB3, $arrConf){
-    //begin, Form data persistence to errors and other events.
+    //inicio, persistencia de los datos del formulario ante errores y otros eventos.
     $_DATA  = $_POST;
     $pBillingRates = new paloSantoBillingRates($pDB);
     $currency = $pBillingRates->getCurrency($pDB3);
@@ -233,7 +233,7 @@ function reportBillingNewRate($smarty, $module_name, $local_templates_dir, &$pDB
 }
 
 function reportBillingEditRate($smarty, $module_name, $local_templates_dir, &$pDB, &$pDB2, &$pDB3, $arrConf){
-     //begin, Form data persistence to errors and other events.
+     //inicio, persistencia de los datos del formulario ante errores y otros eventos.
      $_DATA  = $_POST;
      $id = getParameter("id");
      $pBillingRates = new paloSantoBillingRates($pDB);
@@ -301,7 +301,7 @@ function reportBillingImportRate($smarty, $module_name, $local_templates_dir, &$
 }
 
 function reportBillingViewRate($smarty, $module_name, $local_templates_dir, &$pDB, &$pDB2, &$pDB3, $arrConf){
-    //begin, Form data persistence to errors and other events.
+    //inicio, persistencia de los datos del formulario ante errores y otros eventos.
     $_DATA  = $_POST;
     $id = getParameter("id");
     $pBillingRates = new paloSantoBillingRates($pDB);
@@ -355,14 +355,14 @@ function obtainResultOperationRate($smarty, $module_name, $local_templates_dir, 
     $_DATA  = $_POST;
     $pBillingRates = new paloSantoBillingRates($pDB);
 
-     // Every write needs the per-session form token (CSRF protection)
+     // Toda escritura necesita el token de formulario por sesión (protección CSRF)
      if (!billingRatesCsrfValid(isset($_POST['billing_rates_csrf']) ? $_POST['billing_rates_csrf'] : NULL)) {
          $smarty->assign("mb_title", _tr("Validation Error"));
          $smarty->assign("mb_message", _tr("Invalid or expired form token, please try again"));
          return reportBillingRates($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
      }
 
-     //obtain parameters from new rates (escaped on output, not here)
+     //obtener parámetros de las tarifas nuevas (escapados al mostrar, no aquí)
      $prefix_new      = trim((string)getParameter("Prefix"));
      $name_new        = trim((string)getParameter("Name"));
      $rate_new        = trim((string)getParameter("Rate"));
@@ -378,9 +378,9 @@ function obtainResultOperationRate($smarty, $module_name, $local_templates_dir, 
          $smarty->assign("mb_message", _tr("Rate ID is not valid"));
          return reportBillingRates($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
      }
-     //exists Default rate in rate.db
+     //existe la tarifa Default en rate.db
      $pBillingRates->existsDefaultRate($pDB3);
-     //into to create new rate
+     //para crear una tarifa nueva
      if($action=="save_new"){
         $arrTrunks = $pBillingRates->getTrunks($pDB2);
         $arrFormNew = createFormNew($arrTrunks);
@@ -428,7 +428,7 @@ function obtainResultOperationRate($smarty, $module_name, $local_templates_dir, 
             }
         }
     }
-    //into to delete rate
+    //para eliminar una tarifa
     if($action=="delete"){
          $result = $pBillingRates->deleteRate($id);
          if($result == true){
@@ -447,7 +447,7 @@ function obtainResultOperationRate($smarty, $module_name, $local_templates_dir, 
           $arrTrunks = $pBillingRates->getTrunks($pDB2);
           $arrFormEdit = createEditForm($arrTrunks);
           $oForm = new paloForm($smarty,$arrFormEdit);
-          // Whether this is the Default rate comes from the database, not the URL
+          // Si es la tarifa Default se determina por la base de datos, no por la URL
           $rateCurrent = $pBillingRates->getBillingRatesById($id);
           $edit = (is_array($rateCurrent) && $rateCurrent['name'] == 'Default') ? 'Default' : '';
           if($edit == 'Default'){
@@ -473,7 +473,7 @@ function obtainResultOperationRate($smarty, $module_name, $local_templates_dir, 
               foreach ($arrRecordErrors as $k => $v) {
                   $strErrorMsg .= billingRatesEscape($k).": [".billingRatesEscape($v)."] <br /> ";
               }
-              //into to edit rate but the field are empty
+              //para editar una tarifa pero los campos están vacíos
               $smarty->assign("mb_message", $strErrorMsg);
               $content = reportBillingEditRate($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
               return $content;
@@ -660,9 +660,9 @@ function edit_rate($pBillingRates,$id,$name_new,$rate_new,$rate_offset_new,$trun
     else    return "error";
 }
 
-// (possible) if exist only one combination of prefix with trunk
-// (possible) if exist one or more prefix but trunks differents
-// (not possible) if exist two or more combinations of prefix, trunk
+// (posible) si existe una sola combinación de prefijo con troncal
+// (posible) si existe uno o más prefijos pero troncales diferentes
+// (no posible) si existen dos o más combinaciones de prefijo, troncal
 function existPrefix($pBillingRates, $prefix_new, $trunk_new){
      $arrRates = $pBillingRates->getBillingALLRates();
      $prefix_new .=" ";
@@ -908,19 +908,19 @@ function getAction()
         return "report"; //cancel
 }
 
-// HTML-escape a value read from the rate database or the request
+// Escapa como HTML un valor leído de la base de datos de tarifas o de la solicitud
 function billingRatesEscape($s)
 {
     return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8');
 }
 
-// Rate IDs are positive integers
+// Los ID de tarifa son enteros positivos
 function billingRatesValidId($id)
 {
     return (is_int($id) && $id > 0) || (is_string($id) && preg_match('/^[1-9][0-9]*$/D', $id));
 }
 
-// Per-session token that every rate write must send back (CSRF protection)
+// Token por sesión que toda escritura de tarifas debe devolver (protección CSRF)
 function billingRatesCsrfToken()
 {
     if (!isset($_SESSION['billing_rates_csrf']) || !is_string($_SESSION['billing_rates_csrf'])
@@ -948,13 +948,13 @@ function billingRatesFormWrap($action, $htmlForm, $multipart = FALSE)
 }
 
 /**
- * Validate one rate record (form submission or CSV line).
+ * Valida un registro de tarifa (envío de formulario o línea CSV).
  *
  * @param   array   $record     Prefix, Name, Rate, Rate_offset, Hidden_Digits, Trunk
- * @param   mixed   $arrTrunks  Allowed trunks (trunk => trunk), or NULL to skip the check
- * @param   bool    $bPrefix    TRUE when Prefix must be validated
+ * @param   mixed   $arrTrunks  Troncales permitidas (trunk => trunk), o NULL para omitir la comprobación
+ * @param   bool    $bPrefix    TRUE cuando Prefix debe validarse
  *
- * @return  array   field => error message, empty when the record is valid
+ * @return  array   campo => mensaje de error, vacío cuando el registro es válido
  */
 function billingRatesValidateRecord($record, $arrTrunks, $bPrefix = TRUE)
 {
@@ -980,12 +980,12 @@ function billingRatesValidateRecord($record, $arrTrunks, $bPrefix = TRUE)
 }
 
 /**
- * Read a rate CSV file: header line, then
+ * Lee un archivo CSV de tarifas: línea de encabezado, luego
  * "Prefix","Name","Rate","Rate Offset","Hidden Digits","Trunk".
- * Fields follow RFC 4180 (doubled quotes, no backslash escape).
+ * Los campos siguen RFC 4180 (comillas duplicadas, sin escape con barra invertida).
  *
- * @return  array   'records' => list of normalized records,
- *                  'errors'  => line number => message
+ * @return  array   'records' => lista de registros normalizados,
+ *                  'errors'  => número de línea => mensaje
  */
 function billingRatesParseCsv($sFile, $arrTrunks)
 {
@@ -995,11 +995,11 @@ function billingRatesParseCsv($sFile, $arrTrunks)
         $result['errors'][0] = _tr('File_error');
         return $result;
     }
-    fgetcsv($handle, 4096, ',', '"', ''); // header line is ignored
+    fgetcsv($handle, 4096, ',', '"', ''); // la línea de encabezado se ignora
     $line = 1;
     while (($rate_val = fgetcsv($handle, 4096, ',', '"', '')) !== FALSE) {
         $line++;
-        if ($rate_val === array(NULL)) continue; // blank line
+        if ($rate_val === array(NULL)) continue; // línea en blanco
         if (count($rate_val) < 6) {
             $result['errors'][$line] = _tr('Expected 6 fields');
             continue;

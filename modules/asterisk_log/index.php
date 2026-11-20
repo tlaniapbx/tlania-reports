@@ -23,11 +23,11 @@
 
 function _moduleContent(&$smarty, $module_name)
 {
-    //include issabel framework
+    //incluir el framework de issabel
     include_once "libs/paloSantoGrid.class.php";
     include_once "libs/paloSantoForm.class.php";
 
-    //include module files
+    //incluir archivos del módulo
     include_once "modules/$module_name/configs/default.conf.php";
     include_once "modules/$module_name/libs/paloSantoAsteriskLogs.class.php";
     include_once "modules/$module_name/libs/LogParser_Full.class.php";
@@ -42,7 +42,7 @@ function _moduleContent(&$smarty, $module_name)
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
 
-    //folder path for custom templates
+    //ruta de las plantillas personalizadas
     $base_dir=dirname($_SERVER['SCRIPT_FILENAME']);
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
@@ -117,8 +117,8 @@ function report_AsteriskLogs($smarty, $module_name, $local_templates_dir, $arrCo
         $iUltimoOffset = NULL;
     }
 
-    // Log location comes from the module configuration only; base names are
-    // validated by LogParser_Full (no path components).
+    // La ubicación del log proviene solo de la configuración del módulo; los nombres base se
+    // validan en LogParser_Full (sin componentes de ruta).
     $sLogDir = isset($arrConf['asterisk_log_dir']) ? $arrConf['asterisk_log_dir'] : '/var/log/asterisk';
     $logNames = isset($arrConf['asterisk_log_files']) ? $arrConf['asterisk_log_files'] : array('full', 'messages');
     $pAsteriskLogs = new paloSantoAsteriskLogs($sLogDir, $logNames);
@@ -275,7 +275,7 @@ function report_AsteriskLogs($smarty, $module_name, $local_templates_dir, $arrCo
     $arrData = null;
     $arrTmp = array();
     if(is_array($arrResult) && $totalBytes>0){
-        // Every field in $value is already HTML-escaped by paloSantoAsteriskLogs::parseLine()
+        // Todo campo de $value ya está escapado como HTML por paloSantoAsteriskLogs::parseLine()
         foreach($arrResult as $key => $value){
             $l     = $value['tipo'];
             $linea = $value['fecha'].' '.$value['tipo'].' '.$value['origen'].' '.$value['linea'];
@@ -345,9 +345,9 @@ function getAction()
         return "report";
 }
 
-/* CSS class of a log line: by its level (tipo) first, then by the words of
- * the line. strpos() returns 0 when the word starts the text, so it is
- * compared with FALSE (a switch on true over strpos() never coloured INFO). */
+/* Clase CSS de una línea de log: primero por su nivel (tipo), luego por las palabras de
+ * la línea. strpos() devuelve 0 cuando la palabra inicia el texto, así que se
+ * compara con FALSE (un switch sobre true con strpos() nunca coloreaba INFO). */
 function asteriskLogLineClass($tipo, $linea)
 {
     $map = array(

@@ -31,9 +31,9 @@ function _moduleContent(&$smarty, $module_name)
     require_once "libs/misc.lib.php";
     include_once "libs/paloSantoRate.class.php";
     include_once "libs/paloSantoTrunk.class.php";
-    // The pie chart is drawn client side with Chart.js 4 (libs/js/chart.js, loaded by dest_distribution.tpl)
+    // El gráfico circular se dibuja en el cliente con Chart.js 4 (libs/js/chart.js, cargado por dest_distribution.tpl)
 
-    //include module files
+    //incluir archivos del módulo
     include_once "modules/$module_name/configs/default.conf.php";
 
     load_language_module($module_name);
@@ -43,7 +43,7 @@ function _moduleContent(&$smarty, $module_name)
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
 
-    //folder path for custom templates
+    //ruta de las plantillas personalizadas
     $base_dir=dirname($_SERVER['SCRIPT_FILENAME']);
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
@@ -164,7 +164,7 @@ function _moduleContent(&$smarty, $module_name)
     $data_graph = leerDatosGrafico($type_graph, $date_start, $date_end);
     $title_sumary = $data_graph['title_sumary'];
 
-    // Chart.js data, rendered by themes/default/js/javascript.js
+    // Datos de Chart.js, renderizados por themes/default/js/javascript.js
     $smarty->assign('CHART_DATA', destDistributionChartJson($data_graph));
     $smarty->assign('NO_RECORDS', _tr("No records found"));
 
@@ -382,14 +382,14 @@ function leerDatosGrafico($type_graph, $date_start, $date_end)
     return $data_graph;
 }
 
-// Allowed chart criteria; anything else falls back to "minutes"
+// Criterios de gráfico permitidos; cualquier otro recurre a "minutes"
 function destDistributionCriteria($criteria)
 {
     return (is_string($criteria) && in_array($criteria, array('minutes', 'num_calls', 'charge'), TRUE))
         ? $criteria : 'minutes';
 }
 
-// "d M Y" (or yyyy-mm-dd) to yyyy-mm-dd; today when invalid
+// "d M Y" (o yyyy-mm-dd) a yyyy-mm-dd; hoy cuando es inválido
 function destDistributionDate($sDate)
 {
     $sDate = is_string($sDate) ? $sDate : '';
@@ -405,8 +405,8 @@ function destDistributionDate($sDate)
 }
 
 /**
- * Trunk a rate is looked up with, from the CDR dstchannel: DAHDI ports map to
- * their group ("DAHDI/3-1" -> "DAHDI/g<group>"), every other channel loses its
+ * Troncal con la que se busca una tarifa, a partir del dstchannel del CDR: los puertos DAHDI se asignan a
+ * su grupo ("DAHDI/3-1" -> "DAHDI/g<group>"), cualquier otro canal pierde su
  * "-<suffix>" ("PJSIP/my-trunk-0000002a" -> "PJSIP/my-trunk").
  */
 function destDistributionTrunk($channel, $grupos)
@@ -419,7 +419,7 @@ function destDistributionTrunk($channel, $grupos)
     return preg_replace('/-[^-\/]*$/', '', $channel);
 }
 
-// Chart data as JSON that is safe to print inside a <script> element
+// Datos del gráfico como JSON seguro para imprimir dentro de un elemento <script>
 function destDistributionChartJson($data_graph)
 {
     $legend = array();

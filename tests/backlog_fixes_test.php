@@ -1,18 +1,18 @@
 <?php
 /*
- * Regression tests for deferred backlog fixes (reports-el10.md "Deferred fixes"):
- *  - N71 paloSantoCDR: incoming/outgoing without an explicit trunk list matches
- *    the trunks configured in issabelPBX (asterisk.trunks) instead of the
- *    "has a letter" regular expression: letter-containing extension names
- *    (PJSIP/1001webrtc) are not trunks, all-numeric trunk names are. DAHDI/ZAP
- *    channels keep matching by technology. The regular expression stays as the
- *    fallback when the trunk list cannot be read.
- *  - N72 missed_calls: an array filter_value (?filter_value[]=x) is treated as
- *    empty instead of raising "Array to string conversion".
+ * Pruebas de regresión de las correcciones diferidas del backlog (reports-el10.md "Deferred fixes"):
+ *  - N71 paloSantoCDR: entrante/saliente sin una lista de troncales explícita coincide con
+ *    las troncales configuradas en issabelPBX (asterisk.trunks) en lugar de la
+ *    expresión regular "tiene una letra": los nombres de extensión con letras
+ *    (PJSIP/1001webrtc) no son troncales, los nombres de troncal totalmente numéricos sí. Los canales DAHDI/ZAP
+ *    siguen coincidiendo por tecnología. La expresión regular se mantiene como
+ *    alternativa cuando no se puede leer la lista de troncales.
+ *  - N72 missed_calls: un filter_value de tipo array (?filter_value[]=x) se trata como
+ *    vacío en lugar de provocar "Array to string conversion".
  *
- * Usage: php tests/backlog_fixes_test.php
+ * Uso: php tests/backlog_fixes_test.php
  *        REPORTS_REPO=<other checkout> php tests/backlog_fixes_test.php
- * Prints one PASS/FAIL line per assertion; exits 1 when any assertion fails.
+ * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
  */
 
 error_reporting(E_ALL);
@@ -33,13 +33,13 @@ function check($name, $ok, $detail = '')
     if (!$ok) $failures++;
 }
 
-// paloDB stand-in: canned trunk rows, every statement recorded
+// sustituto de paloDB: filas de troncales predefinidas, cada sentencia registrada
 class FakeDB
 {
     public $errMsg = '';
     public $connStatus = FALSE;
     public $log = array();
-    public $trunks = array();       // rows for the asterisk.trunks lookup, FALSE = error
+    public $trunks = array();       // filas para la consulta de asterisk.trunks, FALSE = error
     public $tables = array('ringgroups', 'queues_config');
 
     function genQuery($q, $p = NULL) { $this->log[] = array($q, $p); return TRUE; }
@@ -56,8 +56,8 @@ class FakeDB
 
 require_once "$repo/setup/paloSantoCDR.class.php";
 
-/* Evaluate the WHERE built for $param against one CDR row, by translating the
- * channel/dstchannel conditions (LIKE ?, REGEXP ?) to PHP. */
+/* Evalúa el WHERE construido para $param contra una fila de CDR, traduciendo las
+ * condiciones de channel/dstchannel (LIKE ?, REGEXP ?) a PHP. */
 function cdr_matches(FakeDB $db, $field, $chan)
 {
     $count = NULL;
@@ -66,7 +66,7 @@ function cdr_matches(FakeDB $db, $field, $chan)
     list($sql, $params) = $count;
     if (!preg_match('/\(((?:'.$field.' (?:LIKE|REGEXP) \?(?: OR )?)+)\)|'.$field.' REGEXP \?/', $sql, $m)) return NULL;
     $conds = isset($m[1]) && $m[1] !== '' ? explode(' OR ', $m[1]) : array("$field REGEXP ?");
-    // the channel parameters are the last ones (no other filter in these cases)
+    // los parámetros de canal son los últimos (no hay otro filtro en estos casos)
     $vals = array_slice($params, -count($conds));
     foreach ($conds as $i => $c) {
         if (strpos($c, 'REGEXP') !== FALSE) {
@@ -83,7 +83,7 @@ function cdr_matches(FakeDB $db, $field, $chan)
 
 $trunkRows = array(
     array('tech' => 'pjsip', 'channelid' => 'provider1'),
-    array('tech' => 'pjsip', 'channelid' => '5551000'),     // all-numeric trunk name
+    array('tech' => 'pjsip', 'channelid' => '5551000'),     // nombre de troncal totalmente numérico
     array('tech' => 'iax', 'channelid' => 'voipiax'),
     array('tech' => 'sip', 'channelid' => 'oldsip'),
     array('tech' => 'dahdi', 'channelid' => 'g0'),
@@ -116,7 +116,7 @@ $cdr->contarCDRs(array('calltype' => 'outgoing'));
 check('N71: LIKE wildcards in a trunk name are literal', cdr_matches($db, 'dstchannel', 'PJSIP/my_trunk%-1') === TRUE
     && cdr_matches($db, 'dstchannel', 'PJSIP/myXtrunkABC-1') === FALSE);
 
-// existing behavior: no trunk list readable -> regular expression fallback
+// comportamiento existente: lista de troncales no legible -> alternativa de expresión regular
 $db = new FakeDB();
 $db->trunks = FALSE;
 $cdr = new paloSantoCDR($db);
@@ -124,7 +124,7 @@ $r = $cdr->contarCDRs(array('calltype' => 'outgoing'));
 check('trunk list unreadable: regular expression fallback still used',
     !is_null($r) && cdr_matches($db, 'dstchannel', 'PJSIP/trunk1-0000000a') === TRUE
     && cdr_matches($db, 'dstchannel', 'PJSIP/101-00000001') === FALSE, json_encode(end($db->log)));
-// existing behavior: explicit trunk list is used as given, no lookup
+// comportamiento existente: la lista explícita de troncales se usa tal cual, sin consulta
 $db = new FakeDB();
 $db->trunks = $trunkRows;
 $cdr = new paloSantoCDR($db);
@@ -147,19 +147,19 @@ check('N72: index.php no longer casts filter_value to string',
     strpos($idx, '(string)getParameter("filter_value")') === FALSE
     && strpos($idx, 'paloSantoMissedCalls::sanitizeFilterValue(getParameter("filter_value"))') !== FALSE);
 
-/* ------------------------------------------------- missed calls: member legs
- * A queue call rings every member through a Local channel: the caller's
- * channel gets one Queue CDR row per member (dstchannel Local/x@from-queue;1)
- * and each member leg its own row (channel Local/x@from-queue;2, empty src).
- * Ring groups with an external "#" member do the same through
- * Local/x@from-internal. One call must count once, from the caller's rows,
- * and the member legs must not be listed. Rows as seen live (Asterisk 24). */
+/* llamadas perdidas: patas de miembros
+ * Una llamada de cola hace sonar a cada miembro mediante un canal Local: el canal
+ * del llamante recibe una fila Queue de CDR por miembro (dstchannel Local/x@from-queue;1)
+ * y cada pata de miembro su propia fila (channel Local/x@from-queue;2, src vacío).
+ * Los ring groups con un miembro externo "#" hacen lo mismo mediante
+ * Local/x@from-internal. Una llamada debe contarse una sola vez, desde las filas del llamante,
+ * y las patas de miembros no deben listarse. Filas tal como se ven en vivo (Asterisk 24). */
 
 if (!function_exists('_tr')) {
     function _tr($s) { return $s; }
 }
 
-// CDR table on SQLite; MySQL-only syntax of the report query mapped to SQLite
+// Tabla CDR en SQLite; sintaxis solo de MySQL de la consulta del reporte traducida a SQLite
 class SQLiteCDR
 {
     public $errMsg = '';
@@ -171,11 +171,11 @@ class SQLiteCDR
         $ucase = function ($s) { return is_null($s) ? NULL : strtoupper($s); };
         if (method_exists($this->pdo, 'createFunction')) $this->pdo->createFunction('UCASE', $ucase, 1);
         else $this->pdo->sqliteCreateFunction('UCASE', $ucase, 1);
-        // MariaDB IF(); built into SQLite only since 3.48 (AlmaLinux 10 ships older)
+        // IF() de MariaDB; integrado en SQLite solo desde 3.48 (AlmaLinux 10 trae una más antigua)
         $if = function ($c, $a, $b) { return $c ? $a : $b; };
         if (method_exists($this->pdo, 'createFunction')) $this->pdo->createFunction('IF', $if, 3);
         else $this->pdo->sqliteCreateFunction('IF', $if, 3);
-        // MySQL SUBSTRING_INDEX(str, delim, count)
+        // SUBSTRING_INDEX(str, delim, count) de MySQL
         $si = function ($s, $d, $n) {
             if (is_null($s)) return NULL;
             $parts = explode($d, $s);
@@ -228,7 +228,7 @@ $ringGroupHash = array(
     array('2026-11-18 06:51:16', '', '7655', 'Dial', 'PJSIP/sipp/sip:7655@172.31.0.50:5070,20', 0, 'NO ANSWER', 'Local/7655@from-internal-00000012;2', 'PJSIP/sipp-00000013'),
 );
 
-/* Report rows keyed "src>dst" => array(attempts, cause), and the row count */
+/* Filas del reporte indexadas "src>dst" => array(intentos, causa), y el número de filas */
 function missed_report(array $rows, $ds, $de, $filter_field = '', $filter_value = '', $ext = '')
 {
     $db = new SQLiteCDR();
@@ -256,7 +256,7 @@ list($rep, $num) = missed_report(array_merge($queueAnswered, $queueAbandoned, $r
 check('all three calls: one row per caller destination',
     $rep === array('UNKNOWN>7600' => array(1, 'NO ANSWER'), 'UNKNOWN>7700' => array(1, 'NO ANSWER')), json_encode($rep));
 
-// Existing behavior sharing the query: plain calls keep their classification
+// Comportamiento existente que comparte la consulta: las llamadas simples conservan su clasificación
 $plain = array(
     array('2026-11-18 10:00:00', '1001', '1002', 'Dial', 'PJSIP/1002,30', 0, 'NO ANSWER', 'PJSIP/1001-00000001', 'PJSIP/1002-00000002'),
     array('2026-11-18 10:01:00', '1001', '1002', 'Dial', 'PJSIP/1002,30', 0, 'BUSY', 'PJSIP/1001-00000003', 'PJSIP/1002-00000004'),
@@ -273,13 +273,13 @@ check('existing: VoiceMail answered is NO ANSWER - VOICEMAIL',
 check('existing: FAILED Hangup kept as FAILED', isset($rep['1005>1006']) && $rep['1005>1006'] === array(1, 'FAILED'));
 check('existing: queue answered by MoH but no agent is NO ANSWER', isset($rep['1007>7700']) && $rep['1007>7700'] === array(1, 'NO ANSWER'));
 check('existing: getNumCallingReport counts every plain CDR row', $num === 6, var_export($num, TRUE));
-// a Local ;2 leg nobody in the range dialed (Originate of a Local channel) is a caller
+// una pata Local ;2 que nadie marcó en el rango (Originate de un canal Local) es un llamante
 $orig = array(array('2026-11-18 11:00:00', '1010', '1011', 'Dial', 'PJSIP/1011,30', 0, 'NO ANSWER',
     'Local/1010@from-internal-00000020;2', 'PJSIP/1011-00000021'));
 list($rep, $num) = missed_report($orig, $ds, $de);
 check('existing: an originated Local ;2 caller is still listed', $rep === array('1010>1011' => array(1, 'NO ANSWER')) && $num === 1,
     json_encode($rep));
-// extension restriction still applies with the member-leg exclusion
+// la restricción por extensión sigue aplicándose con la exclusión de patas de miembros
 list($rep, $num) = missed_report(array_merge($queueAbandoned, $plain), $ds, $de, '', '', '1001');
 check('existing: extension restriction keeps only that extension\'s calls', array_keys($rep) === array('1001>1002'), json_encode($rep));
 

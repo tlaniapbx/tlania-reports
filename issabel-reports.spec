@@ -14,17 +14,17 @@ Requires(pre): rpm
 Requires(post): issabel-framework >= 5.0.0-11
 Requires(post): coreutils
 Requires(preun): issabel-framework >= 5.0.0-11
-# paloSantoGraphImage without a JpGraph fatal, PHP 8.5 framework
+# paloSantoGraphImage sin fatal de JpGraph, framework PHP 8.5
 Requires: issabel-framework >= 5.0.0-11
-# billing_report, billing_rates and dest_distribution read trunk.db (issabel-pbx)
+# billing_report, billing_rates y dest_distribution leen trunk.db (issabel-pbx)
 Requires: issabel-pbx
-# CDRs in MariaDB (paloDB over PDO), rate.db in SQLite
+# CDR en MariaDB (paloDB sobre PDO), rate.db en SQLite
 Requires: php-pdo
 Requires: php-mysqlnd
-# cdrreport SOAP endpoint (scenarios/soap.php)
+# endpoint SOAP de cdrreport (scenarios/soap.php)
 Recommends: php-soap
-# The graphs are drawn in the browser (Chart.js): no php-jpgraph (el8 only)
-# and no liberation-sans-fonts (JpGraph TTF text) are needed.
+# Los gráficos se dibujan en el navegador (Chart.js): no hace falta php-jpgraph (solo el8)
+# ni liberation-sans-fonts (texto TTF de JpGraph).
 
 Obsoletes: elastix-reports
 
@@ -37,11 +37,11 @@ Issabel Reports Module
 %install
 rm -rf %{buildroot}
 
-# Files provided by all Issabel modules
+# Archivos provistos por todos los módulos de Issabel
 mkdir -p %{buildroot}/var/www/html/
 mv modules/ %{buildroot}/var/www/html/
 
-# Shared libraries (also used by issabel-system, issabel-pbx, the panel and
+# Bibliotecas compartidas (también usadas por issabel-system, issabel-pbx, el panel y
 # callcenter)
 install -d %{buildroot}/var/www/html/libs/
 for lib in paloSantoCDR paloSantoTrunk paloSantoRate paloSantoQueue; do
@@ -49,8 +49,8 @@ for lib in paloSantoCDR paloSantoTrunk paloSantoRate paloSantoQueue; do
     rm -f setup/$lib.class.php
 done
 
-# The following folder should contain all the data that is required by the installer,
-# that cannot be handled by RPM.
+# La siguiente carpeta debe contener todos los datos que requiere el instalador,
+# que no pueden ser manejados por RPM.
 install -d %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 mv setup/ menu.xml %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
 
@@ -66,18 +66,18 @@ pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
 preversion=$(cat "$pathModule/preversion_%{modname}.info" 2>/dev/null)
 rm -f "$pathModule/preversion_%{modname}.info"
 
-# Add module to Issabel menus.
+# Agregar el módulo a los menús de Issabel.
 issabel-menumerge "$pathModule/menu.xml"
 
-# rate.db (billing rates) in /var/www/db
+# rate.db (tarifas de facturación) en /var/www/db
 if [ $1 -eq 1 ]; then #install
     issabel-dbprocess "install" "$pathModule/setup/db"
 elif [ $1 -eq 2 ]; then #update
     issabel-dbprocess "update"  "$pathModule/setup/db" "$preversion"
 fi
 
-# setup/installer.php had no steps (menus and databases are handled above),
-# so it is no longer shipped nor run.
+# setup/installer.php no tenía pasos (los menús y las bases de datos se manejan arriba),
+# por lo que ya no se distribuye ni se ejecuta.
 
 
 %preun

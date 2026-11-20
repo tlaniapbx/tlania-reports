@@ -21,19 +21,19 @@
   +----------------------------------------------------------------------+
   $Id: default.conf.php,v 1.1 2008-09-01 10:09:57 jjvega Exp $ 
   $Id: default.conf.php,v 1.1 2015-02-23 11:05:27 achuto, dpanchana Exp $ */
-// Charts are rendered client side with Chart.js; this module no longer uses JpGraph.
+// Los gráficos se renderizan en el cliente con Chart.js; este módulo ya no usa JpGraph.
 require_once "libs/paloSantoDB.class.php";
 require_once "libs/paloSantoTrunk.class.php";
 
 function _moduleContent(&$smarty, $module_name)
 {
-    //include issabel framework
+    //incluir el framework de issabel
     include_once "libs/paloSantoGrid.class.php";
     include_once "libs/paloSantoForm.class.php";
     include_once "libs/paloSantoConfig.class.php";
     include_once "libs/paloSantoQueue.class.php";
 
-    //include module files
+    //incluir archivos del módulo
     include_once "modules/$module_name/configs/default.conf.php";
     include_once "modules/$module_name/libs/paloSantoExtention.class.php";
     
@@ -44,7 +44,7 @@ function _moduleContent(&$smarty, $module_name)
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
 
-    //folder path for custom templates
+    //ruta de las plantillas personalizadas
     $base_dir=dirname($_SERVER['SCRIPT_FILENAME']);
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
@@ -218,7 +218,7 @@ function report_Extention($smarty, $module_name, $local_templates_dir, $pDB_cdr,
         $smarty->assign("SELECTED_2","");
         $smarty->assign("SELECTED_3","selected");
         $trunkT = (string)getParameter("trunks");
-        // Only trunks configured on this system may be charted
+        // Solo las troncales configuradas en este sistema pueden graficarse
         if (!in_array($trunkT, loadTrunks($pDB_ext), TRUE)) $trunkT = '';
         $smarty->assign("trunks", $trunkT);
         $trunkName = $trunkT;
@@ -311,9 +311,9 @@ function getAction()
 }
 
 /**
- * Normalize a date as produced by translateDate() ("yyyy-mm-d" or
- * "yyyy-mm-dd") into a validated "yyyy-mm-dd" string. Anything else falls
- * back to today, so no user supplied text ever reaches the SQL layer.
+ * Normaliza una fecha producida por translateDate() ("yyyy-mm-d" o
+ * "yyyy-mm-dd") en una cadena "yyyy-mm-dd" validada. Cualquier otra cosa recurre
+ * a hoy, de modo que ningún texto del usuario llegue nunca a la capa SQL.
  */
 function graphic_report_normalize_date($sDate)
 {

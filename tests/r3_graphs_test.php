@@ -1,23 +1,23 @@
 <?php
 /*
- * Regression test for the reports port (task R3): graphic_report and
- * dest_distribution without JpGraph.
+ * Prueba de regresión del port de reports (tarea R3): graphic_report y
+ * dest_distribution sin JpGraph.
  *
- * Covered:
- *  - dest_distribution: Chart.js pie fed by server side json_encode() data that
- *    is safe inside <script>, DAHDI port regex (delimiter bug), PJSIP trunk
- *    names with dashes, criteria allowlist, DSN via generarDSNSistema().
- *  - graphic_report: no JpGraph include, no utf8_decode(), no image actions
- *    (the dti/dtf SQL injection path), countQueue() with placeholders and
- *    validated dates, escaped chart variables in the template.
+ * Cubierto:
+ *  - dest_distribution: gráfico circular de Chart.js alimentado por datos json_encode() del lado del servidor que
+ *    son seguros dentro de <script>, regex de puertos DAHDI (error de delimitador), nombres de troncal
+ *    PJSIP con guiones, lista de permitidos de criterios, DSN mediante generarDSNSistema().
+ *  - graphic_report: sin include de JpGraph, sin utf8_decode(), sin acciones de imagen
+ *    (la ruta de inyección SQL dti/dtf), countQueue() con placeholders y
+ *    fechas validadas, variables de gráfico escapadas en la plantilla.
  *
- * Module functions are extracted with token_get_all() and run against fakes,
- * so no Issabel, Asterisk or database installation is needed.
+ * Las funciones de los módulos se extraen con token_get_all() y se ejecutan contra falsos,
+ * de modo que no se necesita ninguna instalación de Issabel, Asterisk ni de base de datos.
  *
- * Usage: php tests/r3_graphs_test.php
+ * Uso: php tests/r3_graphs_test.php
  *        R3_REPO=<other checkout> php tests/r3_graphs_test.php
  *        R3_FRAMEWORK=<framework html dir> php tests/r3_graphs_test.php
- * Prints one PASS/FAIL line per assertion; exits 1 when any assertion fails.
+ * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
  */
 
 error_reporting(E_ALL);
@@ -41,7 +41,7 @@ function check($name, $ok, $detail = '')
     if (!$ok) $failures++;
 }
 
-/* Run one group of checks; an uncaught error fails the group, not the run. */
+/* Ejecuta un grupo de comprobaciones; un error no capturado hace fallar el grupo, no la ejecución. */
 function section($name, callable $fn)
 {
     $GLOBALS['php_messages'] = array();
@@ -55,7 +55,7 @@ function section($name, callable $fn)
         implode("\n  ", $GLOBALS['php_messages']));
 }
 
-/* Source of a top-level function from $file (keyword to closing brace), or NULL. */
+/* Código fuente de una función de nivel superior de $file (desde la palabra clave hasta la llave de cierre), o NULL. */
 function extract_function($file, $name)
 {
     if (!is_file($file)) return NULL;
@@ -81,7 +81,7 @@ function extract_function($file, $name)
     return NULL;
 }
 
-/* Define the named functions of $file in this process; FALSE when one is missing. */
+/* Define en este proceso las funciones indicadas de $file; FALSE cuando falta alguna. */
 function load_functions($file, array $names)
 {
     $ok = TRUE;
@@ -98,7 +98,7 @@ function load_functions($file, array $names)
     return $ok;
 }
 
-/* Class source of $file without the opening tag, or NULL when absent. */
+/* Código fuente de la clase de $file sin la etiqueta de apertura, o NULL si no existe. */
 function load_class_file($file, $class)
 {
     if (class_exists($class, FALSE)) return TRUE;
@@ -113,13 +113,13 @@ function src($file) { return is_file($file) ? file_get_contents($file) : ''; }
 
 function _tr($s) { return $s; }
 
-/* Fake paloDB: records every statement and its parameters, answers from a queue. */
+/* paloDB falso: registra cada sentencia y sus parámetros, responde desde una cola. */
 class FakeDB
 {
     public $log = array();
     public $errMsg = '';
     public $connStatus = FALSE;
-    public $answers = array();   // regex => result
+    public $answers = array();   // regex => resultado
     function answer($sql)
     {
         foreach ($this->answers as $re => $res) if (preg_match($re, $sql)) return $res;
@@ -147,7 +147,7 @@ class FakeDB
     function getLastInsertId() { return 1; }
 }
 
-// Load translateDate() from the framework checkout
+// Cargar translateDate() desde el checkout del framework
 load_functions("$framework/libs/misc.lib.php", array('translateDate'));
 
 $dd = "$repo/modules/dest_distribution";
@@ -222,7 +222,7 @@ section('graphic_report: no JpGraph', function () use ($gr) {
     check('normalize_date: impossible date falls back to today', graphic_report_normalize_date('2026-02-31') === date('Y-m-d'));
 });
 
-// getParameter() stand-in for getAction()
+// sustituto de getParameter() para getAction()
 function getParameter($k) { return isset($_POST[$k]) ? $_POST[$k] : (isset($_GET[$k]) ? $_GET[$k] : NULL); }
 
 section('graphic_report: countQueue uses placeholders', function () use ($gr) {

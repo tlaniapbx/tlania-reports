@@ -1,25 +1,25 @@
 <?php
 /*
- * Regression test for the reports port (task R3): billing_report and
+ * Prueba de regresión del port de reports (tarea R3): billing_report y
  * billing_setup.
  *
- * Covered:
- *  - billing_report (decision D2): CDRs read from asteriskcdrdb.cdr with
- *    placeholders, outgoing calls detected through the billing trunks
- *    (PJSIP/<trunk>-…, DAHDI groups), rates applied in PHP (longest prefix,
- *    rate history, Default rate, settings fallback, hidden digits), filters,
- *    no master.db ATTACH, DSN via generarDSNSistema().
- *  - billing_setup: PJSIP trunks listed, DAHDI groups only (the old
- *    substr(...,0,3)=='DAHDI' never matched), submitted trunks limited to the
- *    listed ones, CSRF token on both saves, DSN via generarDSNSistema().
+ * Cubierto:
+ *  - billing_report (decisión D2): CDR leídos de asteriskcdrdb.cdr con
+ *    placeholders, llamadas salientes detectadas mediante las troncales de facturación
+ *    (PJSIP/<trunk>-…, grupos DAHDI), tarifas aplicadas en PHP (prefijo más largo,
+ *    historial de tarifas, tarifa Default, alternativa de settings, dígitos ocultos), filtros,
+ *    sin ATTACH de master.db, DSN mediante generarDSNSistema().
+ *  - billing_setup: troncales PJSIP listadas, solo grupos DAHDI (el antiguo
+ *    substr(...,0,3)=='DAHDI' nunca coincidía), troncales enviadas limitadas a las
+ *    listadas, token CSRF en ambos guardados, DSN mediante generarDSNSistema().
  *
- * Module code is extracted with token_get_all() and run against a fake paloDB
- * that records every statement, so no Issabel installation is needed.
+ * El código de los módulos se extrae con token_get_all() y se ejecuta contra un paloDB falso
+ * que registra cada sentencia, de modo que no se necesita una instalación de Issabel.
  *
- * Usage: php tests/r3_billing_test.php
+ * Uso: php tests/r3_billing_test.php
  *        R3_REPO=<other checkout> php tests/r3_billing_test.php
  *        R3_FRAMEWORK=<framework html dir> php tests/r3_billing_test.php
- * Prints one PASS/FAIL line per assertion; exits 1 when any assertion fails.
+ * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
  */
 
 error_reporting(E_ALL);
@@ -43,7 +43,7 @@ function check($name, $ok, $detail = '')
     if (!$ok) $failures++;
 }
 
-/* Run one group of checks; an uncaught error fails the group, not the run. */
+/* Ejecuta un grupo de comprobaciones; un error no capturado hace fallar el grupo, no la ejecución. */
 function section($name, callable $fn)
 {
     $GLOBALS['php_messages'] = array();
@@ -57,7 +57,7 @@ function section($name, callable $fn)
         implode("\n  ", $GLOBALS['php_messages']));
 }
 
-/* Source of a top-level function from $file (keyword to closing brace), or NULL. */
+/* Código fuente de una función de nivel superior de $file (desde la palabra clave hasta la llave de cierre), o NULL. */
 function extract_function($file, $name)
 {
     if (!is_file($file)) return NULL;
@@ -83,7 +83,7 @@ function extract_function($file, $name)
     return NULL;
 }
 
-/* Define the named functions of $file in this process; FALSE when one is missing. */
+/* Define en este proceso las funciones indicadas de $file; FALSE cuando falta alguna. */
 function load_functions($file, array $names)
 {
     $ok = TRUE;
@@ -100,7 +100,7 @@ function load_functions($file, array $names)
     return $ok;
 }
 
-/* Class source of $file without the opening tag, or NULL when absent. */
+/* Código fuente de la clase de $file sin la etiqueta de apertura, o NULL si no existe. */
 function load_class_file($file, $class)
 {
     if (class_exists($class, FALSE)) return TRUE;
@@ -115,13 +115,13 @@ function src($file) { return is_file($file) ? file_get_contents($file) : ''; }
 
 function _tr($s) { return $s; }
 
-/* Fake paloDB: records every statement and its parameters, answers from a queue. */
+/* paloDB falso: registra cada sentencia y sus parámetros, responde desde una cola. */
 class FakeDB
 {
     public $log = array();
     public $errMsg = '';
     public $connStatus = FALSE;
-    public $answers = array();   // regex => result
+    public $answers = array();   // regex => resultado
     function answer($sql)
     {
         foreach ($this->answers as $re => $res) if (preg_match($re, $sql)) return $res;
@@ -149,7 +149,7 @@ class FakeDB
     function getLastInsertId() { return 1; }
 }
 
-// Load translateDate() from the framework checkout
+// Cargar translateDate() desde el checkout del framework
 load_functions("$framework/libs/misc.lib.php", array('translateDate'));
 
 $rep = "$repo/modules/billing_report";
@@ -162,12 +162,12 @@ $has = function ($m) use ($cls, $loaded) {
     return $ok;
 };
 
-// Billing trunks as paloTrunk::getExtendedTrunksBill() returns them
+// Troncales de facturación tal como las devuelve paloTrunk::getExtendedTrunksBill()
 $troncales = array('PJSIP/my-carrier', 'SIP/legacy', 'DAHDI/1', 'DAHDI/2');
 $grupos = array(1 => '0', 2 => '0');
 
 $rates = array(
-    // Default rate history: 0.05 until 2026-06-01, then 0.07
+    // Historial de la tarifa Default: 0.05 hasta 2026-06-01, luego 0.07
     array('id' => 1, 'name' => 'Default', 'prefix' => '', 'rate' => 0.05, 'rate_offset' => 0, 'trunk' => '',
           'estado' => 'desactivo', 'fecha_creacion' => '2020-01-01 00:00:00', 'fecha_cierre' => '2026-06-01 00:00:00', 'hided_digits' => 0),
     array('id' => 2, 'name' => 'Default', 'prefix' => '', 'rate' => 0.07, 'rate_offset' => 0, 'trunk' => '',
@@ -183,7 +183,7 @@ $rates = array(
 );
 $settingsDefault = array('rate' => '0.5', 'rate_offset' => '0.25');
 
-// Answered outgoing calls as the CDR table holds them on Asterisk 24
+// Llamadas salientes contestadas tal como las guarda la tabla CDR en Asterisk 24
 $cdrs = array(
     array('calldate' => '2026-11-10 10:00:00', 'src' => '1001', 'dst' => '593998765432',
           'dstchannel' => 'PJSIP/my-carrier-0000002a', 'billsec' => '120', 'accountcode' => ''),
@@ -258,7 +258,7 @@ section('billing_report: SQL uses placeholders, no master.db', function () use (
     $p->obtainReport('2026-01-01 00:00:00', '2026-11-30 23:59:59', 'duration', '', '75', $map, $rates, $settingsDefault);
     list($sql, $params) = $db->log[0];
     check('duration filter binds billsec as an integer', strpos($sql, 'billsec = ?') !== FALSE && end($params) === 75);
-    // No filter selected: filter_field arrives as NULL (getParameter) or an array
+    // Sin filtro seleccionado: filter_field llega como NULL (getParameter) o un array
     foreach (array(NULL, array('src')) as $ff) {
         $db->log = array();
         $rows = $p->obtainReport('2026-01-01 00:00:00', '2026-11-30 23:59:59', $ff, 'x', 0, $map, $rates, $settingsDefault);

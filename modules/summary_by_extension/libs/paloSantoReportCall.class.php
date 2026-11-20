@@ -54,7 +54,7 @@ class paloSantoReportCall {
     {
         $paramSQL = array();
         $condWhere = '';
-        // Same prefix match as ObtainReportCall(): the count gates the list
+        // Misma coincidencia de prefijo que ObtainReportCall(): el conteo condiciona la lista
         if ($type == 'Ext' && !empty($value)) {
             $paramSQL[] = $value.'%';
             $condWhere = 'WHERE id LIKE ?';
@@ -161,11 +161,11 @@ SQL_DEVICES;
     }
 
     /**
-     * Chart.js data for the Top 10 popup. $sel is 'src' (outgoing calls of
-     * the extension, grouped by destination) or 'dst' (incoming calls,
-     * grouped by source). Calls beyond the top 10 are added as one slice.
+     * Datos de Chart.js para el popup Top 10. $sel es 'src' (llamadas salientes de
+     * la extensión, agrupadas por destino) o 'dst' (llamadas entrantes,
+     * agrupadas por origen). Las llamadas más allá del top 10 se agregan como un solo trozo.
      *
-     * @return array title, labels, values, total (plain text, not escaped)
+     * @return array title, labels, values, total (texto plano, no escapado)
      */
     function top10ChartData($date_ini, $date_end, $ext, $sel)
     {

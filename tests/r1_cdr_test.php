@@ -1,33 +1,33 @@
 <?php
 /*
- * Regression test for the shared CDR/trunk/rate/queue libraries (setup/*.php,
- * installed into /var/www/html/libs) and the cdrreport module (index.php,
- * SOAP endpoint) on PHP 8.5 / Asterisk 24.
+ * Prueba de regresión de las bibliotecas compartidas de CDR/troncales/tarifas/colas (setup/*.php,
+ * instaladas en /var/www/html/libs) y del módulo cdrreport (index.php,
+ * endpoint SOAP) en PHP 8.5 / Asterisk 24.
  *
- * Covered:
- *  - paloSantoCDR: uniqueid lists and field_pattern through placeholders,
- *    field_name allowlist, anchored dates, trunk detection that recognizes
- *    PJSIP channels (and SIP/IAX/IAX2/H323/DAHDI ones of old rows) with and
- *    without a trunk list.
- *  - paloTrunk, paloQueue, paloRate: no reference-assignment notices, values
- *    through placeholders, no utf8_decode.
- *  - cdrreport/index.php: CDR fields and CEL rows escaped, JSON safe inside a
- *    <script> block, CSRF token required to delete, delete only by POST,
- *    CEL details only for calls the user may see.
- *  - cdrreport SOAP (core_CDR/SOAP_CDR): loads on PHP 8 (no incompatible
- *    override), PHP 8 constructors, null-safe request, DSN from
+ * Cubierto:
+ *  - paloSantoCDR: listas de uniqueid y field_pattern mediante placeholders,
+ *    lista de permitidos de field_name, fechas ancladas, detección de troncales que reconoce
+ *    canales PJSIP (y los SIP/IAX/IAX2/H323/DAHDI de filas antiguas) con y
+ *    sin lista de troncales.
+ *  - paloTrunk, paloQueue, paloRate: sin avisos de asignación por referencia, valores
+ *    mediante placeholders, sin utf8_decode.
+ *  - cdrreport/index.php: campos de CDR y filas CEL escapados, JSON seguro dentro de un
+ *    bloque <script>, token CSRF requerido para eliminar, eliminar solo por POST,
+ *    detalles CEL solo para llamadas que el usuario puede ver.
+ *  - cdrreport SOAP (core_CDR/SOAP_CDR): carga en PHP 8 (sin
+ *    sobrescritura incompatible), constructores de PHP 8, solicitud null-safe, DSN desde
  *    generarDSNSistema().
  *
- * The database is a fake paloDB that records every query and its parameters;
- * index.php functions are extracted with token_get_all(); the framework
- * libraries come from the framework checkout next to this repository.
+ * La base de datos es un paloDB falso que registra cada consulta y sus parámetros;
+ * las funciones de index.php se extraen con token_get_all(); las bibliotecas del framework
+ * provienen del checkout del framework junto a este repositorio.
  *
- * Usage: php tests/r1_cdr_test.php
- *        R1_REPO=<other checkout> php tests/r1_cdr_test.php   (test another tree)
+ * Uso: php tests/r1_cdr_test.php
+ *        R1_REPO=<other checkout> php tests/r1_cdr_test.php   (prueba otro árbol)
  *        R1_FRAMEWORK=<framework html dir> php tests/r1_cdr_test.php
- * Prints one PASS/FAIL line per assertion; exits 1 when any assertion fails.
- * Scratch files live in a fresh directory under the system temp dir and are
- * removed at exit.
+ * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
+ * Los archivos temporales viven en un directorio nuevo bajo el directorio temporal del sistema y se
+ * eliminan al salir.
  */
 
 error_reporting(E_ALL);
@@ -52,7 +52,7 @@ function check($name, $ok, $detail = '')
     if (!$ok) $failures++;
 }
 
-/* Run one group of checks; an uncaught error fails the group, not the run. */
+/* Ejecuta un grupo de comprobaciones; un error no capturado hace fallar el grupo, no la ejecución. */
 function section($name, callable $fn)
 {
     $GLOBALS['php_messages'] = array();
@@ -66,7 +66,7 @@ function section($name, callable $fn)
         implode("\n  ", $GLOBALS['php_messages']));
 }
 
-/* Source of a top-level function from $file (keyword to closing brace), or NULL. */
+/* Código fuente de una función de nivel superior de $file (desde la palabra clave hasta la llave de cierre), o NULL. */
 function extract_function($file, $name)
 {
     if (!is_file($file)) return NULL;
@@ -92,7 +92,7 @@ function extract_function($file, $name)
     return NULL;
 }
 
-/* Define the named functions of $file in this process; FALSE when one is missing. */
+/* Define en este proceso las funciones indicadas de $file; FALSE cuando falta alguna. */
 function load_functions($file, array $names)
 {
     $ok = TRUE;
@@ -111,17 +111,17 @@ function load_functions($file, array $names)
 
 /* ---------------------------------------------------------------- fake DB */
 
-// Stands in for paloDB: records every statement and its parameters
+// Sustituye a paloDB: registra cada sentencia y sus parámetros
 class FakeDB
 {
     public $errMsg = '';
     public $connStatus = FALSE;
     public $log = array();          // array(sql, params)
-    public $rows = array();         // what fetchTable() returns
-    public $firstRow = array(0);    // what getFirstRowQuery() returns
+    public $rows = array();         // lo que devuelve fetchTable()
+    public $firstRow = array(0);    // lo que devuelve getFirstRowQuery()
 
-    public $tables = array('ringgroups', 'queues_config');  // tables in the asterisk schema
-    public $schemaLog = array();    // information_schema lookups, kept out of $log
+    public $tables = array('ringgroups', 'queues_config');  // tablas en el esquema asterisk
+    public $schemaLog = array();    // consultas a information_schema, fuera de $log
 
     function genQuery($query, $param = NULL)
     {
@@ -145,7 +145,7 @@ class FakeDB
     function last() { return end($this->log); }
 }
 
-/* Every parameter of every recorded statement. */
+/* Cada parámetro de cada sentencia registrada. */
 function all_params(FakeDB $db)
 {
     $p = array();
@@ -153,7 +153,7 @@ function all_params(FakeDB $db)
     return $p;
 }
 
-/* The trunk regular expression of a recorded query (literal or parameter). */
+/* La expresión regular de troncal de una consulta registrada (literal o parámetro). */
 function trunk_regexp(FakeDB $db)
 {
     foreach ($db->log as $l) {
@@ -184,7 +184,7 @@ register_shutdown_function(function () use ($scratch) {
     rmdir($scratch);
 });
 
-// Document root: framework libs + this module; stub configuration
+// Raíz de documentos: libs del framework + este módulo; configuración de prueba
 $docroot = "$scratch/html";
 mkdir($docroot);
 symlink("$framework/libs", "$docroot/libs");
@@ -261,8 +261,8 @@ section('cdr trunks', function () {
     check('trunk detection without a trunk list uses a regular expression', !is_null($re),
         $db->log ? $db->log[0][0] : '');
     if (!is_null($re)) {
-        // the last statement is the count; an asterisk.trunks lookup with no
-        // rows (FakeDB) comes first and leaves the regular expression fallback
+        // la última sentencia es el conteo; una consulta a asterisk.trunks sin
+        // filas (FakeDB) va primero y deja la alternativa de expresión regular
         $sql = $db->last()[0];
         check('trunk regular expression on dstchannel for outgoing calls', strpos($sql, 'dstchannel REGEXP') !== FALSE, $sql);
         $m = function ($chan) use ($re) { return preg_match('~'.str_replace('~', '\~', $re).'~', $chan) === 1; };
@@ -300,7 +300,7 @@ section('cdr list', function () {
 });
 
 section('cdr without the ringgroups/queues modules', function () {
-    // Full install: both joins kept
+    // Instalación completa: ambos joins conservados
     $db = new FakeDB();
     $db->firstRow = array(1);
     $cdr = new paloSantoCDR($db);
@@ -310,7 +310,7 @@ section('cdr without the ringgroups/queues modules', function () {
         strpos($sql, 'asterisk.ringgroups') !== FALSE && strpos($sql, 'asterisk.queues_config') !== FALSE
         && strpos($sql, 'COALESCE(description, descr)') !== FALSE, $sql);
 
-    // No ringgroups table (module not installed): no reference to it at all
+    // Sin tabla ringgroups (módulo no instalado): ninguna referencia a ella
     foreach (array(array('queues_config'), array()) as $tables) {
         $label = $tables ? 'without ringgroups' : 'without ringgroups and queues_config';
         $db = new FakeDB();
@@ -566,7 +566,7 @@ section('index source', function () use ($module) {
 
 /* ------------------------------------------------------------------- SOAP */
 
-// In a child process: a fatal declaration error must fail the check, not the run
+// En un proceso hijo: un error fatal de declaración debe hacer fallar la comprobación, no la ejecución
 section('soap', function () use ($module, $docroot, $scratch) {
     $child = "$scratch/soap_child.php";
     file_put_contents($child, '<?php
@@ -612,8 +612,8 @@ echo json_encode($out);
         strpos($core, "generarDSNSistema('asteriskuser', 'asteriskcdrdb'") !== FALSE && strpos($core, 'AMPDBPASS') === FALSE);
 });
 
-// Regression: SOAP listCDR runs with the scenarios directory as cwd and the
-// web root off the include path; the CDR DSN must not need a relative require.
+// Regresión: listCDR de SOAP se ejecuta con el directorio scenarios como cwd y la
+// raíz web fuera del include path; el DSN de CDR no debe necesitar un require relativo.
 section('soap from scenarios cwd', function () use ($module, $docroot, $scratch) {
     $child = "$scratch/soap_cwd_child.php";
     file_put_contents($child, '<?php

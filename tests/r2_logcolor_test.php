@@ -1,9 +1,9 @@
 <?php
 /*
- * Asterisk log viewer: line colour by level. A "switch (true)" on strpos()
- * missed every word found at position 0, so INFO lines (whose level field
- * starts with INFO) were never coloured.
- * Run: php tests/r2_logcolor_test.php   (exit 1 on any failure)
+ * Visor del log de Asterisk: color de línea por nivel. Un "switch (true)" sobre strpos()
+ * omitía toda palabra encontrada en la posición 0, así que las líneas INFO (cuyo campo de nivel
+ * empieza con INFO) nunca se coloreaban.
+ * Ejecutar: php tests/r2_logcolor_test.php   (salida 1 ante cualquier fallo)
  */
 $fails = 0;
 function check($name, $ok, $detail = '')

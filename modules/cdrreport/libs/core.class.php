@@ -34,21 +34,21 @@ require_once("$root/libs/paloSantoConfig.class.php");
 class core_CDR
 {
     /**
-     * Description error message
+     * Mensaje de descripción del error
      *
      * @var array
      */
     private $errMsg;
 
     /**
-     * DSN for connection to asterisk cdr database
+     * DSN para la conexión a la base de datos cdr de asterisk
      *
      * @var string
      */
     private $_astcdrDSN;
 
     /**
-     * Array that contains a paloDB Object, the key is the DSN of a specific database
+     * Array que contiene un objeto paloDB, la clave es el DSN de una base de datos específica
      *
      * @var array
      */
@@ -62,7 +62,7 @@ class core_CDR
     private $_pACL;
 
     /**
-     * ACL User ID for authenticated user
+     * ID de usuario ACL del usuario autenticado
      *
      * @var integer
      */
@@ -77,24 +77,24 @@ class core_CDR
         $this->_dbCache   = array();
         $this->_pACL      = NULL;
         $this->_id_user   = NULL;
-        $this->_astcdrDSN = NULL;   // built on first use
+        $this->_astcdrDSN = NULL;   // construido en el primer uso
         $this->errMsg = NULL;
     }
 
     /**
-     * DSN of the asteriskcdrdb database (issabelpbx.conf credentials,
-     * URL-encoded by generarDSNSistema)
+     * DSN de la base de datos asteriskcdrdb (credenciales de issabelpbx.conf,
+     * codificado como URL por generarDSNSistema)
      *
      * @return  string
      */
     private function _getCdrDSN()
     {
         if (is_null($this->_astcdrDSN)) {
-            // The SOAP endpoint runs from modules/cdrreport/scenarios, so the
-            // framework libraries need an absolute base path.
+            // El endpoint SOAP se ejecuta desde modules/cdrreport/scenarios, por lo que las
+            // bibliotecas del framework necesitan una ruta base absoluta.
             $sBase = isset($_SERVER['DOCUMENT_ROOT']) ? (string)$_SERVER['DOCUMENT_ROOT'] : '';
             if ($sBase === '') {
-                // modules/cdrreport/libs -> web root; else the legacy relative path
+                // modules/cdrreport/libs -> raíz web; si no, la ruta relativa heredada
                 $sBase = dirname(__DIR__, 3);
                 if (!is_file("$sBase/libs/paloSantoConfig.class.php")) $sBase = '';
             }
@@ -105,7 +105,7 @@ class core_CDR
     }
 
     /**
-     * Set the error returned by getError()
+     * Establece el error devuelto por getError()
      */
     private function _fail($code, $message, $detail, $class = NULL)
     {
@@ -118,9 +118,9 @@ class core_CDR
     }
 
     /**
-     * Static function that creates an array with all the functional points with the parameters IN and OUT
+     * Función estática que crea un array con todos los puntos funcionales con los parámetros IN y OUT
      *
-     * @return  array     Array with the definition of the function points.
+     * @return  array     Array con la definición de los puntos funcionales.
      */
     public static function getFP()
     {
@@ -153,10 +153,10 @@ class core_CDR
     }
 
     /**
-     * Function that creates, if do not exist in the attribute dbCache, a new paloDB object for the given DSN
+     * Función que crea, si no existe en el atributo dbCache, un nuevo objeto paloDB para el DSN dado
      *
-     * @param   string   $sDSN   DSN of a specific database
-     * @return  object   paloDB object for the entered database
+     * @param   string   $sDSN   DSN de una base de datos específica
+     * @return  object   objeto paloDB para la base de datos indicada
      */
     private function & _getDB($sDSN)
     {
@@ -167,9 +167,9 @@ class core_CDR
     }
 
     /**
-     * Function that creates, if do not exist in the attribute _pACL, a new paloACL object
+     * Función que crea, si no existe en el atributo _pACL, un nuevo objeto paloACL
      *
-     * @return  object   paloACL object
+     * @return  object   objeto paloACL
      */
     private function & _getACL()
     {
@@ -183,9 +183,9 @@ class core_CDR
     }
 
     /**
-     * Function that reads the login user ID, that assumed is on $_SERVER['PHP_AUTH_USER']
+     * Función que lee el ID del usuario de login, que se asume que está en $_SERVER['PHP_AUTH_USER']
      *
-     * @return  integer   ACL User ID for authenticated user, or NULL if the user in $_SERVER['PHP_AUTH_USER'] does not exist
+     * @return  integer   ID de usuario ACL del usuario autenticado, o NULL si el usuario en $_SERVER['PHP_AUTH_USER'] no existe
      */
     private function _leerIdUser()
     {
@@ -207,9 +207,9 @@ class core_CDR
     }
 
     /**
-     * Function that gets the extension of the login user, that assumed is on $_SERVER['PHP_AUTH_USER']
+     * Función que obtiene la extensión del usuario de login, que se asume que está en $_SERVER['PHP_AUTH_USER']
      *
-     * @return  string   extension of the login user, or NULL if the user in $_SERVER['PHP_AUTH_USER'] does not have an extension     *                   assigned
+     * @return  string   extensión del usuario de login, o NULL si el usuario en $_SERVER['PHP_AUTH_USER'] no tiene una extensión     *                   asignada
      */
     private function _leerExtension()
     {
@@ -241,11 +241,11 @@ class core_CDR
     }
 
     /**
-     * Function that verifies if the parameter can be parsed as a date, and returns the canonic value of the date
-     * like yyyy-mm-dd hh:mm:ss in local time.
+     * Función que verifica si el parámetro puede analizarse como fecha, y devuelve el valor canónico de la fecha
+     * como yyyy-mm-dd hh:mm:ss en hora local.
      *
-     * @param   string   $sDateString   string date to be parsed as a date time
-     * @return  date     parsed date, or NULL if the $sDateString can not be parsed
+     * @param   string   $sDateString   cadena de fecha a analizar como fecha y hora
+     * @return  date     fecha analizada, o NULL si $sDateString no puede analizarse
      */
     private function _checkDateTimeFormat($sDateString)
     {
@@ -261,11 +261,11 @@ class core_CDR
     }
 
     /**
-     * Function that verifies the parameters offset and limit, if offset is not set it will be set to 0
+     * Función que verifica los parámetros offset y limit; si offset no está definido se establece en 0
      *
-     * @param   integer   $offset   value of offset passed by reference
-     * @param   integer   $limit    value of limit passed by reference
-     * @return  mixed    true if both parameters are correct, or NULL if an error exists
+     * @param   integer   $offset   valor de offset pasado por referencia
+     * @param   integer   $limit    valor de limit pasado por referencia
+     * @return  mixed    true si ambos parámetros son correctos, o NULL si existe un error
      */
     private function _checkOffsetLimit(&$offset, &$limit)
     {
@@ -291,26 +291,26 @@ class core_CDR
     }
 
     /**
-     * Functional point that list CDRs were originated or received by the authenticated user's extension in the range Date indicated  * by the petition.
+     * Punto funcional que lista los CDR originados o recibidos por la extensión del usuario autenticado en el rango de fechas indicado  * por la petición.
      *
-     * @param   date      $startdate   (optional) initial date and time for the report, or all if omitted
-     * @param   date      $enddate     (optional) end date and time for the report, or all if omitted
-     * @param   integer   $offset      (optional) start of records or 0 if omitted
-     * @param   integer   $limit       (optional) limit records or all if omitted
-     * @return  array     Array of CDRs with the following information:
-     *                      totalcdrcount (positiveInteger) Total number of records
-     *                      cdrs: (array) Settlement of CDRs with the following information:
-     *                          calldate (datetime) Date and time of call
-     *                          src (string) Power Call
-     *                          dst (string) Destination of the call
-     *                          channel (string) channel that originated the call
-     *                          dstchannel (string) call destination Canal
-     *                          disposition (string) Description of call status
-     *                          uniqueid (string) unique ID call made
-     *                          duration (positiveInteger) Duration of call in seconds
+     * @param   date      $startdate   (opcional) fecha y hora iniciales del reporte, o todo si se omite
+     * @param   date      $enddate     (opcional) fecha y hora finales del reporte, o todo si se omite
+     * @param   integer   $offset      (opcional) inicio de registros o 0 si se omite
+     * @param   integer   $limit       (opcional) límite de registros o todos si se omite
+     * @return  array     Array de CDR con la siguiente información:
+     *                      totalcdrcount (positiveInteger) Número total de registros
+     *                      cdrs: (array) Conjunto de CDR con la siguiente información:
+     *                          calldate (datetime) Fecha y hora de la llamada
+     *                          src (string) Origen de la llamada
+     *                          dst (string) Destino de la llamada
+     *                          channel (string) canal que originó la llamada
+     *                          dstchannel (string) canal destino de la llamada
+     *                          disposition (string) Descripción del estado de la llamada
+     *                          uniqueid (string) ID único de la llamada realizada
+     *                          duration (positiveInteger) Duración de la llamada en segundos
      *                          billsec (positiveInteger)
      *                          accountcode (string)
-     *                    or false if an error exists
+     *                    o false si existe un error
      */
     protected function queryCDRs($startdate = NULL, $enddate = NULL, $offset = NULL, $limit = NULL)
     {
@@ -352,7 +352,7 @@ class core_CDR
 
 
 
-        // Extension as a literal inside the REGEXP (PJSIP/100-xxx, SIP/100-xxx)
+        // Extensión como literal dentro del REGEXP (PJSIP/100-xxx, SIP/100-xxx)
         $sRegExp = "^[[:alnum:]]+/".preg_replace('/[^[:alnum:]]/', '\\\\$0', (string)$sExtUsuario)."[^[:digit:]]+";
         // Se construye la condición WHERE
         $sFromWhere = "FROM cdr ";
@@ -434,9 +434,9 @@ class core_CDR
 
     /**
      * 
-     * Function that returns the error message
+     * Función que devuelve el mensaje de error
      *
-     * @return  string   Message error if had an error.
+     * @return  string   Mensaje de error si hubo un error.
      */
     public function getError()
     {

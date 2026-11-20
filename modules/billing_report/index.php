@@ -20,7 +20,7 @@
   | The Initial Developer of the Original Code is PaloSanto Solutions    |
   +----------------------------------------------------------------------+
   $Id: index.php,v 1.1 2010-01-15 01:01:20 Eduardo Cueva ecueva@palosanto.com Exp $ */
-//include issabel framework
+//incluir el framework de issabel
 include_once "libs/paloSantoGrid.class.php";
 include_once "libs/paloSantoForm.class.php";
 include_once "libs/paloSantoDB.class.php";
@@ -30,7 +30,7 @@ include_once "libs/paloSantoTrunk.class.php";
 
 function _moduleContent(&$smarty, $module_name)
 {
-    //include module files
+    //incluir archivos del módulo
     include_once "modules/$module_name/configs/default.conf.php";
     include_once "modules/$module_name/libs/paloSantobilling_report.class.php";
 
@@ -43,11 +43,11 @@ function _moduleContent(&$smarty, $module_name)
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
 
-    //folder path for custom templates
+    //ruta de las plantillas personalizadas
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
 
-    // asteriskcdrdb.cdr on MariaDB, rate.db and trunk.db (billing trunks), settings.db
+    // asteriskcdrdb.cdr en MariaDB, rate.db y trunk.db (troncales de facturación), settings.db
     $pDB      = new paloDB(generarDSNSistema('asteriskuser', 'asteriskcdrdb'));
     $pDBRate  = new paloDB($arrConf['dsn_conn_database_2']);
     $pDBTrunk = new paloDB($arrConf['dsn_conn_database_1']);
@@ -63,7 +63,7 @@ function _moduleContent(&$smarty, $module_name)
     $smarty->assign("minutos",_tr('minutos'));
     $smarty->assign("segundos",_tr('segundos'));
 
-    // Billing capable trunks (Billing Setup), DAHDI groups expanded
+    // Troncales con capacidad de facturación (Billing Setup), grupos DAHDI expandidos
     $grupos = NULL;
     $oTrunk = new paloTrunk($pDBTrunk);
     $troncales = $oTrunk->getExtendedTrunksBill($grupos, $sChanDahdi);
@@ -78,7 +78,7 @@ function _moduleContent(&$smarty, $module_name)
     return reportbilling_report($smarty, $module_name, $local_templates_dir, $pDB, $trunkMap, $rates, $defaultRate);
 }
 
-// Normalize a "d M Y" filter date to yyyy-mm-dd, or NULL when invalid
+// Normaliza una fecha de filtro "d M Y" a yyyy-mm-dd, o NULL si es inválida
 function billingReportDate($sDate)
 {
     $sDate = translateDate(is_string($sDate) ? $sDate : '');
@@ -89,7 +89,7 @@ function billingReportDate($sDate)
     return NULL;
 }
 
-// "75s (1m 15s)" style duration
+// duración con estilo "75s (1m 15s)"
 function billingReportDuration($seconds)
 {
     $seconds = (int)$seconds;
@@ -103,7 +103,7 @@ function billingReportDuration($seconds)
     return $sTiempo;
 }
 
-// Grid rows for a slice of the report; Summary Cost accumulates over the slice
+// Filas del grid para un trozo del reporte; el Summary Cost se acumula sobre el trozo
 function billingReportGridRows($rows, $bEscape)
 {
     $esc = function ($s) use ($bEscape) {
@@ -195,7 +195,7 @@ function reportbilling_report($smarty, $module_name, $local_templates_dir, &$pDB
         'segundos'      =>  $segundos,
     );
     $oGrid->enableExport();   // enable csv export.
-    $oGrid->pagingShow(true); // show paging section.
+    $oGrid->pagingShow(true); // mostrar la sección de paginación.
     $oGrid->setTitle(_tr("Billing Report"));
     $oGrid->setNameFile_Export("Billing_Report");
     $oGrid->setURL($url);

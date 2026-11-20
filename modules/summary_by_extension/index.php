@@ -20,14 +20,14 @@
   | The Initial Developer of the Original Code is PaloSanto Solutions    |
   +----------------------------------------------------------------------+
   $Id: index.php,v 1.1 2009-01-06 09:01:38 bmacias bmacias@palosanto.com Exp $ */
-//include issabel framework
+//incluir el framework de issabel
 include_once "libs/paloSantoGrid.class.php";
 include_once "libs/paloSantoForm.class.php";
 include_once "libs/misc.lib.php";
 
 function _moduleContent(&$smarty, $module_name)
 {
-    //include module files
+    //incluir archivos del módulo
     include_once "modules/$module_name/configs/default.conf.php";
     include_once "modules/$module_name/libs/paloSantoReportCall.class.php";
 
@@ -40,13 +40,13 @@ function _moduleContent(&$smarty, $module_name)
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
 
-    //folder path for custom templates
+    //ruta de las plantillas personalizadas
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
 
     //conexion resource
     $pDB_cdr = new paloDB(generarDSNSistema('asteriskuser', 'asteriskcdrdb')); //asteriskcdrdb -> CDR
-    $pDB_billing = NULL;    // rate.db is not used by this report
+    $pDB_billing = NULL;    // rate.db no se usa en este reporte
 
     //actions
     $accion = getAction();
@@ -91,7 +91,7 @@ function reportReportCall($smarty, $module_name, $local_templates_dir, &$pDB_cdr
 
     //**********************************
 
-    //begin grid parameters
+    //inicio de los parámetros del grid
     $oGrid  = new paloSantoGrid($smarty);
 
     $limit  = 40;
@@ -184,7 +184,7 @@ function reportReportCall($smarty, $module_name, $local_templates_dir, &$pDB_cdr
                                         )
                     );
 
-    //begin section filter
+    //inicio de la sección de filtro
     $arrFormFilterReportCall = createFieldForm();
     $oFilterForm = new paloForm($smarty, $arrFormFilterReportCall);
     $_POST['option_fil'] = $type;
@@ -213,7 +213,7 @@ function reportReportCall($smarty, $module_name, $local_templates_dir, &$pDB_cdr
 
 
     $htmlFilter = $oFilterForm->fetchForm("$local_templates_dir/filter.tpl","",$_POST);
-    //end section filter
+    //fin de la sección de filtro
 
     $oGrid->showFilter(trim($htmlFilter));
     $contenidoModulo = $oGrid->fetchGrid($arrGrid, $arrData);
@@ -253,9 +253,9 @@ function createFieldForm(){
 }
 
 /**
- * href (HTML-escaped) of the link that opens the Top 10 popup. The URL is
- * built with a plain '&' (construirURL() already joins with '&amp;', which
- * would be escaped twice) and only carries the popup parameters.
+ * href (escapado como HTML) del enlace que abre el popup Top 10. La URL se
+ * construye con un '&' simple (construirURL() ya une con '&amp;', que
+ * se escaparía dos veces) y solo lleva los parámetros del popup.
  */
 function top10PopupHref($module_name, $ext, $date_ini, $date_end)
 {
@@ -274,8 +274,8 @@ function top10PopupHref($module_name, $ext, $date_ini, $date_end)
 }
 
 /**
- * Chart.js datasets for the Top 10 popup, as a JSON string safe to embed
- * inside a <script> element.
+ * Datasets de Chart.js para el popup Top 10, como una cadena JSON segura para incrustar
+ * dentro de un elemento <script>.
  */
 function top10ChartsJSON($pReportCall, $date_ini, $date_end, $ext)
 {
@@ -299,7 +299,7 @@ function graphLinks($smarty, $module_name, $local_templates_dir, &$pDB_cdr)
 
     $pReportCall = new paloSantoReportCall($pDB_cdr);
     $sJSON = top10ChartsJSON($pReportCall, $dini, $dfin, $ext);
-    // Chart.js 4 shared by the framework (libs/js/chart.js)
+    // Chart.js 4 compartido por el framework (libs/js/chart.js)
     $sChartJS = 'libs/js/chart.js/chart.umd.min.js';
 
     $sPlantilla = <<<PLANTILLA_GRAPH

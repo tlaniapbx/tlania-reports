@@ -27,7 +27,7 @@ class paloSantoCDR
     var $_DB;
     var $errMsg;
 
-    /* CDR columns a field_name filter may search (asteriskcdrdb.cdr) */
+    /* Columnas de CDR que un filtro field_name puede buscar (asteriskcdrdb.cdr) */
     private static $_searchableFields = array(
         'src', 'dst', 'channel', 'dstchannel', 'accountcode', 'userfield', 'did',
         'clid', 'dcontext', 'lastapp', 'lastdata', 'disposition', 'uniqueid',
@@ -35,11 +35,11 @@ class paloSantoCDR
         'dst_cnam', 'linkedid', 'peeraccount',
     );
 
-    /* Fallback when asterisk.trunks cannot be read: channels that look like
-       a trunk: DAHDI/ZAP spans, and PJSIP (Asterisk 24), SIP, IAX, IAX2 and
-       H323 peers (old CDR rows) whose name contains at least one letter.
-       Here trunks with an all-numeric name look like extensions and
-       letter-containing extension names look like trunks. */
+    /* Alternativa cuando no se puede leer asterisk.trunks: canales que parecen
+       una troncal: spans DAHDI/ZAP, y pares PJSIP (Asterisk 24), SIP, IAX, IAX2 y
+       H323 (filas de CDR antiguas) cuyo nombre contiene al menos una letra.
+       Aquí las troncales con nombre totalmente numérico parecen extensiones y
+       los nombres de extensión con letras parecen troncales. */
     const TRUNK_REGEXP = '^(ZAP/.+|DAHDI/.+|(PJSIP|SIP|IAX|IAX2|H323)/([[:alnum:]_.]*[[:alpha:]][[:alnum:]_.]*))-';
 
     function __construct(&$pDB)
@@ -58,14 +58,14 @@ class paloSantoCDR
         }
     }
 
-    /* Tables of the asterisk schema joined by listarCDRs(), NULL until read */
+    /* Tablas del esquema asterisk unidas por listarCDRs(), NULL hasta que se lean */
     private $_asteriskTables = NULL;
 
     /**
-     * Whether the asterisk schema holds the given table. The ringgroups and
-     * queues_config tables belong to optional issabelPBX modules; the list is
-     * read once per object from information_schema. If it cannot be read the
-     * tables are assumed present (previous behaviour).
+     * Si el esquema asterisk contiene la tabla dada. Las tablas ringgroups y
+     * queues_config pertenecen a módulos opcionales de issabelPBX; la lista se
+     * lee una vez por objeto desde information_schema. Si no se puede leer se
+     * asume que las tablas están presentes (comportamiento anterior).
      */
     private function _existeTablaAsterisk($sTabla)
     {
@@ -86,9 +86,9 @@ class paloSantoCDR
 
     private $_trunkChannels = NULL;
 
-    /* Channel prefixes (PJSIP/name, SIP/name, IAX2/name) of the trunks of
-     * asterisk.trunks, plus whether a DAHDI/ZAP trunk exists, read once per
-     * object. NULL when the table cannot be read or lists no usable trunk. */
+    /* Prefijos de canal (PJSIP/name, SIP/name, IAX2/name) de las troncales de
+     * asterisk.trunks, más si existe una troncal DAHDI/ZAP, leído una vez por
+     * objeto. NULL cuando no se puede leer la tabla o no lista ninguna troncal utilizable. */
     private function _trunkChannels()
     {
         if (is_null($this->_trunkChannels)) {
@@ -113,9 +113,9 @@ class paloSantoCDR
         return ($this->_trunkChannels === FALSE) ? NULL : $this->_trunkChannels;
     }
 
-    /* SQL condition and parameters matching $sCampo against the configured
-     * trunks (DAHDI/ZAP spans by technology: the channel number is not the
-     * trunk's group), or NULL when the trunk list is not available. */
+    /* Condición SQL y parámetros que hacen coincidir $sCampo con las troncales
+     * configuradas (spans DAHDI/ZAP por tecnología: el número de canal no es el
+     * grupo de la troncal), o NULL cuando la lista de troncales no está disponible. */
     private function _trunkConditions($sCampo)
     {
         $trunks = $this->_trunkChannels();
@@ -174,7 +174,7 @@ class paloSantoCDR
                 $condSQL[] = 'uniqueid IN ('.implode(', ', array_fill(0, count($uniques), '?')).')';
                 $paramSQL = array_merge($paramSQL, $uniques);
             } else {
-                // A list without ids matches no CDR (never the whole range)
+                // Una lista sin ids no coincide con ningún CDR (nunca con todo el rango)
                 $condSQL[] = '1 = 0';
             }
         }
@@ -224,8 +224,8 @@ SQL_COND_EXTENSION;
                 }
                 $condSQL[] = '('.implode(' OR ', array_fill(0, count($listaTroncales), "$sCampo LIKE ?")).')';
             } else {
-                /* The trunks configured in issabelPBX; only when they cannot
-                 * be read, everything that looks like a trunk */
+                /* Las troncales configuradas en issabelPBX; solo cuando no se pueden
+                 * leer, todo lo que parezca una troncal */
                 $trunkCond = $this->_trunkConditions($sCampo);
                 if (!is_null($trunkCond)) {
                     $condSQL[] = $trunkCond[0];
@@ -275,7 +275,7 @@ SQL_COND_EXTENSION;
             }
         }
 
-        //Filter local channels ;2 from channel field
+        //Filtrar los canales locales ;2 del campo channel
         if ($filterLocalChannel) {
             $condSQL[] = "channel NOT LIKE 'Local/%;2'";
         }
@@ -342,7 +342,7 @@ SQL_COND_EXTENSION;
         $resultado['cdrs'] = array();
         if ($resultado['total'] <= 0) return $resultado;
 
-        // Ring group / queue name, only when their (optional) tables exist
+        // Nombre del ring group / cola, solo cuando existen sus tablas (opcionales)
         $bRG = $this->_existeTablaAsterisk('ringgroups');
         $bQueue = $this->_existeTablaAsterisk('queues_config');
         $sJoin = '';

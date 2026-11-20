@@ -29,8 +29,8 @@ class paloSantoAsteriskLogs {
     var $astLog;
 
     /**
-     * @param string       $sRuta    Asterisk log directory
-     * @param string|array $logNames Candidate log base names, first with data wins
+     * @param string       $sRuta    Directorio de logs de Asterisk
+     * @param string|array $logNames Nombres base de log candidatos, gana el primero con datos
      */
     function __construct($sRuta = '/var/log/asterisk', $logNames = array('full', 'messages'))
     {
@@ -49,10 +49,10 @@ class paloSantoAsteriskLogs {
     }
 
     /**
-     * Splits one log message into date, type, source and text. Every field
-     * of the returned array is HTML-escaped; the highlight term (if any) is
-     * matched and wrapped after escaping, so neither the log line nor the
-     * search term can inject markup.
+     * Divide un mensaje de log en fecha, tipo, origen y texto. Cada campo
+     * del array devuelto se escapa como HTML; el término de resaltado (si lo hay)
+     * se busca y se envuelve después de escapar, de modo que ni la línea de log ni el
+     * término de búsqueda puedan inyectar marcado.
      */
     static function parseLine($offset, $s, $sCadenaHighlight = NULL)
     {
@@ -97,7 +97,7 @@ class paloSantoAsteriskLogs {
             $pos = $this->astLog->obtenerPosicionMensaje();
             $s = $this->astLog->siguienteMensaje();
             if (is_null($s)) break;
-            // The first line read may be the tail of a message split by the offset
+            // La primera línea leída puede ser el final de un mensaje partido por el desplazamiento
             if (!(count($lineas) == 0 && $s !== '' && $s[0] != '[')) {
                 $lineas[] = self::parseLine($pos[1], $s, $sCadenaHighlight);
             }

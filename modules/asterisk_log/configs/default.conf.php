@@ -23,9 +23,9 @@
 global $arrConfModule;
         $arrConfModule['module_name'] = 'asterisk_log';
         $arrConfModule['templates_dir'] = 'themes';
-        // Asterisk log directory and candidate log base names, first one with
-        // data wins: issabelPBX logfiles seeds 'full'; a plain Asterisk 24
-        // logger.conf writes 'messages' (messages.log).
+        // Directorio de logs de Asterisk y nombres base candidatos de log, gana el primero con
+        // datos: logfiles de issabelPBX define 'full'; un logger.conf de Asterisk 24
+        // simple escribe 'messages' (messages.log).
         $arrConfModule['asterisk_log_dir'] = '/var/log/asterisk';
         $arrConfModule['asterisk_log_files'] = array('full', 'messages');
 ?>

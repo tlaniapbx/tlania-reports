@@ -1,23 +1,23 @@
 <?php
 /*
- * Regression test for the reports port (task R3): billing_rates.
+ * Prueba de regresión del port de reports (tarea R3): billing_rates.
  *
- * Covered:
- *  - libs/paloSantoBillingRates.class.php: rate id and LIMIT/OFFSET injection
- *    rejected (placeholders / integers), hidden digits bound.
- *  - index.php: CSRF token on create/edit/delete/import (rejected before any
- *    database write), CSV import with an explicit fgetcsv() escape argument
- *    (RFC 4180) and per-line validation, record validation.
+ * Cubierto:
+ *  - libs/paloSantoBillingRates.class.php: id de tarifa e inyección en LIMIT/OFFSET
+ *    rechazados (placeholders / enteros), dígitos ocultos enlazados.
+ *  - index.php: token CSRF en crear/editar/eliminar/importar (rechazado antes de cualquier
+ *    escritura en la base de datos), importación CSV con un argumento de escape explícito de fgetcsv()
+ *    (RFC 4180) y validación por línea, validación de registros.
  *
- * Module functions are extracted with token_get_all() and run against a fake
- * paloDB that records every statement, so no Issabel installation is needed.
+ * Las funciones de los módulos se extraen con token_get_all() y se ejecutan contra un
+ * paloDB falso que registra cada sentencia, de modo que no se necesita una instalación de Issabel.
  *
- * Usage: php tests/r3_rates_test.php
+ * Uso: php tests/r3_rates_test.php
  *        R3_REPO=<other checkout> php tests/r3_rates_test.php
  *        R3_FRAMEWORK=<framework html dir> php tests/r3_rates_test.php
- * Prints one PASS/FAIL line per assertion; exits 1 when any assertion fails.
- * Scratch files live in a fresh directory under the system temp dir and are
- * removed at exit.
+ * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
+ * Los archivos temporales viven en un directorio nuevo bajo el directorio temporal del sistema y se
+ * eliminan al salir.
  */
 
 error_reporting(E_ALL);
@@ -41,7 +41,7 @@ function check($name, $ok, $detail = '')
     if (!$ok) $failures++;
 }
 
-/* Run one group of checks; an uncaught error fails the group, not the run. */
+/* Ejecuta un grupo de comprobaciones; un error no capturado hace fallar el grupo, no la ejecución. */
 function section($name, callable $fn)
 {
     $GLOBALS['php_messages'] = array();
@@ -55,7 +55,7 @@ function section($name, callable $fn)
         implode("\n  ", $GLOBALS['php_messages']));
 }
 
-/* Source of a top-level function from $file (keyword to closing brace), or NULL. */
+/* Código fuente de una función de nivel superior de $file (desde la palabra clave hasta la llave de cierre), o NULL. */
 function extract_function($file, $name)
 {
     if (!is_file($file)) return NULL;
@@ -81,7 +81,7 @@ function extract_function($file, $name)
     return NULL;
 }
 
-/* Define the named functions of $file in this process; FALSE when one is missing. */
+/* Define en este proceso las funciones indicadas de $file; FALSE cuando falta alguna. */
 function load_functions($file, array $names)
 {
     $ok = TRUE;
@@ -98,7 +98,7 @@ function load_functions($file, array $names)
     return $ok;
 }
 
-/* Class source of $file without the opening tag, or NULL when absent. */
+/* Código fuente de la clase de $file sin la etiqueta de apertura, o NULL si no existe. */
 function load_class_file($file, $class)
 {
     if (class_exists($class, FALSE)) return TRUE;
@@ -113,13 +113,13 @@ function src($file) { return is_file($file) ? file_get_contents($file) : ''; }
 
 function _tr($s) { return $s; }
 
-/* Fake paloDB: records every statement and its parameters, answers from a queue. */
+/* paloDB falso: registra cada sentencia y sus parámetros, responde desde una cola. */
 class FakeDB
 {
     public $log = array();
     public $errMsg = '';
     public $connStatus = FALSE;
-    public $answers = array();   // regex => result
+    public $answers = array();   // regex => resultado
     function answer($sql)
     {
         foreach ($this->answers as $re => $res) if (preg_match($re, $sql)) return $res;
@@ -147,7 +147,7 @@ class FakeDB
     function getLastInsertId() { return 1; }
 }
 
-// Load translateDate() from the framework checkout
+// Cargar translateDate() desde el checkout del framework
 load_functions("$framework/libs/misc.lib.php", array('translateDate'));
 
 $br = "$repo/modules/billing_rates";
@@ -191,7 +191,7 @@ $fn = array('billingRatesEscape', 'billingRatesValidId', 'billingRatesCsrfToken'
     'billingRatesFormWrap', 'billingRatesValidateRecord', 'billingRatesParseCsv', 'obtainResultOperationRate',
     'getAction', 'create_rate', 'existPrefix', 'existName');
 
-// Stubs for what obtainResultOperationRate() renders afterwards
+// Stubs de lo que obtainResultOperationRate() renderiza después
 class FakeSmarty
 {
     public $vars = array();
@@ -231,14 +231,14 @@ section('billing_rates: CSRF', function () use ($br, $fn, $loaded) {
                 var_export($db->log, TRUE));
         }
     }
-    // Delete with the token reaches the database (rate closed, not removed)
+    // Eliminar con el token llega a la base de datos (tarifa cerrada, no borrada)
     $_POST = array('delete' => '1', 'id' => '3', 'billing_rates_csrf' => $t1);
     $db = new FakeDB(); $db2 = new FakeDB(); $db3 = new FakeDB();
     $out = obtainResultOperationRate(new FakeSmarty(), 'billing_rates', '', $db, $db2, $db3, array());
     $closed = FALSE;
     foreach ($db->log as $q) if (strpos($q[0], "estado='desactivo', fecha_cierre=?") !== FALSE && end($q[1]) === '3') $closed = TRUE;
     check('delete with the session token: closes rate 3', $out === 'REPORT' && $closed, var_export($db->log, TRUE));
-    // Bad id with a valid token: no write
+    // Id inválido con un token válido: sin escritura
     $_POST = array('delete' => '1', 'id' => '3 OR 1=1', 'billing_rates_csrf' => $t1);
     $db = new FakeDB();
     obtainResultOperationRate(new FakeSmarty(), 'billing_rates', '', $db, $db2, $db3, array());

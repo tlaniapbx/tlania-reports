@@ -34,7 +34,7 @@ function _moduleContent(&$smarty, $module_name)
     require_once "modules/$module_name/libs/ringgroup.php";
     require_once "modules/$module_name/libs/queues.php";
 
-    //include module files
+    //incluir archivos del módulo
     include_once "modules/$module_name/configs/default.conf.php";
 
     load_language_module($module_name);
@@ -43,12 +43,12 @@ function _moduleContent(&$smarty, $module_name)
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
 
-    //folder path for custom templates
+    //ruta de las plantillas personalizadas
     $base_dir=dirname($_SERVER['SCRIPT_FILENAME']);
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
     
-    //Filter local channels ;2 from channel field
+    //Filtrar los canales locales ;2 del campo channel
     $filterLocalChannel = true;
 
     // DSN para consulta de cdrs
@@ -264,8 +264,8 @@ function _moduleContent(&$smarty, $module_name)
     // Valores de filtrado que no se seleccionan mediante filtro
     if (!$bPuedeVerTodos) $paramFiltro['extension'] = $extension;
 
-    // Ejecutar el borrado, si se ha validado. The response body is empty on
-    // success and the error message otherwise (javascript.js shows it).
+    // Ejecutar el borrado, si se ha validado. El cuerpo de la respuesta está vacío si hay
+    // éxito y es el mensaje de error en otro caso (javascript.js lo muestra).
     if (isset($_POST['delete'])) {
         die(cdrreportDeleteCDRs($oCDR, $paramFiltro, $bPuedeBorrar, $_POST));
     }
@@ -347,8 +347,8 @@ function _moduleContent(&$smarty, $module_name)
     $smarty->assign("FILTER_SHOW", _tr("Show Filter"));
     $smarty->assign("FILTER_MSG",  $MsgFilter);
     $smarty->assign("Filter",      _tr("Filter"));
-    // DataTables translation: only languages with a lang/datatables.<lang>.json
-    // file; anything else falls back to English instead of a 404.
+    // Traducción de DataTables: solo los idiomas con un archivo lang/datatables.<lang>.json;
+    // cualquier otro recurre al inglés en lugar de un 404.
     $lang = get_language();
     if (!is_file(__DIR__."/lang/datatables.$lang.json")) $lang = 'en';
     $smarty->assign("LANG",$lang);
@@ -363,7 +363,7 @@ function _moduleContent(&$smarty, $module_name)
     return $content;
 }
 
-// Per-session token that the CDR delete request must send back (CSRF protection)
+// Token por sesión que la solicitud de borrado de CDR debe devolver (protección CSRF)
 function cdrreportCsrfToken()
 {
     if (!isset($_SESSION['cdrreport_csrf']) || !is_string($_SESSION['cdrreport_csrf']) || strlen($_SESSION['cdrreport_csrf']) < 32) {
@@ -380,12 +380,12 @@ function cdrreportCsrfValid($token)
 }
 
 /**
- * Delete the CDRs listed in $post['UIDsList'] (comma separated uniqueids)
- * that also match the filter $paramFiltro (date range, extension of a user
- * without reportany). Only a POST request with the session CSRF token and
- * the deleteany privilege deletes anything.
+ * Elimina los CDR listados en $post['UIDsList'] (uniqueids separados por coma)
+ * que además coincidan con el filtro $paramFiltro (rango de fechas, extensión de un usuario
+ * sin reportany). Solo una solicitud POST con el token CSRF de sesión y
+ * el privilegio deleteany elimina algo.
  *
- * @return string   '' on success, or the error message
+ * @return string   '' si hay éxito, o el mensaje de error
  */
 function cdrreportDeleteCDRs($oCDR, $paramFiltro, $bPuedeBorrar, $post)
 {
@@ -409,7 +409,7 @@ function cdrreportDeleteCDRs($oCDR, $paramFiltro, $bPuedeBorrar, $post)
     return '';
 }
 
-/* May the user see the CEL events of the call $uniqueid? */
+/* ¿Puede el usuario ver los eventos CEL de la llamada $uniqueid? */
 function cdrreportCanViewCall($oCDR, $uniqueid, $bPuedeVerTodos, $extension)
 {
     if (!is_string($uniqueid) || $uniqueid === '' || strpos($uniqueid, ',') !== FALSE) return FALSE;
@@ -425,9 +425,9 @@ function cdrreportEscape($s)
 }
 
 /**
- * Rows for the DataTables grid from the paloSantoCDR::listarCDRs() rows.
- * DataTables renders cells as HTML: every CDR field is escaped here, only the
- * status markup and the CEL link are HTML.
+ * Filas para el grid de DataTables a partir de las filas de paloSantoCDR::listarCDRs().
+ * DataTables renderiza las celdas como HTML: todo campo de CDR se escapa aquí, solo el
+ * marcado de estado y el enlace CEL son HTML.
  */
 function cdrreportFormatRows($cdrs, $timeInSecs, $showCel)
 {
@@ -469,7 +469,7 @@ function cdrreportFormatRows($cdrs, $timeInSecs, $showCel)
         $arrTmp[11] = cdrreportEscape($value[16]); // did
 
         if ($showCel) {
-            // JS string literal inside an HTML attribute
+            // Literal de cadena JS dentro de un atributo HTML
             $jsUid = cdrreportEscape(json_encode((string)$value[6], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE));
             $arrTmp[12] = '<a onclick="showCel('.$jsUid.')"> <span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span> </a>';
         }
@@ -478,7 +478,7 @@ function cdrreportFormatRows($cdrs, $timeInSecs, $showCel)
     return $arrData;
 }
 
-/* JSON that is safe inside an inline <script> block */
+/* JSON seguro dentro de un bloque <script> en línea */
 function cdrreportJsonForScript($data)
 {
     $json = json_encode(is_array($data) ? $data : array(),
@@ -486,7 +486,7 @@ function cdrreportJsonForScript($data)
     return ($json === FALSE) ? '[]' : $json;
 }
 
-/* CEL rows for paloSantoGrid, which prints cells as HTML */
+/* Filas CEL para paloSantoGrid, que imprime las celdas como HTML */
 function cdrreportCelRows($rows)
 {
     $arrData = array();

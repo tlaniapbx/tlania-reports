@@ -1,7 +1,7 @@
 <?php
-/* asterisk_log: LogParser_Full constructor, Asterisk 24 dateformat with
- * milliseconds, rotated *.gz skipped, full/messages fallback, escaping of
- * log lines and of the search term. Run: php tests/r2_logparser_test.php */
+/* asterisk_log: constructor de LogParser_Full, dateformat de Asterisk 24 con
+ * milisegundos, *.gz rotados omitidos, alternativa full/messages, escape de
+ * líneas de log y del término de búsqueda. Ejecutar: php tests/r2_logparser_test.php */
 error_reporting(E_ALL);
 $root = getenv('R2_ROOT') ? getenv('R2_ROOT') : dirname(__DIR__);
 $GLOBALS['r2_notices'] = array();
@@ -22,20 +22,20 @@ $dir = $tmp.'/r2_logs_'.getmypid();
 $dir2 = $dir.'/only_messages';
 @mkdir($dir2, 0700, TRUE);
 
-// Live file: Asterisk 24 with dateformat=%F %T.%3q, multi-line message
+// Archivo activo: Asterisk 24 con dateformat=%F %T.%3q, mensaje multilínea
 file_put_contents("$dir/full",
     "[2026-11-15 10:00:00.123] VERBOSE[101][C-00000001] pbx.c: Executing [s@macro-dial-one:1] Gosub(\"PJSIP/1001-00000001\")\n".
     "[2026-11-15 10:00:01.456] NOTICE[102]: res_pjsip/pjsip_distributor.c:676 log_failed_request: Request 'INVITE' from '\"<script>alert(1)</script>\" <sip:1001@10.0.0.1>' failed\n".
     "  continuation <b>line</b>\n".
     "[2026-11-16 08:00:00.000] WARNING[103] chan_pjsip.c: User-Agent <img src=x onerror=alert(2)>\n");
 touch("$dir/full", time());
-// Rotated file, default dateformat
+// Archivo rotado, dateformat por defecto
 file_put_contents("$dir/full.1", "[Nov 14 09:00:00] VERBOSE[100] asterisk.c: Asterisk started\n");
 touch("$dir/full.1", time() - 86400);
-// Compressed rotation must be skipped (its date is unique)
+// La rotación comprimida debe omitirse (su fecha es única)
 file_put_contents("$dir/full.2.gz", gzencode("[2026-01-01 00:00:00] VERBOSE[1] old.c: compressed\n"));
 touch("$dir/full.2.gz", time() - 2 * 86400);
-// Unrelated file with the same prefix must be ignored
+// Un archivo no relacionado con el mismo prefijo debe ignorarse
 file_put_contents("$dir/full_backup", "[2025-05-05 05:05:05] VERBOSE[1] x.c: unrelated\n");
 // messages fallback
 file_put_contents("$dir2/messages.log", "[2026-11-15 11:00:00.000] NOTICE[5] res_pjsip.c: only messages\n");
@@ -65,7 +65,7 @@ $p2 = new LogParser_Full($dir2, array('full', 'messages'));
 check($p2->listarFechas() == array('2026-11-15'), 'falls back to messages.log when full is absent');
 check(method_exists($p2, 'nombreLog') && $p2->nombreLog() === 'messages', 'reports the log name used');
 
-// Reading and escaping
+// Lectura y escape
 $pLogs = new paloSantoAsteriskLogs($dir, array('full', 'messages'));
 $lineas = $pLogs->ObtainAsteriskLogs(100000, 0, '2026-11-15', '<script>');
 check(count($lineas) == 2, 'two messages on 2026-11-15 (continuation joined)');
@@ -85,7 +85,7 @@ $s = '';
 foreach ($hl as $l) $s .= $l['linea'];
 check(strpos($s, '<script>') === FALSE, 'markup in the search term is never injected');
 
-// Offsets out of range and unknown dates are safe
+// Los desplazamientos fuera de rango y las fechas desconocidas son seguros
 check($pLogs->ObtainAsteriskLogs(1000, 99999999, '2026-11-15') === array(), 'offset beyond the data returns nothing');
 check($pLogs->ObtainAsteriskLogs(1000, 0, '1999-01-01') === array(), 'unknown date returns nothing');
 $p->posicionarMensaje('2026-11-15', 0);

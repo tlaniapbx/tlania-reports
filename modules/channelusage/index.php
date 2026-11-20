@@ -22,12 +22,12 @@
   $Id: index.php, Thu 13 May 2021 06:40:42 PM EDT, nicolas@issabel.com
 */
 
-/* Chart.js 4 (libs/js/chart.js, see charts.tpl) draws the graph client side; JpGraph is not
- * used by this module. */
+/* Chart.js 4 (libs/js/chart.js, ver charts.tpl) dibuja el gráfico en el cliente; este módulo no
+ * usa JpGraph. */
 
 /**
- * Samples of the first line of sampler graph $id: timestamps in ms when
- * $getTime == 1, values otherwise. Empty when there are not enough samples.
+ * Muestras de la primera línea del gráfico de muestreo $id: marcas de tiempo en ms cuando
+ * $getTime == 1, valores en otro caso. Vacío cuando no hay suficientes muestras.
  */
 function channelusage_getData($id, $getTime = 0)
 {
@@ -46,7 +46,7 @@ function channelusage_getData($id, $getTime = 0)
 
 function _moduleContent(&$smarty, $module_name) {
 
-    //include module files
+    //incluir archivos del módulo
     include_once "modules/$module_name/configs/default.conf.php";
     include_once "modules/$module_name/libs/paloSantoChannelUsage.class.php";
 
@@ -57,7 +57,7 @@ function _moduleContent(&$smarty, $module_name) {
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
 
-    //folder path for custom templates
+    //ruta de las plantillas personalizadas
     $base_dir=dirname($_SERVER['SCRIPT_FILENAME']);
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];

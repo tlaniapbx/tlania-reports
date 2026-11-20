@@ -9,8 +9,8 @@
  * exceder el límite de memoria de PHP.
  *
  * Esta clase conoce de la rotación de archivos de log, y considera todos
- * los archivos con el patrón full.N además del archivo full. Rotated files
- * compressed by logrotate (*.gz) are skipped.
+ * los archivos con el patrón full.N además del archivo full. Los archivos rotados
+ * comprimidos por logrotate (*.gz) se omiten.
  */
 class LogParser_Full
 {
@@ -24,12 +24,12 @@ class LogParser_Full
 	private $_sLogName = NULL;
 
 	/**
-	 * Returns the uncompressed log files for base name $sName inside $sRuta,
-	 * oldest first: name, name.log, and rotated name.N / name-YYYYMMDD
-	 * (with or without .log). Compressed rotations (*.gz, *.xz...) and any
-	 * other file are skipped. Names with path components are rejected.
+	 * Devuelve los archivos de log sin comprimir para el nombre base $sName dentro de $sRuta,
+	 * del más antiguo al más reciente: name, name.log, y las rotaciones name.N / name-YYYYMMDD
+	 * (con o sin .log). Las rotaciones comprimidas (*.gz, *.xz...) y cualquier
+	 * otro archivo se omiten. Los nombres con componentes de ruta se rechazan.
 	 *
-	 * @return array List of paths, empty if none or the name is invalid
+	 * @return array Lista de rutas, vacía si no hay ninguna o el nombre es inválido
 	 */
 	static function listarArchivosLog($sRuta, $sName)
 	{
@@ -48,7 +48,7 @@ class LogParser_Full
 			if (!is_file($sPath) || !is_readable($sPath)) continue;
 			$lista[] = $sPath;
 		}
-		// Oldest first: by modification time, then rotation suffix descending
+		// Del más antiguo al más reciente: por fecha de modificación, luego por sufijo de rotación descendente
 		usort($lista, function ($a, $b) {
 			$ma = (int)@filemtime($a);
 			$mb = (int)@filemtime($b);
@@ -59,10 +59,10 @@ class LogParser_Full
 	}
 
 	/**
-	 * @param string       $sRuta   Log directory
-	 * @param string|array $pattern Log base name, or list of candidate base
-	 *                              names; the first one with non-empty files
-	 *                              is used (e.g. array('full', 'messages')).
+	 * @param string       $sRuta   Directorio de logs
+	 * @param string|array $pattern Nombre base del log, o lista de nombres base
+	 *                              candidatos; se usa el primero con archivos
+	 *                              no vacíos (p. ej. array('full', 'messages')).
 	 */
 	function __construct($sRuta = '/var/log/asterisk', $pattern = 'full')
 	{
@@ -73,8 +73,8 @@ class LogParser_Full
 		$this->_hArchivo = NULL;
 		$this->_sNombreArchivo = NULL;
 
-		/* Rotated files are older than the live file; every uncompressed
-		   file of the chosen base name is indexed by date. */
+		/* Los archivos rotados son más antiguos que el archivo activo; cada archivo
+		   sin comprimir del nombre base elegido se indexa por fecha. */
 		$listaArchivos = array();
 		foreach ((is_array($pattern) ? $pattern : array($pattern)) as $sName) {
 			$candidatos = array();
@@ -249,7 +249,7 @@ class LogParser_Full
 	 * @return array	Lista de las fechas disponibles
 	 */
 	/**
-	 * Base name of the log being read ('full', 'messages'...), NULL if none.
+	 * Nombre base del log que se lee ('full', 'messages'...), NULL si no hay.
 	 */
 	function nombreLog()
 	{

@@ -20,7 +20,7 @@
   | The Initial Developer of the Original Code is PaloSanto Solutions    |
   +----------------------------------------------------------------------+
   $Id: index.php,v 1.1 2011-04-25 09:04:41 Eduardo Cueva ecueva@palosanto.com Exp $ */
-//include issabel framework
+//incluir el framework de issabel
 include_once "libs/paloSantoGrid.class.php";
 include_once "libs/paloSantoForm.class.php";
 include_once "libs/paloSantoConfig.class.php";
@@ -28,7 +28,7 @@ require_once "libs/misc.lib.php";
 
 function _moduleContent(&$smarty, $module_name)
 {
-    //include module files
+    //incluir archivos del módulo
     include_once "modules/$module_name/configs/default.conf.php";
     include_once "modules/$module_name/libs/paloSantoMissedCalls.class.php";
 
@@ -41,7 +41,7 @@ function _moduleContent(&$smarty, $module_name)
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
 
-    //folder path for custom templates
+    //ruta de las plantillas personalizadas
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
 
@@ -87,7 +87,7 @@ function reportMissedCalls($smarty, $module_name, $local_templates_dir, &$pDB, $
 
     $pCallingReport = new paloSantoMissedCalls($pDB);
     $oFilterForm  = new paloForm($smarty, createFieldFilter());
-    // Only fixed column names reach the SQL layer
+    // Solo nombres de columna fijos llegan a la capa SQL
     $filter_field = paloSantoMissedCalls::sanitizeFilterField(getParameter("filter_field"));
     $filter_value = paloSantoMissedCalls::sanitizeFilterValue(getParameter("filter_value"));
     if (is_null($filter_field)) {
@@ -99,11 +99,11 @@ function reportMissedCalls($smarty, $module_name, $local_templates_dir, &$pDB, $
     $date_start   = getParameter("date_start");
     $date_end     = getParameter("date_end");
 
-    //begin grid parameters
+    //inicio de los parámetros del grid
     $oGrid  = new paloSantoGrid($smarty);
     $oGrid->setTitle(_tr("Missed Calls"));
-    $oGrid->pagingShow(true); // show paging section.
-    $oGrid->enableExport();   // enable export.
+    $oGrid->pagingShow(true); // mostrar la sección de paginación.
+    $oGrid->enableExport();   // habilitar la exportación.
     $oGrid->setNameFile_Export(_tr("Missed Calls"));
 
     $url = array(
@@ -147,8 +147,8 @@ function reportMissedCalls($smarty, $module_name, $local_templates_dir, &$pDB, $
         $filter_field, $filter_value, $sExtension);
 
     if($oGrid->isExportAction()){
-        $limit  = $total; // max number of rows.
-        $offset = 0;      // since the start.
+        $limit  = $total; // máximo de filas.
+        $offset = 0;      // desde el inicio.
         $arrResult = $pCallingReport->getCallingReport($date_start_format, $date_end_format,
             $filter_field, $filter_value, $sExtension);
         $arrData = $pCallingReport->showDataReport($arrResult, $total);
@@ -171,7 +171,7 @@ function reportMissedCalls($smarty, $module_name, $local_templates_dir, &$pDB, $
         $oGrid->setTotal($size);
         $offset = $oGrid->calculateOffset(); //echo $size." : ".$offset;
         $arrResult = $pCallingReport->getDataByPagination($arrData, $limit, $offset);
-        // Caller ID numbers come from the network: escape for the HTML grid
+        // Los números de Caller ID vienen de la red: escapar para el grid HTML
         foreach ($arrResult as &$row) {
             foreach ($row as &$cell) {
                 $cell = htmlspecialchars((string)$cell, ENT_QUOTES, 'UTF-8');
@@ -182,15 +182,15 @@ function reportMissedCalls($smarty, $module_name, $local_templates_dir, &$pDB, $
         $oGrid->setData($arrResult);
     }
 
-    //begin section filter
+    //inicio de la sección de filtro
 
     $smarty->assign("SHOW", _tr("Show"));
     $htmlFilter  = $oFilterForm->fetchForm("$local_templates_dir/filter.tpl","",$_POST);
-    //end section filter
+    //fin de la sección de filtro
 
     $oGrid->showFilter(trim($htmlFilter));
     $content = $oGrid->fetchGrid();
-    //end grid parameters
+    //fin de los parámetros del grid
 
     return $content;
 }

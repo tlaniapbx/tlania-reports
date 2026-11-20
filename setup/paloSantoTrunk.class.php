@@ -127,12 +127,12 @@ class paloTrunk {
     }
 
     /**
-     * Method to parse chan_dahdi file and resolve his group to trunks
+     * Método para analizar el archivo chan_dahdi y resolver su grupo a troncales
      *
-     * @param    string $chan_dahdi_file     chan_dahdi configuration file
-     * @callback array  $grupos          group list
+     * @param    string $chan_dahdi_file     archivo de configuración chan_dahdi
+     * @callback array  $grupos          lista de grupos
      *
-     * @return   array  $troncales       array with resolved group
+     * @return   array  $troncales       array con el grupo resuelto
      */
 
     function getExtendedTrunksBill(&$grupos, $chan_dahdi_file='/etc/asterisk/chan_dahdi.conf')

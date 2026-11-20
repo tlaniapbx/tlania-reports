@@ -45,17 +45,17 @@ class paloSantoMissedCalls{
         }
     }
 
-    /* Columns accepted by the source/destination filter. The value is never
-     * interpolated unless it is in this list. */
+    /* Columnas aceptadas por el filtro de origen/destino. El valor nunca se
+     * interpola a menos que esté en esta lista. */
     static $allowedFilterFields = array('src', 'dst');
 
-    /* Applications (upper case) whose CDR rows take part in the report. With
-     * the Gosub-based issabelPBX dialplan the bridged CDR keeps lastapp Dial;
-     * ring groups dial Local channels (lastapp Dial); queues keep Queue. */
+    /* Aplicaciones (en mayúsculas) cuyas filas de CDR participan en el reporte. Con
+     * el dialplan de issabelPBX basado en Gosub, el CDR con puente conserva lastapp Dial;
+     * los ring groups marcan canales Local (lastapp Dial); las colas conservan Queue. */
     static $reportApps = array('DIAL', 'HANGUP', 'VOICEMAIL', 'QUEUE');
 
     /**
-     * Returns the filter field if it is an allowed column name, NULL otherwise.
+     * Devuelve el campo de filtro si es un nombre de columna permitido, NULL en otro caso.
      */
     static function sanitizeFilterField($filter_field)
     {
@@ -64,8 +64,8 @@ class paloSantoMissedCalls{
     }
 
     /**
-     * The filter value as a string; anything else (an array from
-     * filter_value[]=x, NULL) is an empty filter.
+     * El valor del filtro como cadena; cualquier otra cosa (un array de
+     * filter_value[]=x, NULL) es un filtro vacío.
      */
     static function sanitizeFilterValue($filter_value)
     {
@@ -73,8 +73,8 @@ class paloSantoMissedCalls{
     }
 
     /**
-     * Builds the WHERE fragment and parameters for the source/destination
-     * filter and the viewany restriction. The table alias prefixes columns.
+     * Construye el fragmento WHERE y los parámetros del filtro de origen/destino
+     * y la restricción viewany. El alias de la tabla prefija las columnas.
      */
     private function _buildConditions($alias, $filter_field, $filter_value, $sExtension, $withFilter = TRUE)
     {
@@ -102,10 +102,10 @@ class paloSantoMissedCalls{
         return "UPPER(TRIM({$p}lastapp)) IN ('".implode("','", self::$reportApps)."')";
     }
 
-    /* SQL condition for a call that was answered by a person: Dial or Queue
-     * answered with billable time and bridged to a channel (dstchannel set).
-     * A Dial answered by voicemail has no dstchannel and is not a success.
-     * COALESCE keeps the condition TRUE/FALSE (never NULL) so NOT() works. */
+    /* Condición SQL para una llamada que contestó una persona: Dial o Queue
+     * contestado con tiempo facturable y con puente a un canal (dstchannel definido).
+     * Un Dial contestado por el buzón de voz no tiene dstchannel y no es un éxito.
+     * COALESCE mantiene la condición TRUE/FALSE (nunca NULL) para que NOT() funcione. */
     private function _successCondition($alias)
     {
         $p = ($alias == '') ? '' : "$alias.";
@@ -113,12 +113,12 @@ class paloSantoMissedCalls{
             " AND UPPER(TRIM({$p}lastapp)) IN ('DIAL', 'QUEUE') AND COALESCE({$p}dstchannel, '') <> '')";
     }
 
-    /* SQL condition excluding the member legs of a call: a Local/...;2 channel
-     * whose ;1 side was dialed by another CDR row in the range (queue members
-     * through Local/x@from-queue, ring group "#" members through
-     * Local/x@from-internal). The caller's own rows already stand for the
-     * call. A Local ;2 that nobody dialed (Originate) is a real caller.
-     * Parameters: the date range, twice. */
+    /* Condición SQL que excluye las patas de miembros de una llamada: un canal Local/...;2
+     * cuyo lado ;1 fue marcado por otra fila de CDR en el rango (miembros de cola
+     * mediante Local/x@from-queue, miembros de ring group "#" mediante
+     * Local/x@from-internal). Las filas propias del llamante ya representan la
+     * llamada. Un Local ;2 que nadie marcó (Originate) es un llamante real.
+     * Parámetros: el rango de fechas, dos veces. */
     private function _notMemberLegCondition($alias)
     {
         $p = ($alias == '') ? 'cdr.' : "$alias.";
@@ -127,9 +127,9 @@ class paloSantoMissedCalls{
             " AND leg.dstchannel = CONCAT(SUBSTR({$p}channel, 1, LENGTH({$p}channel) - 2), ';1')))";
     }
 
-    /* Columns that identify one call attempt: a call that rings several
-     * members (queue, ring group) leaves one row per member on the caller's
-     * channel; they count once. */
+    /* Columnas que identifican un intento de llamada: una llamada que suena en varios
+     * miembros (cola, ring group) deja una fila por miembro en el canal del
+     * llamante; cuentan una sola vez. */
     private function _attemptGroup($alias)
     {
         $p = ($alias == '') ? '' : "$alias.";
@@ -156,8 +156,8 @@ class paloSantoMissedCalls{
 
     function getCallingReport($date_start, $date_end, $filter_field, $filter_value, $sExtension)
     {
-        // Successful calls are restricted only by extension: a success in
-        // either direction resets the failure count for the pair.
+        // Las llamadas exitosas se restringen solo por extensión: un éxito en
+        // cualquier dirección reinicia el conteo de fallos del par.
         list($succCond, $succParam) = $this->_buildConditions('', $filter_field, $filter_value, $sExtension, FALSE);
         list($mainCond, $mainParam) = $this->_buildConditions('cdr', $filter_field, $filter_value, $sExtension);
         $succWhere = (count($succCond) > 0) ? ' AND '.implode(' AND ', $succCond) : '';
@@ -173,7 +173,7 @@ class paloSantoMissedCalls{
             $mainParam, array($date_start, $date_end), array($date_start, $date_end),
             array($date_start, $date_end), $succParam);
 
-        // UNION is required because MySQL lacks FULL OUTER JOIN
+        // UNION es necesario porque MySQL carece de FULL OUTER JOIN
         $sql = <<<SQL_MISSING_CALLS
 (SELECT
     cdr.calldate,
@@ -229,9 +229,9 @@ SQL_MISSING_CALLS;
     }
 
     /**
-     * Classifies one CDR row. Returns NULL when the call was answered by a
-     * person, otherwise the untranslated failure cause. Application and
-     * disposition comparisons are case-insensitive.
+     * Clasifica una fila de CDR. Devuelve NULL cuando la llamada fue contestada por una
+     * persona, en otro caso la causa de fallo sin traducir. Las comparaciones de aplicación y
+     * disposición no distinguen mayúsculas.
      */
     static function classifyCall($lastapp, $disposition, $billsec, $dstchannel = '')
     {
@@ -249,11 +249,11 @@ SQL_MISSING_CALLS;
             return 'NO ANSWER';
         }
         if ($lastapp == 'QUEUE') {
-            // Queue answered the caller (music on hold) but no agent took it
+            // La cola contestó al llamante (música en espera) pero ningún agente la tomó
             return 'NO ANSWER';
         }
         if (($lastapp == 'HANGUP' || $lastapp == 'VOICEMAIL' || $lastapp == 'DIAL') && $billsec > 0 && $disposition == 'ANSWERED') {
-            // Dial answered with no bridged channel: picked up by voicemail
+            // Dial contestado sin canal con puente: atendido por el buzón de voz
             return 'NO ANSWER - VOICEMAIL';
         }
         return ($disposition == '') ? 'UNKNOWN' : $disposition;

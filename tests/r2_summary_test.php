@@ -1,7 +1,7 @@
 <?php
-/* summary_by_extension: Top 10 popup drawn by Chart.js from JSON built
- * server side, no JpGraph, DSN via generarDSNSistema.
- * Run: php tests/r2_summary_test.php */
+/* summary_by_extension: popup Top 10 dibujado por Chart.js desde JSON construido
+ * del lado del servidor, sin JpGraph, DSN mediante generarDSNSistema.
+ * Ejecutar: php tests/r2_summary_test.php */
 error_reporting(E_ALL);
 $root = getenv('R2_ROOT') ? getenv('R2_ROOT') : dirname(__DIR__);
 $GLOBALS['r2_notices'] = array();
@@ -16,7 +16,7 @@ function check($cond, $msg) {
     if (!$cond) $fails++;
 }
 function _tr($s) { return $s; }
-// Same output as the framework's construirURL(): pairs joined with &amp;
+// Misma salida que construirURL() del framework: pares unidos con &amp;
 function construirURL($a, $x = array()) {
     $kv = array();
     foreach ($a as $k => $v) if (!is_null($v)) $kv[] = urlencode($k).'='.urlencode($v);
@@ -42,7 +42,7 @@ check(strpos($index, "generarDSNSistema('asteriskuser', 'asteriskcdrdb')") !== F
     && strpos($index, 'AMPDBPASS') === FALSE, 'CDR DSN built with generarDSNSistema');
 check(!is_file("$root/modules/summary_by_extension/themes/default/js/Chart.js"), 'no Chart.js copy in the module (framework libs/js/chart.js)');
 
-// The framework libraries index.php include_once are not needed here.
+// Las bibliotecas del framework que index.php incluye con include_once no se necesitan aquí.
 $stub = (getenv('R2_SCRATCH') ? getenv('R2_SCRATCH') : sys_get_temp_dir()).'/r2_stub_'.getmypid();
 @mkdir("$stub/libs", 0700, TRUE);
 foreach (array('paloSantoGrid.class.php', 'paloSantoForm.class.php', 'misc.lib.php') as $f)

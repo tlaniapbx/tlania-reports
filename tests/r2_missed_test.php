@@ -1,7 +1,7 @@
 <?php
-/* missed_calls: filter_field allowlist, viewany restriction, lastapp
- * classification. Run: php tests/r2_missed_test.php (R2_ROOT overrides the
- * repository root, used to run the test against another tree). */
+/* missed_calls: lista de permitidos de filter_field, restricción viewany, clasificación
+ * de lastapp. Ejecutar: php tests/r2_missed_test.php (R2_ROOT sobrescribe la
+ * raíz del repositorio, usado para ejecutar la prueba contra otro árbol). */
 error_reporting(E_ALL);
 $root = getenv('R2_ROOT') ? getenv('R2_ROOT') : dirname(__DIR__);
 $GLOBALS['r2_notices'] = array();
@@ -36,7 +36,7 @@ require_once "$root/modules/missed_calls/libs/paloSantoMissedCalls.class.php";
 $ds = '2026-11-01 00:00:00';
 $de = '2026-11-30 23:59:59';
 
-// filter_field allowlist
+// lista de permitidos de filter_field
 $db = new FakeDB();
 $pMC = new paloSantoMissedCalls($db);
 $pMC->getNumCallingReport($ds, $de, "src = 1 OR 1=1 -- ", '100', '');
@@ -52,7 +52,7 @@ check(method_exists('paloSantoMissedCalls', 'sanitizeFilterField')
     && is_null(paloSantoMissedCalls::sanitizeFilterField('calldate'))
     && is_null(paloSantoMissedCalls::sanitizeFilterField(array('src'))),
     'sanitizeFilterField accepts only src/dst');
-// a valid filter still applies
+// un filtro válido sigue aplicándose
 $db->queries = array();
 $pMC->getNumCallingReport($ds, $de, 'src', '10', '');
 check(strpos($db->queries[0][0], 'src LIKE ?') !== FALSE && in_array('10%', $db->queries[0][1], TRUE),
@@ -76,10 +76,10 @@ $pMC->getCallingReport($ds, $de, '', '', '');
 check(!in_array('1001', $db->queries[0][1], TRUE) && substr_count($db->queries[0][0], '?') == count($db->queries[0][1]),
     'admin (empty extension) query is not restricted');
 
-// lastapp classification table
+// tabla de clasificación de lastapp
 if (method_exists('paloSantoMissedCalls', 'classifyCall')) {
     $table = array(
-        // lastapp, disposition, billsec, dstchannel, expected
+        // lastapp, disposition, billsec, dstchannel, esperado
         array('Dial', 'ANSWERED', 30, 'PJSIP/1002-0001', NULL),
         array('dial', 'answered', 30, 'PJSIP/1002-0001', NULL),
         array('Dial', 'NO ANSWER', 0, 'PJSIP/1002-0001', 'NO ANSWER'),
@@ -93,7 +93,7 @@ if (method_exists('paloSantoMissedCalls', 'classifyCall')) {
         array('Queue', 'NO ANSWER', 0, '', 'NO ANSWER'),
         array('Dial', 'FAILED', 0, '', 'FAILED'),
         array('Dial', 'CONGESTION', 0, '', 'CONGESTION'),
-        // answered by voicemail: Dial bridged to no channel
+        // contestada por el buzón de voz: Dial con puente a ningún canal
         array('Dial', 'ANSWERED', 15, '', 'NO ANSWER - VOICEMAIL'),
         array('Dial', 'ANSWERED', 15, NULL, 'NO ANSWER - VOICEMAIL'),
     );
@@ -105,7 +105,7 @@ if (method_exists('paloSantoMissedCalls', 'classifyCall')) {
     check(FALSE, 'classifyCall exists');
 }
 
-// showDataReport end to end: rows as returned by the query (upper-cased)
+// showDataReport de extremo a extremo: filas tal como las devuelve la consulta (en mayúsculas)
 $rows = array(
     array('calldate' => '2026-11-10 10:05:00', 'src' => '1001', 'dst' => '1002', 'lastapp' => 'DIAL',
         'lastdata' => '', 'billsec' => 0, 'disposition' => 'NO ANSWER', 'dstchannel' => 'PJSIP/1002-1', 'maxcalldate' => NULL),
@@ -121,20 +121,20 @@ check(isset($report[1]) && $report[1][5] == 'NO ANSWER', 'abandoned queue call i
 $page = $pMC->getDataByPagination(range(0, 44), 20, 20);
 check($page === range(20, 39), 'getDataByPagination returns exactly the requested page');
 
-// End to end on SQLite with the CDR rows seen live: three failed calls
-// 1001->1002, then one answered by the voicemail of 1002. The voicemail call
-// is not a successful contact, so the failures stay in the report.
+// De extremo a extremo en SQLite con las filas de CDR vistas en vivo: tres llamadas fallidas
+// 1001->1002, luego una contestada por el buzón de voz de 1002. La llamada al buzón de voz
+// no es un contacto exitoso, así que los fallos permanecen en el reporte.
 class SQLiteCDR {
     var $errMsg = '';
     var $pdo;
     function __construct() {
-        // Pdo\Sqlite on PHP >= 8.4 (sqliteCreateFunction is deprecated in 8.5)
+        // Pdo\Sqlite en PHP >= 8.4 (sqliteCreateFunction está obsoleto en 8.5)
         $this->pdo = method_exists('PDO', 'connect') ? PDO::connect('sqlite::memory:') : new PDO('sqlite::memory:');
         $this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $ucase = function ($s) { return is_null($s) ? NULL : strtoupper($s); };
         if (method_exists($this->pdo, 'createFunction')) $this->pdo->createFunction('UCASE', $ucase, 1);
         else $this->pdo->sqliteCreateFunction('UCASE', $ucase, 1);
-        // MariaDB IF(); built into SQLite only since 3.48 (AlmaLinux 10 ships older)
+        // IF() de MariaDB; integrado en SQLite solo desde 3.48 (AlmaLinux 10 trae una más antigua)
         $if = function ($c, $a, $b) { return $c ? $a : $b; };
         if (method_exists($this->pdo, 'createFunction')) $this->pdo->createFunction('IF', $if, 3);
         else $this->pdo->sqliteCreateFunction('IF', $if, 3);
@@ -145,7 +145,7 @@ class SQLiteCDR {
         $st = $this->pdo->prepare('INSERT INTO cdr VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
         $st->execute($row);
     }
-    // MySQL "(SELECT ...) UNION (SELECT ...)" -> SQLite compound select
+    // MySQL "(SELECT ...) UNION (SELECT ...)" -> select compuesto de SQLite
     function fetchTable($sql, $assoc = FALSE, $param = array()) {
         $sql = preg_replace('/^\s*\(\s*SELECT/', 'SELECT', $sql);
         $sql = preg_replace('/\)\s*UNION\s*\(/', ' UNION ', $sql);
@@ -165,7 +165,7 @@ $rows = $pLive->getCallingReport('2026-11-16 00:00:00', '2026-11-16 23:59:59', '
 $report = $pLive->showDataReport($rows);
 check(count($report) == 1 && $report[0][4] == 4 && $report[0][5] == 'NO ANSWER - VOICEMAIL',
     'voicemail-answered Dial does not hide earlier failures (got '.json_encode($report).')');
-// a call really answered by 1002 afterwards resets the pair
+// una llamada realmente contestada por 1002 después reinicia el par
 $live->add(array('2026-11-16 10:04:00', '1002', '1001', 'Dial', 'PJSIP/1001,30', 40, 'ANSWERED', 'PJSIP/1002-00000008', 'PJSIP/1001-00000009'));
 $rows = $pLive->getCallingReport('2026-11-16 00:00:00', '2026-11-16 23:59:59', '', '', '');
 check(count($pLive->showDataReport($rows)) == 0, 'a call answered by a person resets the failures');

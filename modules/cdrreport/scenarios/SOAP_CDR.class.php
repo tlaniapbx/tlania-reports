@@ -27,7 +27,7 @@ require_once("$root/modules/cdrreport/libs/core.class.php");
 class SOAP_CDR extends core_CDR
 {
     /**
-     * SOAP Server Object
+     * Objeto del servidor SOAP
      *
      * @var object
      */
@@ -36,7 +36,7 @@ class SOAP_CDR extends core_CDR
     /**
      * Constructor
      *
-     * @param  object   $objSOAPServer     SOAP Server Object
+     * @param  object   $objSOAPServer     Objeto del servidor SOAP
      */
     public function __construct($objSOAPServer)
     {
@@ -44,16 +44,16 @@ class SOAP_CDR extends core_CDR
         $this->objSOAPServer = $objSOAPServer;
     }
 
-    // A request member, or NULL when the client did not send it
+    // Un miembro de la solicitud, o NULL cuando el cliente no lo envió
     private static function _param($request, $name)
     {
         return (is_object($request) && isset($request->$name)) ? $request->$name : NULL;
     }
 
     /**
-     * Static function that calls to the function getFP of its parent
+     * Función estática que llama a la función getFP de su padre
      *
-     * @return  array     Array with the definition of the function points.
+     * @return  array     Array con la definición de los puntos funcionales.
      */
     public static function getFP()
     {
@@ -61,15 +61,15 @@ class SOAP_CDR extends core_CDR
     }
 
     /**
-     * Function that implements the SOAP call to list the CDRs that were originated or received by the user's extension in the date 
-     * range specified by the request. If an error exists a SOAP fault is thrown
+     * Función que implementa la llamada SOAP para listar los CDR que fueron originados o recibidos por la extensión del usuario en el 
+     * rango de fechas especificado por la solicitud. Si existe un error se lanza un SOAP fault
      * 
      * @param mixed request:
-     *                  startdate:  (datetime,opcional) initial date and time for the report, or all if omitted
-     *                  enddate:    (datetime, opcional) end date and time for the report, or all if omitted
-     *                  offset:     (positiveInteger,opcional) start of records or 0 if omitted
-     *                  limit:      (positiveInteger, opcional) limit records or all if omitted
-     * @return  mixed   Array with the information of the CDRs
+     *                  startdate:  (datetime,opcional) fecha y hora iniciales del reporte, o todo si se omite
+     *                  enddate:    (datetime, opcional) fecha y hora finales del reporte, o todo si se omite
+     *                  offset:     (positiveInteger,opcional) inicio de registros o 0 si se omite
+     *                  limit:      (positiveInteger, opcional) límite de registros o todos si se omite
+     * @return  mixed   Array con la información de los CDR
      */
     public function listCDR($request)
     {

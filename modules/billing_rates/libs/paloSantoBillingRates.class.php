@@ -62,7 +62,7 @@ class paloSantoBillingRates {
 
     function getBillingRates($limit, $offset)
     {
-        // LIMIT/OFFSET only ever receive validated non-negative integers
+        // LIMIT/OFFSET solo reciben enteros no negativos validados
         $limit  = (is_int($limit) || ctype_digit((string)$limit)) ? (int)$limit : 0;
         $offset = (is_int($offset) || ctype_digit((string)$offset)) ? (int)$offset : 0;
         $query   = "SELECT * FROM rate WHERE estado='activo' LIMIT $limit OFFSET $offset";
@@ -210,10 +210,10 @@ class paloSantoBillingRates {
             $rate_offset_new = $default_rate['rate_offset'];
         }
         if($result==FALSE || $result['name']==""){
-	        //create default rate
+	        //crear tarifa por defecto
             $this->createRate("",'Default',$rate_new,$rate_offset_new,"",$date_ini,0);
         }else{
-            //update default rate
+            //actualizar tarifa por defecto
             $this->updateDefaultRate($rate_new,$rate_offset_new,"");
         }
 	 }

@@ -1,6 +1,6 @@
 <?php
-/* channelusage: page code loads without JpGraph and tolerates graphs
- * without samples. Run: php tests/r2_channelusage_test.php */
+/* channelusage: el código de la página carga sin JpGraph y tolera gráficos
+ * sin muestras. Ejecutar: php tests/r2_channelusage_test.php */
 error_reporting(E_ALL);
 $root = getenv('R2_ROOT') ? getenv('R2_ROOT') : dirname(__DIR__);
 $GLOBALS['r2_notices'] = array();
@@ -19,7 +19,7 @@ $index = file_get_contents("$root/modules/channelusage/index.php");
 check(strpos($index, 'paloSantoGraphImage') === FALSE && stripos($index, 'jpgraph/') === FALSE,
     'channelusage/index.php does not include JpGraph');
 
-// Empty include path: any include of the framework graph library would fail
+// Include path vacío: cualquier include de la biblioteca de gráficos del framework fallaría
 set_include_path(sys_get_temp_dir().'/r2_nonexistent_'.getmypid());
 class paloSantoChannelUsage {
     function channelsUsage($id) {
