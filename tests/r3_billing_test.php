@@ -33,7 +33,7 @@ set_error_handler(function ($errno, $errstr, $errfile, $errline) {
 $repo = getenv('R3_REPO') ? rtrim(getenv('R3_REPO'), '/') : dirname(__DIR__);
 $framework = getenv('R3_FRAMEWORK')
     ? rtrim(getenv('R3_FRAMEWORK'), '/')
-    : dirname(dirname(__DIR__)).'/framework/framework/html';
+    : dirname(dirname(__DIR__)).'/tlania-framework/framework/html';
 
 $failures = 0;
 function check($name, $ok, $detail = '')

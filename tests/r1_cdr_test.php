@@ -41,7 +41,7 @@ set_error_handler(function ($errno, $errstr, $errfile, $errline) {
 $repo = getenv('R1_REPO') ? rtrim(getenv('R1_REPO'), '/') : dirname(__DIR__);
 $framework = getenv('R1_FRAMEWORK')
     ? rtrim(getenv('R1_FRAMEWORK'), '/')
-    : dirname(dirname(__DIR__)).'/framework/framework/html';
+    : dirname(dirname(__DIR__)).'/tlania-framework/framework/html';
 $module = "$repo/modules/cdrreport";
 
 $failures = 0;
