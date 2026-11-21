@@ -53,7 +53,7 @@ check "spec: Obsoletes issabel-reports < %{version}-%{release}" grep -Eqx 'Obsol
 check "spec: Provides issabel-reports = %{version}-%{release}" grep -Eqx 'Provides:[[:space:]]*issabel-reports = %\{version\}-%\{release\}' <<<"$BODY"
 check "spec: changelog entry for 5.0.0-12" grep -Eq '^\* Sat Nov 21 2026 .* - 5\.0\.0-12$' "$SPEC"
 check "spec: changelog rename entry text" \
-    grep -Fqx -- "- Renamed from $(sed -n 's/^Obsoletes:[[:space:]]*\([^ ]*\) <.*/\1/p' <<<"$BODY"); part of Tlania 1.0." "$SPEC"
+    grep -Fqx -- "- Renamed from $(sed -n 's/^Obsoletes:[[:space:]]*\([^ ]*\) <.*/\1/p' <<<"$BODY"); part of Tlania 0.1.0 alpha." "$SPEC"
 check "spec: changelog entry for 5.0.0-5" grep -Eq '^\* .* - 5\.0\.0-5$' "$SPEC"
 
 # --- spec: scriptlets ---
