@@ -2,7 +2,7 @@
 Summary: Tlania Reports Module
 Name: tlania-reports
 Version: 5.0.0
-Release: 12
+Release: 13
 License: GPL-2.0-only AND GPL-3.0-or-later
 Group:   Applications/System
 Source0: tlania-%{modname}-%{version}.tar.gz
@@ -112,6 +112,11 @@ fi
 /usr/share/tlania/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-13
+- billing_rates: the unlicensed jqueryTooltip.js ("all rights reserved") is replaced by the
+  jQuery UI Tooltip of the framework; upstream license texts of Moment.js (MIT) and the
+  pdfmake Roboto fonts (Apache-2.0) ship next to the vendored copies (T6.11).
+
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-12
 - Renamed from issabel-reports; part of Tlania 0.1.0 alpha.
 

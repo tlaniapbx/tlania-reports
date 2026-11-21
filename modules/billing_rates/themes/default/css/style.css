@@ -1,17 +1,15 @@
 
-/* Tooltips */
-#tooltip {
-	position: absolute;
+/* Help tooltip of the CSV import (jQuery UI Tooltip, js/rate_info_tooltip.js) */
+.ui-tooltip.rate-info-tooltip-box {
 	padding: 4px;
 	color: #FFF;
 	font-family:Arial, Helvetica, sans-serif;
 	font-size: 12px;
-	display: none;
 	text-align: left;
-	background-color: #000;
+	background: #000;
+	border: 0;
+	box-shadow: none;
 	opacity: 0.8;
-	-moz-opacity: 0.8;
-	filter: alpha(opacity=80);
 }
  
 .tooltipTitle {

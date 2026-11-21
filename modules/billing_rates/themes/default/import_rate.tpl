@@ -17,7 +17,7 @@
     <table width="100%" border="0" cellspacing="0" cellpadding="0" class="tabForm">
       <tr>
 	<td width="10%">{$importcsv.LABEL}: <span  class="required">*</span></td>
-	<td width="90%">{$importcsv.INPUT}&nbsp;&nbsp;<a class='tooltip' title='{$alert_import}'><img src='modules/{$module_name}/images/img_info.png' width='15' height='15' alt='info' longdesc='Descripcion de Nombre' /></a></td>
+	<td width="90%">{$importcsv.INPUT}&nbsp;&nbsp;<a class='rate-info-tooltip' title='{$alert_import}'><img src='modules/{$module_name}/images/img_info.png' width='15' height='15' alt='info' longdesc='Descripcion de Nombre' /></a></td>
       </tr>
     </table>
   </td>
