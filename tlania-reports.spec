@@ -2,7 +2,7 @@
 Summary: Tlania Reports Module
 Name: tlania-reports
 Version: 5.0.0
-Release: 11
+Release: 12
 License: GPL-2.0-only AND GPL-3.0-or-later
 Group:   Applications/System
 Source0: tlania-%{modname}-%{version}.tar.gz
@@ -27,6 +27,9 @@ Recommends: php-soap
 # ni liberation-sans-fonts (texto TTF de JpGraph).
 
 Obsoletes: elastix-reports
+# D5: upgrade path from the package of the old name (same version line)
+Obsoletes: issabel-reports < %{version}-%{release}
+Provides: issabel-reports = %{version}-%{release}
 
 %description
 Tlania Reports Module
@@ -109,6 +112,9 @@ fi
 /usr/share/tlania/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-12
+- Renamed from issabel-reports; part of Tlania 1.0.
+
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-11
 - License tag in SPDX form (GPL-2.0-only AND GPL-3.0-or-later), matching the license texts and source headers.
 

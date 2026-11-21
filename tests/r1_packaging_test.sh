@@ -47,7 +47,13 @@ check "spec: requires php-mysqlnd" grep -Eq '^Requires:[[:space:]]*php-mysqlnd' 
 check "spec: php-soap is only recommended (SOAP endpoint)" grep -Eq '^Recommends:[[:space:]]*php-soap' <<<"$BODY"
 refute "spec: no file requires on /bin or /sbin paths" \
     grep -Eq '^(Requires|Requires\([a-z,]+\)):[[:space:]]*/(s?bin)/' <<<"$BODY"
-check "spec: release bumped to 11" grep -Eq '^Release:[[:space:]]*11$' <<<"$BODY"
+# D5: the renamed package replaces the package of the old name on upgrade
+check "spec: Release 12" grep -Eq '^Release:[[:space:]]*12$' <<<"$BODY"
+check "spec: Obsoletes issabel-reports < %{version}-%{release}" grep -Eqx 'Obsoletes:[[:space:]]*issabel-reports < %\{version\}-%\{release\}' <<<"$BODY"
+check "spec: Provides issabel-reports = %{version}-%{release}" grep -Eqx 'Provides:[[:space:]]*issabel-reports = %\{version\}-%\{release\}' <<<"$BODY"
+check "spec: changelog entry for 5.0.0-12" grep -Eq '^\* Sat Nov 21 2026 .* - 5\.0\.0-12$' "$SPEC"
+check "spec: changelog rename entry text" \
+    grep -Fqx -- "- Renamed from $(sed -n 's/^Obsoletes:[[:space:]]*\([^ ]*\) <.*/\1/p' <<<"$BODY"); part of Tlania 1.0." "$SPEC"
 check "spec: changelog entry for 5.0.0-5" grep -Eq '^\* .* - 5\.0\.0-5$' "$SPEC"
 
 # --- spec: scriptlets ---
