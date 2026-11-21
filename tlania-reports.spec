@@ -116,6 +116,8 @@ fi
 - billing_rates: the unlicensed jqueryTooltip.js ("all rights reserved") is replaced by the
   jQuery UI Tooltip of the framework; upstream license texts of Moment.js (MIT) and the
   pdfmake Roboto fonts (Apache-2.0) ship next to the vendored copies (T6.11).
+- cdrreport cel.tpl: links tlania-shell.css instead of the removed Neon
+  stylesheets (neon-*, custom.css, purple.css).
 
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-12
 - Renamed from issabel-reports; part of Tlania 0.1.0 alpha.
