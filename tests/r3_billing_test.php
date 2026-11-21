@@ -14,7 +14,7 @@
  *    listadas, token CSRF en ambos guardados, DSN mediante generarDSNSistema().
  *
  * El código de los módulos se extrae con token_get_all() y se ejecuta contra un paloDB falso
- * que registra cada sentencia, de modo que no se necesita una instalación de Issabel.
+ * que registra cada sentencia, de modo que no se necesita una instalación de Tlania.
  *
  * Uso: php tests/r3_billing_test.php
  *        R3_REPO=<other checkout> php tests/r3_billing_test.php

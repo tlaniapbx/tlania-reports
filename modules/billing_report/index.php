@@ -20,7 +20,7 @@
   | The Initial Developer of the Original Code is PaloSanto Solutions    |
   +----------------------------------------------------------------------+
   $Id: index.php,v 1.1 2010-01-15 01:01:20 Eduardo Cueva ecueva@palosanto.com Exp $ */
-//incluir el framework de issabel
+//incluir el framework de tlania
 include_once "libs/paloSantoGrid.class.php";
 include_once "libs/paloSantoForm.class.php";
 include_once "libs/paloSantoDB.class.php";
@@ -51,7 +51,7 @@ function _moduleContent(&$smarty, $module_name)
     $pDB      = new paloDB(generarDSNSistema('asteriskuser', 'asteriskcdrdb'));
     $pDBRate  = new paloDB($arrConf['dsn_conn_database_2']);
     $pDBTrunk = new paloDB($arrConf['dsn_conn_database_1']);
-    $pDBSet   = new paloDB($arrConf['issabel_dsn']['settings']);
+    $pDBSet   = new paloDB($arrConf['tlania_dsn']['settings']);
 
     $pConfig = new paloConfig("/etc", "amportal.conf", "=", "[[:space:]]*=[[:space:]]*");
     $arrConfig = $pConfig->leer_configuracion(false);

@@ -10,7 +10,7 @@
  *    (RFC 4180) y validación por línea, validación de registros.
  *
  * Las funciones de los módulos se extraen con token_get_all() y se ejecutan contra un
- * paloDB falso que registra cada sentencia, de modo que no se necesita una instalación de Issabel.
+ * paloDB falso que registra cada sentencia, de modo que no se necesita una instalación de Tlania.
  *
  * Uso: php tests/r3_rates_test.php
  *        R3_REPO=<other checkout> php tests/r3_rates_test.php

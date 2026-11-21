@@ -55,7 +55,7 @@ function _moduleContent(&$smarty, $module_name)
     $pDB     = new paloDB(generarDSNSistema('asteriskuser', 'asterisk'));
     $bTokenValid = billingSetupCsrfValid(isset($_POST['billing_setup_csrf']) ? $_POST['billing_setup_csrf'] : NULL);
     $smarty->assign("billing_setup_csrf", billingSetupCsrfToken());
-    $pDBSetting = new paloDB($arrConf['issabel_dsn']['settings']);
+    $pDBSetting = new paloDB($arrConf['tlania_dsn']['settings']);
     $pDBTrunk = new paloDB($arrConfModule['dsn_conn_database_1']);
     $arrForm  = array("default_rate"       => array("LABEL"                   => _tr("Default Rate"),
                                                     "REQUIRED"               => "yes",

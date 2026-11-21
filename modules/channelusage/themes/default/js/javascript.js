@@ -89,7 +89,7 @@ function downloadPDF2() {
             pageOrientation: 'landscape',
             pageSize: 'A4',
             content: [
-                {text: 'Issabel Channel Usage', headlineLevel: 1},
+                {text: 'Tlania Channel Usage', headlineLevel: 1},
                  " ",
                 {
                  image: data,

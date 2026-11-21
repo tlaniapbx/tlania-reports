@@ -216,7 +216,7 @@ function leerDatosGrafico($type_graph, $date_start, $date_end)
         echo ""._tr('ERROR').": ".htmlspecialchars($pRate->errMsg, ENT_QUOTES, 'UTF-8')." <br>";
     }
 
-    $pDBSet = new paloDB($arrConf['issabel_dsn']['settings']);
+    $pDBSet = new paloDB($arrConf['tlania_dsn']['settings']);
     $pDBTrunk = new paloDB($arrConfModule['dsn_conn_database_1']);
     $oTrunk    = new paloTrunk($pDBTrunk);
     $grupos = NULL;

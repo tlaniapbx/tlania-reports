@@ -63,7 +63,7 @@ class paloSantoCDR
 
     /**
      * Si el esquema asterisk contiene la tabla dada. Las tablas ringgroups y
-     * queues_config pertenecen a módulos opcionales de issabelPBX; la lista se
+     * queues_config pertenecen a módulos opcionales de tlaniaPBX; la lista se
      * lee una vez por objeto desde information_schema. Si no se puede leer se
      * asume que las tablas están presentes (comportamiento anterior).
      */
@@ -224,7 +224,7 @@ SQL_COND_EXTENSION;
                 }
                 $condSQL[] = '('.implode(' OR ', array_fill(0, count($listaTroncales), "$sCampo LIKE ?")).')';
             } else {
-                /* Las troncales configuradas en issabelPBX; solo cuando no se pueden
+                /* Las troncales configuradas en tlaniaPBX; solo cuando no se pueden
                  * leer, todo lo que parezca una troncal */
                 $trunkCond = $this->_trunkConditions($sCampo);
                 if (!is_null($trunkCond)) {

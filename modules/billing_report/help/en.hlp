@@ -5,7 +5,7 @@
     </header>
     <body>
         <h1>{$node_name}</h1>
-        <p>The option "Billing Report" in Issabel shows a complete report of calls according to a rate established in "Billing Rates". You can filter the results by date, rate applied, duration and so on <i>(See Figure 1)</i>. Also you can download this report in different formats such as CSV, XLS and PDF.</p>
+        <p>The option "Billing Report" in Tlania shows a complete report of calls according to a rate established in "Billing Rates". You can filter the results by date, rate applied, duration and so on <i>(See Figure 1)</i>. Also you can download this report in different formats such as CSV, XLS and PDF.</p>
         <div class="hlp_figures"><img src="../modules/{$node_id}/images/hlp_billing_report.png" border="0" />
         <p>Figure 1</p></div>
         <br />

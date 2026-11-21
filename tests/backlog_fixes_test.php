@@ -2,7 +2,7 @@
 /*
  * Pruebas de regresión de las correcciones diferidas del backlog (reports-el10.md "Deferred fixes"):
  *  - N71 paloSantoCDR: entrante/saliente sin una lista de troncales explícita coincide con
- *    las troncales configuradas en issabelPBX (asterisk.trunks) en lugar de la
+ *    las troncales configuradas en tlaniaPBX (asterisk.trunks) en lugar de la
  *    expresión regular "tiene una letra": los nombres de extensión con letras
  *    (PJSIP/1001webrtc) no son troncales, los nombres de troncal totalmente numéricos sí. Los canales DAHDI/ZAP
  *    siguen coincidiendo por tecnología. La expresión regular se mantiene como

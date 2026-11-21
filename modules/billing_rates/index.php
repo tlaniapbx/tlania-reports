@@ -21,7 +21,7 @@
   +----------------------------------------------------------------------+
   $Id: index.php, Fri 09 Jul 2021 06:15:12 PM EDT, nicolas@issabel.com
 */
-//incluir el framework de issabel
+//incluir el framework de tlania
 include_once "libs/paloSantoGrid.class.php";
 include_once "libs/paloSantoForm.class.php";
 include_once "libs/paloSantoTrunk.class.php";

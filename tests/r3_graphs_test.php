@@ -12,7 +12,7 @@
  *    fechas validadas, variables de gráfico escapadas en la plantilla.
  *
  * Las funciones de los módulos se extraen con token_get_all() y se ejecutan contra falsos,
- * de modo que no se necesita ninguna instalación de Issabel, Asterisk ni de base de datos.
+ * de modo que no se necesita ninguna instalación de Tlania, Asterisk ni de base de datos.
  *
  * Uso: php tests/r3_graphs_test.php
  *        R3_REPO=<other checkout> php tests/r3_graphs_test.php

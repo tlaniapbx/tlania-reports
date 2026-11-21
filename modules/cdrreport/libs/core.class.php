@@ -82,7 +82,7 @@ class core_CDR
     }
 
     /**
-     * DSN de la base de datos asteriskcdrdb (credenciales de issabelpbx.conf,
+     * DSN de la base de datos asteriskcdrdb (credenciales de tlaniapbx.conf,
      * codificado como URL por generarDSNSistema)
      *
      * @return  string
@@ -176,7 +176,7 @@ class core_CDR
         global $arrConf;
 
         if (is_null($this->_pACL)) {
-            $pDB_acl = $this->_getDB($arrConf['issabel_dsn']['acl']);
+            $pDB_acl = $this->_getDB($arrConf['tlania_dsn']['acl']);
             $this->_pACL = new paloACL($pDB_acl);
         }
         return $this->_pACL;

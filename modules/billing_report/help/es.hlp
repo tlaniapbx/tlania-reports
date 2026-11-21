@@ -5,7 +5,7 @@
     </header>
     <body>
         <h1>{$node_name}</h1>
-        <p>La opción "Reporte de Facturación" en Issabel muestra un reporte completo de facturación de llamadas de acuerdo a las tarifas establecidas. Usted puede filtrar los resultados por fecha, tarifa aplicada, duración de llamadas, entre otras <i>(Ver figura 1)</i>. También es posible descargar este reporte en formatos CSV, PDF y XLS.</p>
+        <p>La opción "Reporte de Facturación" en Tlania muestra un reporte completo de facturación de llamadas de acuerdo a las tarifas establecidas. Usted puede filtrar los resultados por fecha, tarifa aplicada, duración de llamadas, entre otras <i>(Ver figura 1)</i>. También es posible descargar este reporte en formatos CSV, PDF y XLS.</p>
         <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_billing_report.png" border="0" />
         <p>Figura 1</p></div>
         <br />

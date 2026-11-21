@@ -206,7 +206,7 @@ function downloadPDF2() {
             pageOrientation: 'landscape',
             pageSize: 'A4',
             content: [
-                {text: 'Issabel', headlineLevel: 1},
+                {text: 'Tlania', headlineLevel: 1},
                  " ",
                 {
                  image: data,

@@ -1,23 +1,23 @@
 %define modname reports
-Summary: Issabel Reports Module
-Name: issabel-reports
+Summary: Tlania Reports Module
+Name: tlania-reports
 Version: 5.0.0
 Release: 11
 License: GPL-2.0-only AND GPL-3.0-or-later
 Group:   Applications/System
-Source0: issabel-%{modname}-%{version}.tar.gz
+Source0: tlania-%{modname}-%{version}.tar.gz
 BuildArch: noarch
 
-# %%pre: rpm -q; %%post: issabel-menumerge, issabel-dbprocess
+# %%pre: rpm -q; %%post: tlania-menumerge, tlania-dbprocess
 Requires(pre): coreutils
 Requires(pre): rpm
-Requires(post): issabel-framework >= 5.0.0-11
+Requires(post): tlania-framework >= 5.0.0-11
 Requires(post): coreutils
-Requires(preun): issabel-framework >= 5.0.0-11
+Requires(preun): tlania-framework >= 5.0.0-11
 # paloSantoGraphImage sin fatal de JpGraph, framework PHP 8.5
-Requires: issabel-framework >= 5.0.0-11
-# billing_report, billing_rates y dest_distribution leen trunk.db (issabel-pbx)
-Requires: issabel-pbx
+Requires: tlania-framework >= 5.0.0-11
+# billing_report, billing_rates y dest_distribution leen trunk.db (tlania-pbx)
+Requires: tlania-pbx
 # CDR en MariaDB (paloDB sobre PDO), rate.db en SQLite
 Requires: php-pdo
 Requires: php-mysqlnd
@@ -29,7 +29,7 @@ Recommends: php-soap
 Obsoletes: elastix-reports
 
 %description
-Issabel Reports Module
+Tlania Reports Module
 
 %prep
 %setup -n %{name}-%{version}
@@ -37,11 +37,11 @@ Issabel Reports Module
 %install
 rm -rf %{buildroot}
 
-# Archivos provistos por todos los módulos de Issabel
+# Archivos provistos por todos los módulos de Tlania
 mkdir -p %{buildroot}/var/www/html/
 mv modules/ %{buildroot}/var/www/html/
 
-# Bibliotecas compartidas (también usadas por issabel-system, issabel-pbx, el panel y
+# Bibliotecas compartidas (también usadas por tlania-system, tlania-pbx, el panel y
 # callcenter)
 install -d %{buildroot}/var/www/html/libs/
 for lib in paloSantoCDR paloSantoTrunk paloSantoRate paloSantoQueue; do
@@ -51,29 +51,29 @@ done
 
 # La siguiente carpeta debe contener todos los datos que requiere el instalador,
 # que no pueden ser manejados por RPM.
-install -d %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
-mv setup/ menu.xml %{buildroot}/usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
+install -d %{buildroot}/usr/share/tlania/module_installer/%{name}-%{version}-%{release}/
+mv setup/ menu.xml %{buildroot}/usr/share/tlania/module_installer/%{name}-%{version}-%{release}/
 
 %pre
-mkdir -p /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/
-touch /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
+mkdir -p /usr/share/tlania/module_installer/%{name}-%{version}-%{release}/
+touch /usr/share/tlania/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
 if [ $1 -eq 2 ]; then
-    rpm -q --queryformat='%%{VERSION}-%%{RELEASE}' %{name} > /usr/share/issabel/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
+    rpm -q --queryformat='%%{VERSION}-%%{RELEASE}' %{name} > /usr/share/tlania/module_installer/%{name}-%{version}-%{release}/preversion_%{modname}.info
 fi
 
 %post
-pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
+pathModule="/usr/share/tlania/module_installer/%{name}-%{version}-%{release}"
 preversion=$(cat "$pathModule/preversion_%{modname}.info" 2>/dev/null)
 rm -f "$pathModule/preversion_%{modname}.info"
 
-# Agregar el módulo a los menús de Issabel.
-issabel-menumerge "$pathModule/menu.xml"
+# Agregar el módulo a los menús de Tlania.
+tlania-menumerge "$pathModule/menu.xml"
 
 # rate.db (tarifas de facturación) en /var/www/db
 if [ $1 -eq 1 ]; then #install
-    issabel-dbprocess "install" "$pathModule/setup/db"
+    tlania-dbprocess "install" "$pathModule/setup/db"
 elif [ $1 -eq 2 ]; then #update
-    issabel-dbprocess "update"  "$pathModule/setup/db" "$preversion"
+    tlania-dbprocess "update"  "$pathModule/setup/db" "$preversion"
 fi
 
 # setup/installer.php no tenía pasos (los menús y las bases de datos se manejan arriba),
@@ -81,13 +81,13 @@ fi
 
 
 %preun
-pathModule="/usr/share/issabel/module_installer/%{name}-%{version}-%{release}"
+pathModule="/usr/share/tlania/module_installer/%{name}-%{version}-%{release}"
 if [ $1 -eq 0 ] ; then # Validation for desinstall this rpm
   echo "Delete Reports menus"
-  issabel-menuremove "%{modname}"
+  tlania-menuremove "%{modname}"
 
   echo "Dump and delete %{name} databases"
-  issabel-dbprocess "delete" "$pathModule/setup/db"
+  tlania-dbprocess "delete" "$pathModule/setup/db"
 fi
 
 %files
@@ -106,7 +106,7 @@ fi
 /var/www/html/libs/paloSantoTrunk.class.php
 /var/www/html/libs/paloSantoRate.class.php
 /var/www/html/libs/paloSantoQueue.class.php
-/usr/share/issabel/module_installer/%{name}-%{version}-%{release}
+/usr/share/tlania/module_installer/%{name}-%{version}-%{release}
 
 %changelog
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-11

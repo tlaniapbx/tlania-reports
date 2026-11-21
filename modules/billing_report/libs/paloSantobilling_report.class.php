@@ -29,7 +29,7 @@
  * Los CDR se leen de la tabla MariaDB asteriskcdrdb.cdr (la conexión dada
  * al constructor); las tarifas provienen de rate.db y se aplican en PHP, de modo que el
  * reporte ya no depende de la copia CDR SQLite de cdr_sqlite3_custom que
- * issabelPBX no configura. Las llamadas salientes son las llamadas contestadas cuyo
+ * tlaniaPBX no configura. Las llamadas salientes son las llamadas contestadas cuyo
  * dstchannel pertenece a una troncal con capacidad de facturación (Billing Setup), por ejemplo
  * "PJSIP/<trunk>-0000002a", "SIP/<trunk>-…", "IAX2/<trunk>-…" o "DAHDI/<n>-…".
  */

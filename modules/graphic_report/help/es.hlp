@@ -5,7 +5,7 @@
 </header>
 <body>
 <h1>{$node_name}</h1>
-<p>La opción "Reporte Gráfico" en Issabel permite visualizar gráficamente información acerca del número de llamadas, colas y troncales del sistema tanto en cantidad como en porcentaje.</p>
+<p>La opción "Reporte Gráfico" en Tlania permite visualizar gráficamente información acerca del número de llamadas, colas y troncales del sistema tanto en cantidad como en porcentaje.</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_graphic_report_1.png" border="0" />
 <p>Figura 1</p></div>
 <br />

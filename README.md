@@ -13,7 +13,7 @@ Usa como núcleo el software de PBX de código abierto [Asterisk©](http://www.a
 Reports
 ----
 
-Módulos de reportes de Issabel: registro de llamadas (CDR, también por SOAP), llamadas
+Módulos de reportes de Tlania: registro de llamadas (CDR, también por SOAP), llamadas
 perdidas, resumen por extensión, uso de canales, distribución de destinos, gráficos,
 tarifación y registro de Asterisk. Instala además las bibliotecas compartidas de CDR,
 troncales, tarifas y colas que usan otros módulos.
@@ -22,11 +22,11 @@ Modernización (rama `modernization`)
 ----
 
 Este fork porta el módulo a **AlmaLinux 10 + PHP 8.5 (Remi) + MariaDB 11.8 + Asterisk 24**,
-junto con los forks `framework`, `firstboot`, `config_helpers`, `issabelPBX`, `pbx`, `system`,
+junto con los forks `framework`, `firstboot`, `config_helpers`, `tlaniaPBX`, `pbx`, `system`,
 `my_extension` y `security` (que requiere este paquete).
 
 - **Empaquetado:** sin `php-jpgraph` (solo existe para el8) ni copias en `/tmp` como root; el
-  RPM solo es dueño de los archivos del módulo. Requiere `issabel-framework >= 5.0.0-6`,
+  RPM solo es dueño de los archivos del módulo. Requiere `tlania-framework >= 5.0.0-6`,
   `php-pdo` y `php-mysqlnd`; `php-soap` es opcional (Recommends).
 - **Gráficos:** JpGraph se reemplazó por Chart.js en el navegador (distribución de destinos y
   Top 10 del resumen por extensión); ninguna página falla si JpGraph no está instalado.
@@ -36,7 +36,7 @@ junto con los forks `framework`, `firstboot`, `config_helpers`, `issabelPBX`, `p
   PJSIP; las llamadas perdidas se calculan bien con el dialplan basado en `Gosub` (también
   cuando contesta el buzón de voz); el registro de Asterisk lee el log `full` de Asterisk 24.
 - **Tarifación:** el reporte lee los CDR de MariaDB (`asteriskcdrdb.cdr`) y aplica las tarifas
-  en PHP con su historial, en lugar de `master.db`, que no existe en issabelPBX/EL10.
+  en PHP con su historial, en lugar de `master.db`, que no existe en tlaniaPBX/EL10.
 - **Seguridad:** SQL con parámetros o listas permitidas, identificador de llamante y líneas del
   log escapados, token CSRF al borrar CDR y al editar, borrar o importar tarifas, restricción
   `viewany` aplicada y contraseñas de DSN tomadas de `generarDSNSistema`.
@@ -67,8 +67,8 @@ GPLv2 or Later
 
 ### jQuery 3 (noviembre 2026)
 
-Requiere `issabel-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). Las gráficas usan el Chart.js 4 del framework (sin copias de Chart.js 2) y se añadió la traducción inglesa de DataTables. El modal de DataTables Responsive de cdrreport enlaza el cierre con `.on("click")`, sin avisos de jquery-migrate.
-- El paquete depende de `issabel-pbx`: los módulos de facturación leen su `trunk.db`.
+Requiere `tlania-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). Las gráficas usan el Chart.js 4 del framework (sin copias de Chart.js 2) y se añadió la traducción inglesa de DataTables. El modal de DataTables Responsive de cdrreport enlaza el cierre con `.on("click")`, sin avisos de jquery-migrate.
+- El paquete depende de `tlania-pbx`: los módulos de facturación leen su `trunk.db`.
 
 Créditos y licencia
 ----

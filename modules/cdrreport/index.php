@@ -56,7 +56,7 @@ function _moduleContent(&$smarty, $module_name)
     $pDB  = new paloDB($dsn);
     $oCDR = new paloSantoCDR($pDB);
 
-    $pDBACL = new paloDB($arrConf['issabel_dsn']['acl']);
+    $pDBACL = new paloDB($arrConf['tlania_dsn']['acl']);
     if (!empty($pDBACL->errMsg)) {
         return "ERROR DE DB: $pDBACL->errMsg";
     }
@@ -64,7 +64,7 @@ function _moduleContent(&$smarty, $module_name)
     if (!empty($pACL->errMsg)) {
         return "ERROR DE ACL: $pACL->errMsg";
     }
-    $user = $_SESSION['issabel_user'];
+    $user = $_SESSION['tlania_user'];
     $extension = $pACL->getUserExtension($user);
     if ($extension == '') $extension = NULL;
 
@@ -503,7 +503,7 @@ function hasModulePrivilege($user, $module, $privilege)
 {
     global $arrConf;
 
-    $pDB = new paloDB($arrConf['issabel_dsn']['acl']);
+    $pDB = new paloDB($arrConf['tlania_dsn']['acl']);
     $pACL = new paloACL($pDB);
 
     if (method_exists($pACL, 'hasModulePrivilege'))

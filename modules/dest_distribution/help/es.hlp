@@ -6,7 +6,7 @@
 <body>
 <h1>{$node_name}</h1>
 
-<p>El módulo de "Distribución de Destinos" en Issabel permite ver gráficamente la distribución de llamadas salientes agrupadas por tarifa. El gráfico cambiará dependiendo de los valores que tome el filtro:</p>
+<p>El módulo de "Distribución de Destinos" en Tlania permite ver gráficamente la distribución de llamadas salientes agrupadas por tarifa. El gráfico cambiará dependiendo de los valores que tome el filtro:</p>
 
 <table class="inline">
 	<tr>

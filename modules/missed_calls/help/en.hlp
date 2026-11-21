@@ -5,7 +5,7 @@
 </header>
 <body>
 <h1>{$node_name}</h1>
-<p>The option "Missed Calls" of the menu "Reports" in Issabel shows a report of the missed calls of all extensions so you can know when an extension has been receiving calls. You can download this report by clicking on "Download" button. The available formats for this file are <i>csv, xml </i>and <i>pdf</i></p>
+<p>The option "Missed Calls" of the menu "Reports" in Tlania shows a report of the missed calls of all extensions so you can know when an extension has been receiving calls. You can download this report by clicking on "Download" button. The available formats for this file are <i>csv, xml </i>and <i>pdf</i></p>
 <p>You can filter the results by:</p> 
 <ul>
   <li><b>Start Date:</b> Find missed calls from this date.</li>

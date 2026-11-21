@@ -190,7 +190,7 @@ mkdir($docroot);
 symlink("$framework/libs", "$docroot/libs");
 mkdir("$docroot/configs");
 file_put_contents("$docroot/configs/default.conf.php",
-    "<?php\nglobal \$arrConf;\n\$arrConf['issabel_dsn']['acl'] = 'sqlite3:///$scratch/acl.db';\n");
+    "<?php\nglobal \$arrConf;\n\$arrConf['tlania_dsn']['acl'] = 'sqlite3:///$scratch/acl.db';\n");
 mkdir("$docroot/modules");
 symlink($module, "$docroot/modules/cdrreport");
 $_SERVER['DOCUMENT_ROOT'] = $docroot;

@@ -50,7 +50,7 @@ class paloSantoMissedCalls{
     static $allowedFilterFields = array('src', 'dst');
 
     /* Aplicaciones (en mayúsculas) cuyas filas de CDR participan en el reporte. Con
-     * el dialplan de issabelPBX basado en Gosub, el CDR con puente conserva lastapp Dial;
+     * el dialplan de tlaniaPBX basado en Gosub, el CDR con puente conserva lastapp Dial;
      * los ring groups marcan canales Local (lastapp Dial); las colas conservan Queue. */
     static $reportApps = array('DIAL', 'HANGUP', 'VOICEMAIL', 'QUEUE');
 
