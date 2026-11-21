@@ -2,8 +2,8 @@
 Summary: Issabel Reports Module
 Name: issabel-reports
 Version: 5.0.0
-Release: 10
-License: GPL
+Release: 11
+License: GPL-2.0-only AND GPL-3.0-or-later
 Group:   Applications/System
 Source0: issabel-%{modname}-%{version}.tar.gz
 BuildArch: noarch
@@ -109,6 +109,9 @@ fi
 /usr/share/issabel/module_installer/%{name}-%{version}-%{release}
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-11
+- License tag in SPDX form (GPL-2.0-only AND GPL-3.0-or-later), matching the license texts and source headers.
+
 * Thu Nov 19 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 5.0.0-10
 - Portuguese (br) asterisk_log br.lang had a PHP syntax error: every page of the
   module failed in that language on PHP 8.
