@@ -1,121 +1,105 @@
 #!/bin/bash
-# Comprobaciones estáticas de empaquetado de tlania-reports en EL10 (AlmaLinux 10, dnf,
-# PHP 8.5, Asterisk 24).
-# Uso: bash tests/r1_packaging_test.sh   (desde cualquier lugar; sale con 1 ante cualquier FAIL)
+# shellcheck disable=SC2016,SC2034,SC2317  # check() evaluates its condition text (and the variables and functions it names) later, in eval
+# Built .deb of tlania-reports (R2-R5, R7, R9; T15.4d): control fields, contents, modes and
+# maintainer scripts read with dpkg-deb from the package itself (no spec parsing), then the
+# static checks of the module sources.
+# Packages: $TLANIA_DEB_DIR (exported by .github/ci/deb13.sh). Fails, never skips, when unset.
+# The four shared libraries must be shipped by this package only: every other .deb found in
+# $TLANIA_DEB_DIR and $TLANIA_DEB_DIR/siblings is checked not to ship the same paths.
+#   TLANIA_DEB_DIR=<dir with the .deb> bash tests/r1_packaging_test.sh
 set -u
+top=$(cd "$(dirname "$0")/.." && pwd)
+pass=0; fail=0
+ok()  { pass=$((pass + 1)); echo "PASS: $*"; }
+bad() { fail=$((fail + 1)); echo "FAIL: $*"; }
+check() { if eval "$2" >/dev/null 2>&1; then ok "$1"; else bad "$1"; fi; }
+finish() { echo "tests: pass=$pass fail=$fail"; [ "$fail" -eq 0 ]; exit $?; }
 
-REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-SPEC=$REPO/tlania-reports.spec
+P=tlania-reports
+LIBS="paloSantoCDR paloSantoTrunk paloSantoRate paloSantoQueue"
+[ -n "${TLANIA_DEB_DIR:-}" ] || { bad "TLANIA_DEB_DIR names the directory of the built packages"; finish; }
+ver=$(dpkg-parsechangelog -l "$top/debian/changelog" -S Version 2>/dev/null)
+deb=$TLANIA_DEB_DIR/${P}_${ver}_all.deb
+[ -f "$deb" ] || { bad "built package $(basename "$deb") in $TLANIA_DEB_DIR"; finish; }
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+dpkg-deb -c "$deb" | awk '{ print $1, $2, $6 }' | sed 's| \./| /|' > "$T/list"
+dpkg-deb -e "$deb" "$T/ctl"
+dpkg-deb -x "$deb" "$T/root"
+has()   { awk '{ print $3 }' "$T/list" | grep -qx "$1"; }
+mode()  { awk -v p="$1" '$3 == p { print $1 }' "$T/list"; }
+field() { dpkg-deb -f "$deb" "$1"; }
+inst=/usr/share/tlania/module_installer/$P
 
-fails=0
-pass() { echo "PASS: $*"; }
-fail() { echo "FAIL: $*"; fails=$((fails + 1)); }
-# check "description" command...: PASS cuando el comando tiene éxito
-check() { local d=$1; shift; if "$@" >/dev/null 2>&1; then pass "$d"; else fail "$d"; fi; }
-# refute "description" command...: PASS cuando el comando falla (patrón ausente)
-refute() { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pass "$d"; fi; }
+# --- control fields (D24, R1-R3) ---
+check "version continues the RPM line (5.0.0-13 -> 5.0.0.14 or later)" 'dpkg --compare-versions "$ver" ge 5.0.0.14'
+check "changelog distribution trixie" '[ "$(dpkg-parsechangelog -l "$top/debian/changelog" -S Distribution)" = trixie ]'
+check "source format 3.0 (native)" '[ "$(cat "$top/debian/source/format")" = "3.0 (native)" ]'
+check "Architecture: all" '[ "$(field Architecture)" = all ]'
+check "Section: web" '[ "$(field Section)" = web ]'
+dep=$(field Depends)
+for p in tlania-framework tlania-config-helpers tlania-pbx php8.4-mysql php8.4-sqlite3; do
+    check "Depends names $p" 'tr "," "\n" <<< "$dep" | grep -qE "^ *$p( |\$)"'
+done
+check "Depends: tlania-pbx (>= 5.0.0.20) (billing reads trunk.db)" 'grep -q "tlania-pbx (>= 5.0.0.20)" <<< "$dep"'
+check "Recommends php8.4-soap (cdrreport SOAP endpoint)" '[ "$(field Recommends)" = php8.4-soap ]'
+check "no jpgraph or liberation fonts (charts drawn in the browser)" '! { field Depends; field Recommends; } | grep -qiE "jpgraph|liberation"'
+check "R3: no Provides/Replaces/Breaks/Conflicts" '[ -z "$(for f in Provides Replaces Breaks Conflicts; do field $f; done)" ]'
+check "R3: no relation names issabel or elastix" '! { field Depends; field Recommends; field Suggests; } | grep -qiE "issabel|elastix"'
 
-# Spec sin %changelog (el historial puede mencionar cosas eliminadas).
-BODY=$(sed '/^%changelog/,$d' "$SPEC")
-# Solo scriptlets (%pre, %post, %preun, ...), hasta %files.
-SCRIPTS=$(sed -n '/^%\(pre\|post\|preun\|postun\)\b/,/^%files/p' "$SPEC")
-# Solo la sección %files.
-FILES=$(sed -n '/^%files/,/^%changelog/p' "$SPEC")
-
-# --- spec: dependencies ---
-refute "spec: no hard php-jpgraph dependency (el8 only)" \
-    grep -Eq '^Requires(\([a-z,]+\))?:.*php-jpgraph' <<<"$BODY"
-refute "spec: no hard liberation-sans-fonts dependency" \
-    grep -Eq '^Requires(\([a-z,]+\))?:.*liberation-sans-fonts' <<<"$BODY"
-if grep -rqsE 'jpgraph/|paloSantoGraphImage' "$REPO/modules" --include='*.php'; then
-    check "spec: JpGraph users present, php-jpgraph at most recommended" \
-        grep -Eq '^Recommends:[[:space:]]*php-jpgraph' <<<"$BODY"
-else
-    pass "modules: no JpGraph users left"
-fi
-if grep -rqsE '\bimage(create|png|jpeg|gif|ttftext|string|destroy)[a-z]*[[:space:]]*\(' "$REPO/modules" "$REPO/setup" --include='*.php'; then
-    check "spec: GD used by a module, php-gd required" grep -Eq '^Requires:[[:space:]]*php-gd' <<<"$BODY"
-else
-    pass "modules: no GD calls, php-gd not needed"
-fi
-check "spec: requires tlania-framework >= 5.0.0-11 (shared Chart.js 4)" \
-    grep -Eq '^Requires:[[:space:]]*tlania-framework[[:space:]]*>=[[:space:]]*5\.0\.0-11' <<<"$BODY"
-check "spec: %post requires tlania-framework (menumerge, dbprocess)" \
-    grep -Eq '^Requires\(post\):[[:space:]]*tlania-framework' <<<"$BODY"
-check "spec: requires php-pdo" grep -Eq '^Requires:[[:space:]]*php-pdo' <<<"$BODY"
-check "spec: requires php-mysqlnd" grep -Eq '^Requires:[[:space:]]*php-mysqlnd' <<<"$BODY"
-check "spec: php-soap is only recommended (SOAP endpoint)" grep -Eq '^Recommends:[[:space:]]*php-soap' <<<"$BODY"
-refute "spec: no file requires on /bin or /sbin paths" \
-    grep -Eq '^(Requires|Requires\([a-z,]+\)):[[:space:]]*/(s?bin)/' <<<"$BODY"
-# D5: the renamed package replaces the package of the old name on upgrade
-check "spec: Release 13" grep -Eq '^Release:[[:space:]]*13$' <<<"$BODY"
-check "spec: Obsoletes issabel-reports < %{version}-%{release}" grep -Eqx 'Obsoletes:[[:space:]]*issabel-reports < %\{version\}-%\{release\}' <<<"$BODY"
-check "spec: Provides issabel-reports = %{version}-%{release}" grep -Eqx 'Provides:[[:space:]]*issabel-reports = %\{version\}-%\{release\}' <<<"$BODY"
-check "spec: changelog entry for 5.0.0-12" grep -Eq '^\* Sat Nov 21 2026 .* - 5\.0\.0-12$' "$SPEC"
-check "spec: changelog entry for 5.0.0-13 (T6.11 licensing)" grep -Eq '^\* Sat Nov 21 2026 .* - 5\.0\.0-13$' "$SPEC"
-check "spec: changelog rename entry text" \
-    grep -Fqx -- "- Renamed from $(sed -n 's/^Obsoletes:[[:space:]]*\([^ ]*\) <.*/\1/p' <<<"$BODY"); part of Tlania 0.1.0 alpha." "$SPEC"
-check "spec: changelog entry for 5.0.0-5" grep -Eq '^\* .* - 5\.0\.0-5$' "$SPEC"
-
-# --- spec: scriptlets ---
-refute "spec: no /tmp/ paths" grep -q '/tmp/' <<<"$BODY"
-refute "spec: no /tmp/new_module" grep -q 'new_module' <<<"$BODY"
-refute "spec: installer.php is not run" grep -Eq '^[^#]*installer\.php' <<<"$SCRIPTS"
-refute "spec: no php run as root in scriptlets" grep -Eq '^[[:space:]]*(/usr/bin/)?php[[:space:]]' <<<"$SCRIPTS"
-refute "spec: no chown in scriptlets" grep -Eq '(^|[[:space:]])chown[[:space:]]' <<<"$SCRIPTS"
-refute "spec: no backtick command substitution in scriptlets" grep -q '`' <<<"$SCRIPTS"
-refute "spec: no unescaped rpm query tags in scriptlets" grep -Eq '(^|[^%])%\{(VERSION|RELEASE|NAME)\}' <<<"$SCRIPTS"
-check "spec: %pre queryformat escaped" grep -Fq -e "--queryformat='%%{VERSION}-%%{RELEASE}'" <<<"$SCRIPTS"
-check "spec: %post runs tlania-menumerge on menu.xml" grep -Eq 'tlania-menumerge "\$pathModule/menu.xml"' <<<"$SCRIPTS"
-check "spec: %post installs rate.db with tlania-dbprocess" \
-    grep -Eq 'tlania-dbprocess "install" "\$pathModule/setup/db"' <<<"$SCRIPTS"
-check "spec: %post updates rate.db with tlania-dbprocess" \
-    grep -Eq 'tlania-dbprocess "update" +"\$pathModule/setup/db" "\$preversion"' <<<"$SCRIPTS"
-check "spec: %preun removes the menus only on erase" grep -Eq 'tlania-menuremove "%\{modname\}"' <<<"$SCRIPTS"
-check "setup/db: rate.db description kept" grep -q '^\[rate\]' "$REPO/setup/db/db.info"
-check "setup/db: rate.db install schema kept" test -f "$REPO/setup/db/install/rate/1_schema.sql"
-refute "setup/installer.php removed (no steps left)" test -e "$REPO/setup/installer.php"
-
-# --- spec: %files ---
-refute "%files: does not claim /var/www/html/*" grep -Eq '^(%\{_localstatedir\}|/var)/www/html/\*' <<<"$FILES"
-refute "%files: does not claim /var/www/html/modules/*" grep -Eq '^/var/www/html/modules/\*' <<<"$FILES"
-refute "%files: does not claim /var/www/html/libs" grep -Eq '^/var/www/html/libs/?(\*)?$' <<<"$FILES"
-refute "%files: does not claim every module_installer directory" \
-    grep -Eq '^/usr/share/tlania/module_installer/\*' <<<"$FILES"
-check "%files: root-owned by default" grep -Eq '^%defattr\(-, *root, *root' <<<"$FILES"
-check "%files: owns its module_installer directory" \
-    grep -Eq '^/usr/share/tlania/module_installer/%\{name\}-%\{version\}-%\{release\}$' <<<"$FILES"
-for d in "$REPO"/modules/*/; do
+# --- contents (R5, R7, R9, D25) ---
+n_dir=$(find "$top/modules" -mindepth 1 -maxdepth 1 -type d | wc -l)
+n_deb=$(awk '{print $3}' "$T/list" | sed -n 's|^/var/www/html/modules/\([^/]*\)/$|\1|p' | sort -u | wc -l)
+check "ships exactly the modules of this repository ($n_dir, .deb: $n_deb)" '[ "$n_dir" = "$n_deb" ]'
+for d in "$top"/modules/*/; do
     m=$(basename "$d")
-    check "%files: owns module $m" grep -Eq "^/var/www/html/modules/$m\$" <<<"$FILES"
+    check "ships module $m" 'has /var/www/html/modules/$m/'
 done
-n_mod=$(grep -Ec '^/var/www/html/modules/' <<<"$FILES")
-n_dir=$(find "$REPO/modules" -mindepth 1 -maxdepth 1 -type d | wc -l)
-check "%files: exactly the modules of this repository ($n_dir)" test "$n_mod" -eq "$n_dir"
-for lib in paloSantoCDR paloSantoTrunk paloSantoRate paloSantoQueue; do
-    check "%files: owns libs/$lib.class.php" grep -Eq "^/var/www/html/libs/$lib\.class\.php\$" <<<"$FILES"
-    check "%install: installs setup/$lib.class.php into libs" test -f "$REPO/setup/$lib.class.php"
+for lib in $LIBS; do
+    check "ships libs/$lib.class.php 0644" '[ "$(mode /var/www/html/libs/$lib.class.php)" = -rw-r--r-- ]'
 done
-check "%install: installs the shared libraries 0644" \
-    grep -Eq 'install -m 0644 setup/\$lib\.class\.php %\{buildroot\}/var/www/html/libs/' <<<"$BODY"
-refute "%files: no %attr making files asterisk-owned" grep -Eq '%attr\([^)]*asterisk' <<<"$FILES"
-
-# --- análisis con rpmspec (cuando las herramientas rpm están instaladas) ---
-if command -v rpmspec >/dev/null 2>&1; then
-    check "rpmspec parses the spec" rpmspec -P "$SPEC"
-else
-    echo "SKIP: rpmspec not installed"
-fi
-
-# billing_report, billing_rates y dest_distribution leen trunk.db de tlania-pbx
-check "spec: Requires tlania-pbx (trunk.db)" grep -Eq '^Requires:[[:space:]]*tlania-pbx$' "$SPEC"
-
-if [ "$fails" -gt 0 ]; then echo "FAILED: $fails"; exit 1; fi
-
-# Todo archivo .lang compila: un error de sintaxis en uno es un fatal para cada
-# página de su módulo en ese idioma (PHP 8 lanza ParseError desde include)
-for f in $(find "$REPO/modules" -name '*.lang'); do
-    check "lang compiles: ${f#$REPO/}" php -l "$f"
+check "ships no other file in /var/www/html/libs" \
+    '[ "$(awk "{print \$3}" "$T/list" | grep -c "^/var/www/html/libs/.")" = 4 ]'
+# no other built package (siblings included) ships the same library paths
+for o in "$TLANIA_DEB_DIR"/*.deb "$TLANIA_DEB_DIR"/siblings/*.deb; do
+    [ -f "$o" ] || continue
+    case $o in */"${P}"_*) continue ;; esac
+    check "$(basename "$o") ships none of the four libraries" \
+        '! dpkg-deb -c "$o" | grep -qE "/var/www/html/libs/(paloSantoCDR|paloSantoTrunk|paloSantoRate|paloSantoQueue)\.class\.php"'
 done
+check "installer directory without version: menu.xml, module.conf, setup/db/db.info" \
+    'has "$inst/menu.xml" && has "$inst/module.conf" && has "$inst/setup/db/db.info" && has "$inst/setup/db/install/rate/1_schema.sql"'
+check "no installer.php shipped (installer=none)" '! awk "{print \$3}" "$T/list" | grep -q "installer\.php$"'
+mc=$T/root$inst/module.conf
+check "module.conf: menu_remove=reports" 'grep -qx "menu_remove=reports" "$mc"'
+check "module.conf: db=setup/db, installer=none" 'grep -qx "db=setup/db" "$mc" && grep -qx "installer=none" "$mc"'
+check "R9: nothing under /usr/local, /tftpboot or /etc/init.d" '! awk "{print \$3}" "$T/list" | grep -qE "^/(usr/local|tftpboot|etc/init\.d)(/|$)"'
+check "every file root:root in the archive (R7)" '! awk "\$2 != \"root/root\"" "$T/list" | grep -q .'
+check "no world-writable file" '! awk "\$1 ~ /^-.......w/" "$T/list" | grep -q .'
+check "no executable file (modules, libraries and installer data are data)" '! awk "\$1 ~ /^-..x/" "$T/list" | grep -q .'
+check "no conffile" '[ ! -s "$T/ctl/conffiles" ]'
+check "copyright: DEP-5 with every component of THIRD_PARTY.md" \
+    'c=$T/root/usr/share/doc/$P/copyright; grep -q "^Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/" $c && for f in 3_datatables.min.js 1_pdfmake.min.js 2_vfs_fonts.js 4_jquery.mark.min.js 5_datatables.mark.js 8_jspdf.min.js 1moment.min.js channelusage/themes/default/vendor graphic_report/themes/default/vendor; do grep -q "$f" $c || exit 1; done'
 
-echo "ALL PASS"
+# --- maintainer scripts (R4, R5) ---
+check "no preinst" '[ ! -e "$T/ctl/preinst" ]'
+for s in postinst prerm postrm; do
+    [ -f "$T/ctl/$s" ] || continue
+    check "$s: shellcheck -s sh clean" 'shellcheck -s sh "$T/ctl/$s"'
+    check "$s: never runs the menu/DB tools (R5)" '! grep -qE "tlania-(menumerge|menuremove|dbprocess)|installer\.php" "$T/ctl/$s"'
+done
+check "postrm handles every case of \$1 (R4)" \
+    'grep -q "remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)" "$T/ctl/postrm"'
+check "postrm purge files the purge request and activates the trigger" \
+    'grep -q "$P.purge" "$T/ctl/postrm" && grep -q "dpkg-trigger --no-await /usr/share/tlania/module_installer" "$T/ctl/postrm"'
+check "postrm never touches MariaDB (the CDR belong to tlaniapbx)" '! grep -qE "mysql|mariadb" "$T/ctl/postrm"'
+
+# --- sources ---
+check "setup/db: rate.db description kept" 'grep -q "^\[rate\]" "$top/setup/db/db.info"'
+check "setup/installer.php removed (no steps left)" '[ ! -e "$top/setup/installer.php" ]'
+check "menu.xml: well-formed" 'php -r "exit(simplexml_load_file(\$argv[1]) === false ? 1 : 0);" "$top/menu.xml"'
+# every .lang compiles: a syntax error in one is a fatal for every page of its module in that
+# language (PHP 8 throws ParseError from include)
+while IFS= read -r f; do
+    check "lang compiles: ${f#"$top"/}" 'php -l "$f"'
+done < <(find "$top/modules" -name '*.lang' | sort)
+finish

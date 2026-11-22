@@ -1,0 +1,17 @@
+modules/asterisk_log var/www/html/modules
+modules/billing_rates var/www/html/modules
+modules/billing_report var/www/html/modules
+modules/billing_setup var/www/html/modules
+modules/cdrreport var/www/html/modules
+modules/channelusage var/www/html/modules
+modules/dest_distribution var/www/html/modules
+modules/graphic_report var/www/html/modules
+modules/missed_calls var/www/html/modules
+modules/summary_by_extension var/www/html/modules
+setup/paloSantoCDR.class.php var/www/html/libs
+setup/paloSantoTrunk.class.php var/www/html/libs
+setup/paloSantoRate.class.php var/www/html/libs
+setup/paloSantoQueue.class.php var/www/html/libs
+menu.xml usr/share/tlania/module_installer/tlania-reports
+module.conf usr/share/tlania/module_installer/tlania-reports
+setup/db usr/share/tlania/module_installer/tlania-reports/setup

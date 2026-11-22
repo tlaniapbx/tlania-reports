@@ -46,6 +46,34 @@ archivo `tests/*_test.php`, y `bash tests/r1_packaging_test.sh`. La capa de dock
 `reportsmodule` instala el RPM sobre la imagen de `my_extension` para probarlo en vivo con
 llamadas SIPp.
 
+Paquete Debian (rama `debian13`)
+----
+
+En Debian 13 el módulo se publica como el paquete `tlania-reports` (`all`, versión `5.0.0.14`,
+que continúa la numeración del RPM 5.0.0-13). El directorio `debian/` vive junto al código
+(formato `3.0 (native)`).
+
+- **Menús y base de datos:** el paquete instala `/usr/share/tlania/module_installer/tlania-reports/`
+  (`menu.xml`, `module.conf`, `setup/db`) y el activador de dpkg de `tlania-framework` hace el
+  resto: menús y `rate.db` (tarifas). Al quitar el paquete se borran los menús; `rate.db` solo
+  se borra con `purge`. Los CDR de MariaDB son de `tlaniapbx` y nunca se tocan.
+- **Bibliotecas compartidas:** `/var/www/html/libs/paloSanto{CDR,Trunk,Rate,Queue}.class.php`
+  las trae solo este paquete (la prueba de empaquetado comprueba que ningún otro `.deb` las
+  incluya).
+- **Dependencias:** `tlania-framework`, `tlania-config-helpers`, `tlania-pbx` (las tarifas leen
+  `trunk.db`), `php8.4-mysql` y `php8.4-sqlite3`; recomienda `php8.4-soap`.
+
+Construcción e instalación (necesita los paquetes de Tlania de los que depende):
+
+    sudo apt-get build-dep ./
+    dpkg-buildpackage -us -uc -b
+    sudo apt-get install ../tlania-reports_5.0.0.14_all.deb
+
+**Pruebas de empaquetado:** `TLANIA_DEB_DIR=.. bash tests/r1_packaging_test.sh` (campos de
+control, contenido, bibliotecas y scripts del mantenedor del `.deb`). `tests/deb_lifecycle_test.sh`
+recorre instalación, actualización, retirada, reinstalación y purga con una tarifa sembrada;
+necesita systemd como PID 1 (contenedor `tlania/base:deb13-clean`), por eso la CI lo salta.
+
 License
 ----
 

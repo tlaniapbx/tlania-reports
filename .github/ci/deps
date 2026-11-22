@@ -1,0 +1,7 @@
+shellcheck      # tests/r1_packaging_test.sh (maintainer scripts of the .deb)
+php8.4-cli      # php -l and the PHP tests
+php8.4-xml      # menu.xml check (simplexml) and the module tests
+php8.4-mbstring # string helpers in the module tests
+php8.4-sqlite3  # PDO SQLite (rate.db) in the module tests
+php8.4-mysql    # PDO MySQL classes loaded by the CDR tests
+python3         # tests/no_issabel_test.sh

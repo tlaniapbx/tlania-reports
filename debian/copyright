@@ -1,0 +1,80 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: tlania-reports
+Upstream-Contact: Evert Daniel Romero Garrido <taniapbx@gmail.com>
+Source: https://github.com/tlaniapbx/tlania-reports
+Comment: Generated from LICENSE, NOTICE and THIRD_PARTY.md of the repository (R10).
+ License of the component (RPM License field kept): GPL-2.0-only AND GPL-3.0-or-later.
+ Files with the Elastix "GPL Version 2" header are GPL-2.0-only; files with the
+ "version 3 ... or any later version" header are GPL-3.0-or-later. Nothing was
+ relicensed: every file keeps its original license and copyright header.
+ Tlania is distributed with packages of Debian 13. Tlania is not Debian and is not
+ endorsed by the Debian project.
+
+Files: *
+Copyright: 2026 Evert Daniel Romero Garrido
+           Issabel Foundation and contributors
+           PaloSanto Solutions S.A.
+License: GPL-2.0-only and GPL-3.0-or-later
+ On Debian systems, the complete text of the GNU General Public License
+ version 2 can be found in /usr/share/common-licenses/GPL-2 and version 3 in
+ /usr/share/common-licenses/GPL-3.
+
+Files: modules/cdrreport/themes/default/js/3_datatables.min.js
+       modules/cdrreport/themes/default/css/1_datatables.min.css
+Copyright: 2008-2021 SpryMedia Ltd.
+License: Expat
+
+Files: modules/cdrreport/themes/default/js/1_pdfmake.min.js
+       modules/channelusage/themes/default/js/pdfmake.min.js
+       modules/graphic_report/themes/default/js/pdfmake.min.js
+Copyright: 2014-2017 bpampuch
+License: Expat
+
+Files: modules/cdrreport/themes/default/js/2_vfs_fonts.js
+       modules/channelusage/themes/default/js/vfs_fonts.js
+       modules/graphic_report/themes/default/js/vfs_fonts.js
+Copyright: 2014 Google Inc.
+License: Apache-2.0
+ On Debian systems, the complete text of the Apache License, Version 2.0 can be
+ found in /usr/share/common-licenses/Apache-2.0.
+
+Files: modules/cdrreport/themes/default/js/4_jquery.mark.min.js
+       modules/cdrreport/themes/default/js/5_datatables.mark.js
+Copyright: 2014-2017 Julian Motz
+License: Expat
+
+Files: modules/cdrreport/themes/default/js/8_jspdf.min.js
+Copyright: 2010-2020 James Hall
+License: Expat
+
+Files: modules/channelusage/themes/default/js/1moment.min.js
+       modules/graphic_report/themes/default/js/1moment.min.js
+Copyright: JS Foundation and other contributors
+License: Expat
+
+Files: modules/channelusage/themes/default/vendor/*
+Copyright: 2019 Chart.js Contributors
+License: Expat
+
+Files: modules/graphic_report/themes/default/vendor/*
+Copyright: 2017-2021 chartjs-plugin-datalabels contributors
+License: Expat
+
+License: Expat
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to deal
+ in the Software without restriction, including without limitation the rights
+ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ copies of the Software, and to permit persons to whom the Software is
+ furnished to do so, subject to the following conditions:
+ .
+ The above copyright notice and this permission notice shall be included in
+ all copies or substantial portions of the Software.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ THE SOFTWARE.

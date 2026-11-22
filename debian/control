@@ -1,0 +1,30 @@
+Source: tlania-reports
+Section: web
+Priority: optional
+Maintainer: Evert Daniel Romero Garrido <taniapbx@gmail.com>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/tlaniapbx/tlania-reports
+Vcs-Browser: https://github.com/tlaniapbx/tlania-reports
+Vcs-Git: https://github.com/tlaniapbx/tlania-reports.git -b debian13
+
+Package: tlania-reports
+Architecture: all
+Depends: ${misc:Depends},
+         php8.4-mysql,
+         php8.4-sqlite3,
+         tlania-config-helpers (>= 5.0.0.10),
+         tlania-framework (>= 5.0.0.30),
+         tlania-pbx (>= 5.0.0.20)
+Recommends: php8.4-soap
+Description: reports module of the Tlania web interface
+ Adds the Reports menu to the Tlania web interface: CDR report, channel
+ usage, billing (rates, billing report, destination distribution, billing
+ setup), Asterisk logs, graphic report, summary by extension and missed
+ calls. The charts are drawn in the browser.
+ .
+ The call detail records are read from MariaDB; the billing rates are
+ kept in rate.db, which remove keeps and purge drops. The package also
+ ships the shared libraries paloSantoCDR, paloSantoTrunk, paloSantoRate
+ and paloSantoQueue used by other Tlania modules.

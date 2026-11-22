@@ -1,0 +1,28 @@
+#!/bin/sh
+# postrm of tlania-reports (R4, R5, D40). remove and upgrade keep every database and file (the
+# framework pass takes the menus out on remove). purge asks the framework pass to delete the
+# module database (db.info: rate.db) and its record. The call detail records in MariaDB belong
+# to tlaniapbx and are never touched. Nothing else is assumed installed here (R4).
+set -e
+
+case "$1" in
+    purge)
+        # purge request for the tlania-framework pass (D40: data only on purge)
+        if [ -d /var/lib/tlania/modules ]; then
+            : > /var/lib/tlania/modules/tlania-reports.purge
+            if command -v dpkg-trigger >/dev/null 2>&1; then
+                dpkg-trigger --no-await /usr/share/tlania/module_installer || true
+            fi
+        fi
+        ;;
+    remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+        ;;
+    *)
+        echo "postrm called with unknown argument '$1'" >&2
+        exit 1
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0
