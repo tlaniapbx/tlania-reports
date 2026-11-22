@@ -7,6 +7,6 @@ tlania-reports (5.0.0.14) trixie; urgency=medium
     on purge (D40).
   * The shared libraries paloSanto{CDR,Trunk,Rate,Queue}.class.php stay in
     /var/www/html/libs, shipped by this package only.
-  * Obsoletes/Provides of issabel-reports and elastix-reports dropped (R3).
+  * Obsoletes/Provides of the old package names dropped (R3).
 
  -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 14:00:00 +0000
