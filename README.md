@@ -1,83 +1,81 @@
-```
-  ___               _          _ 
- |_ _|___ ___  __ _| |__   ___| |
-  | |/ __/ __|/ _` | '_ \ / _ \ |
-  | |\__ \__ \ (_| | |_) |  __/ |
- |___|___/___/\__,_|_.__/ \___|_|
-```
+<p align="center">
+  <img src="docs/images/tlania-logo.webp" alt="Logotipo oficial de Tlania: Tania junto al emblema de la T, la pirámide y la serpiente emplumada" width="360">
+</p>
 
-Tlania es una distribución y una interfaz gráfica de código abierto para sistemas de comunicaciones unificadas, basada en [Issabel](https://www.issabel.org/ "Sitio de Issabel").
+<h1 align="center">Reportes de Tlania</h1>
 
-Usa como núcleo el software de PBX de código abierto [Asterisk©](http://www.asterisk.org/ "Página de Asterisk").
+<p align="center">
+  <strong>Todo lo que pasa en la central, en reportes y gráficas.</strong><br>
+  Parte de <strong>Tlania</strong> · Basado en <strong>Issabel 5</strong> · Software libre<br>
+  <strong>Versión 0.1.0-alpha.2 (alfa)</strong>
+</p>
 
-Reports
+> **Versión alfa.** Tlania está en su primera etapa pública de pruebas: ya funciona de punta a
+> punta, pero todavía puede cambiar y tener errores. Recomendamos probarla en equipos de prueba
+> y no en una central que esté dando servicio. Los comentarios y reportes de errores son
+> bienvenidos.
+
+<p align="center">
+  <img src="docs/images/cenefa-greca-escalonada-01.webp" alt="" width="820">
+</p>
+
+## ¿Qué es?
+
+**Reportes** reúne la información de las llamadas de la central para consultarla, medirla y
+exportarla.
+
+## ¿Qué permite hacer?
+
+- **Historial de llamadas** con filtros por fecha, extensión, troncal y más.
+- **Llamadas perdidas** y **resumen por extensión**.
+- **Uso de canales** y **distribución de destinos**, con gráficas en el navegador.
+- **Tarifación:** costo de las llamadas según las tarifas que defina el administrador.
+- **Registro de Asterisk** para revisar lo que hizo la central.
+- **Exportar** los reportes y consultar el historial desde otros sistemas (SOAP).
+
+## Dentro de Tlania
+
+Aparece en el menú Reportes de la consola web. Otros módulos (panel operador, seguridad) usan
+sus bibliotecas de llamadas, troncales y colas.
+
+Como todo Tlania, habla español de México de serie: los mensajes de voz que escuchan quienes
+llaman los pone **Tania**, la mascota del proyecto (ver [tlania-sounds-es-mx](https://github.com/tlaniapbx/tlania-sounds-es-mx)).
+
+## Cómo obtenerlo
+
+Viene incluido en Tlania. Se instala con la **imagen de instalación (ISO)** o con la
+**instalación por red** sobre un Debian 13 recién instalado; las instrucciones, descargas y el
+manual del usuario están en [tlania-distro](https://github.com/tlaniapbx/tlania-distro). Una vez instalado se administra desde el
+navegador y se mantiene al día con las actualizaciones del sistema.
+
+## Sobre qué funciona
+
+Tlania usa una base moderna y con soporte a largo plazo: **Debian 13**, **Asterisk 24 LTS**,
+**PHP 8.4** y **MariaDB**.
+
+Tlania sigue [Versionado Semántico](https://semver.org/lang/es/): la versión actual es una alfa
+y **1.0.0** será la primera estable; los detalles están en el README de
+[tlania-distro](https://github.com/tlaniapbx/tlania-distro#versiones).
+
+## Basado en Issabel 5
+
+Este componente continúa el trabajo de **Issabel 5**. Se conservan las licencias y los avisos
+de autoría del software original; el proyecto se renovó para una plataforma actual y lleva
+ahora el nombre de Tlania.
+
+## El proyecto Tlania
+
+Reportes de Tlania es una de las piezas del proyecto, que vive en [github.com/tlaniapbx](https://github.com/tlaniapbx): la consola
+web ([tlaniaPBX](https://github.com/tlaniapbx/tlaniaPBX)), los módulos (reportes, seguridad, correo, sistema y más), el motor de
+telefonía, las voces de Tania y la distribución completa con su instalador y su manual
+([tlania-distro](https://github.com/tlaniapbx/tlania-distro)).
+
+**Para desarrolladores:** la guía para contribuir está en [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Licencia
 ----
 
-Módulos de reportes de Tlania: registro de llamadas (CDR, también por SOAP), llamadas
-perdidas, resumen por extensión, uso de canales, distribución de destinos, gráficos,
-tarifación y registro de Asterisk. Instala además las bibliotecas compartidas de CDR,
-troncales, tarifas y colas que usan otros módulos.
-
-Modernización (rama `modernization`)
-----
-
-Este fork porta el módulo a **AlmaLinux 10 + PHP 8.5 (Remi) + MariaDB 11.8 + Asterisk 24**,
-junto con los forks `framework`, `firstboot`, `config_helpers`, `tlaniaPBX`, `pbx`, `system`,
-`my_extension` y `security` (que requiere este paquete).
-
-- **Empaquetado:** sin `php-jpgraph` (solo existe para el8) ni copias en `/tmp` como root; el
-  RPM solo es dueño de los archivos del módulo. Requiere `tlania-framework >= 5.0.0-6`,
-  `php-pdo` y `php-mysqlnd`; `php-soap` es opcional (Recommends).
-- **Gráficos:** JpGraph se reemplazó por Chart.js en el navegador (distribución de destinos y
-  Top 10 del resumen por extensión); ninguna página falla si JpGraph no está instalado.
-- **PHP 8.5:** páginas y endpoint SOAP sin avisos con E_ALL (constructores PHP4 de
-  `LogParser_Full`, `core_CDR` y `SOAP_CDR`, `utf8_decode`, `fgetcsv`, expresiones regulares).
-- **Asterisk 24 / PJSIP:** los filtros de CDR y la detección de troncales reconocen canales
-  PJSIP; las llamadas perdidas se calculan bien con el dialplan basado en `Gosub` (también
-  cuando contesta el buzón de voz); el registro de Asterisk lee el log `full` de Asterisk 24.
-- **Tarifación:** el reporte lee los CDR de MariaDB (`asteriskcdrdb.cdr`) y aplica las tarifas
-  en PHP con su historial, en lugar de `master.db`, que no existe en tlaniaPBX/EL10.
-- **Seguridad:** SQL con parámetros o listas permitidas, identificador de llamante y líneas del
-  log escapados, token CSRF al borrar CDR y al editar, borrar o importar tarifas, restricción
-  `viewany` aplicada y contraseñas de DSN tomadas de `generarDSNSistema`.
-
-**Pruebas:** `php tests/<nombre>_test.php` (por ejemplo `php tests/r1_cdr_test.php`) para cada
-archivo `tests/*_test.php`, y `bash tests/r1_packaging_test.sh`. La capa de docker
-`reportsmodule` instala el RPM sobre la imagen de `my_extension` para probarlo en vivo con
-llamadas SIPp.
-
-Paquete Debian (rama `debian13`)
-----
-
-En Debian 13 el módulo se publica como el paquete `tlania-reports` (`all`, versión `5.0.0.14`,
-que continúa la numeración del RPM 5.0.0-13). El directorio `debian/` vive junto al código
-(formato `3.0 (native)`).
-
-- **Menús y base de datos:** el paquete instala `/usr/share/tlania/module_installer/tlania-reports/`
-  (`menu.xml`, `module.conf`, `setup/db`) y el activador de dpkg de `tlania-framework` hace el
-  resto: menús y `rate.db` (tarifas). Al quitar el paquete se borran los menús; `rate.db` solo
-  se borra con `purge`. Los CDR de MariaDB son de `tlaniapbx` y nunca se tocan.
-- **Bibliotecas compartidas:** `/var/www/html/libs/paloSanto{CDR,Trunk,Rate,Queue}.class.php`
-  las trae solo este paquete (la prueba de empaquetado comprueba que ningún otro `.deb` las
-  incluya).
-- **Dependencias:** `tlania-framework`, `tlania-config-helpers`, `tlania-pbx` (las tarifas leen
-  `trunk.db`), `php8.4-mysql` y `php8.4-sqlite3`; recomienda `php8.4-soap`.
-
-Construcción e instalación (necesita los paquetes de Tlania de los que depende):
-
-    sudo apt-get build-dep ./
-    dpkg-buildpackage -us -uc -b
-    sudo apt-get install ../tlania-reports_5.0.0.14_all.deb
-
-**Pruebas de empaquetado:** `TLANIA_DEB_DIR=.. bash tests/r1_packaging_test.sh` (campos de
-control, contenido, bibliotecas y scripts del mantenedor del `.deb`). `tests/deb_lifecycle_test.sh`
-recorre instalación, actualización, retirada, reinstalación y purga con una tarifa sembrada;
-necesita systemd como PID 1 (contenedor `tlania/base:deb13-clean`), por eso la CI lo salta.
-
-License
-----
-
-GPLv2 or Later
+GPLv2 o posterior. Texto oficial del aviso de licencia:
 
 >This program is free software; you can redistribute it and/or
 >modify it under the terms of the GNU General Public License
@@ -93,14 +91,28 @@ GPLv2 or Later
 >along with this program; if not, write to the Free Software
 >Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
 
-### jQuery 3 (noviembre 2026)
+Ver también `LICENSE`, `NOTICE` y las cabeceras de cada archivo.
 
-Requiere `tlania-framework >= 5.0.0-11` (jQuery 3.7.1, jQuery UI 1.14.2). Las gráficas usan el Chart.js 4 del framework (sin copias de Chart.js 2) y se añadió la traducción inglesa de DataTables. El modal de DataTables Responsive de cdrreport enlaza el cierre con `.on("click")`, sin avisos de jquery-migrate.
-- El paquete depende de `tlania-pbx`: los módulos de facturación leen su `trunk.db`.
+Los componentes de terceros incluidos conservan su propia licencia; la lista completa, con
+sus versiones y licencias, está en `THIRD_PARTY.md`.
 
-Créditos y licencia
+Aviso sobre terceros
 ----
 
-Tlania está basada en [Issabel](https://www.issabel.org/) y es software de código abierto. Este repositorio conserva las licencias y los avisos de copyright del software original (ver el archivo `LICENSE`, la etiqueta `License` del paquete y las cabeceras de cada archivo).
+Todos los nombres de productos y empresas son marcas comerciales™ o marcas registradas® de sus
+respectivos titulares; su uso no implica afiliación ni respaldo. ASTERISK y DAHDI son marcas
+registradas de Digium, Inc.
 
-La modernización de esta versión (AlmaLinux 10, PHP 8.5, Asterisk 24 y MariaDB 11.8) fue realizada por **Evert Daniel Romero Garrido** ([taniapbx@gmail.com](mailto:taniapbx@gmail.com)).
+Créditos
+----
+
+Tlania está basada en [Issabel 5](https://www.issabel.org/) y es software de código abierto.
+Este repositorio conserva las licencias y los avisos de copyright del software original.
+
+Tlania es desarrollada por **Evert Daniel Romero Garrido**
+([taniapbx@gmail.com](mailto:taniapbx@gmail.com)).
+
+Para agilizar su construcción, el proyecto se apoyó en **Claude Opus 5.5** a través de
+**Claude Code**, como asistente en: la actualización del código, la adaptación a la plataforma
+actual, el empaquetado, las pruebas automáticas, la revisión de seguridad, el instalador, la
+migración desde Issabel 5 y la documentación.
