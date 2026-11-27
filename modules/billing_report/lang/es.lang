@@ -43,5 +43,9 @@ $arrLangModule = array(
     "Account Code" => "Código de cuenta",
     "No billing capable trunks are configured" => "No hay troncales habilitadas para tarifación (Reportes > Tarifación > Configuración)",
     "Error" => "Error",
+    "horas" => "horas",
+    "minutos" => "minutos",
+    "segundos" => "segundos",
+    "default" => "predeterminada",
 );
 ?>

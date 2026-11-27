@@ -29,5 +29,7 @@ $arrLangModule = array(
     "Trunk Bill Configuration" => "Configuración de Troncales para Facturación",
     "Trunk" => "Línea Troncal",
     "Invalid or expired form token, please try again" => "Token de formulario inválido o expirado, intente de nuevo",
+    "Error when saving default rate" => "Error al guardar la tarifa predeterminada",
+    "Value for rate is not valid" => "El valor de la tarifa no es válido",
 );
 ?>

@@ -1,3 +1,13 @@
+tlania-reports (5.0.0.16) trixie; urgency=medium
+
+  * Spanish translations for the CDR, billing (rates, report, setup),
+    graphic report and Asterisk log pages: 26 strings that showed in
+    English or as raw keys (alert_import, errorUpdateParent). New test
+    tests/lang_es_coverage_test.php fails when a string the report pages
+    pass to _tr() has no Spanish entry.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 09:27:14 +0000
+
 tlania-reports (5.0.0.15) trixie; urgency=medium
 
   * Maintainer is the official project identity (FX-51); Homepage, Vcs and

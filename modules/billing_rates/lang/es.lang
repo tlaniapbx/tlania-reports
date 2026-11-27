@@ -83,5 +83,8 @@ $arrLangModule = array(
     "Hidden digits must be a number from 0 to 10" => "Los dígitos ocultos deben ser un número de 0 a 10",
     "Trunk is not a billing capable trunk" => "La troncal no está habilitada para tarifación",
     "Expected 6 fields" => "Se esperaban 6 campos",
+    "Default" => "Predeterminada",
+    "alert_import" => "[!]Archivo.csv[/!]&quot;Prefijo&quot;,&quot;Nombre&quot;,&quot;Tarifa&quot;,&quot;Interconexión&quot;,&quot;Dígitos ocultos&quot;,&quot;Línea Troncal&quot;",
+    "errorUpdateParent" => "Hubo un error al escribir en la base de datos. Intente de nuevo.",
 );
 ?>
