@@ -18,4 +18,12 @@ THIRD_PARTY.md.
 
 Acknowledgements: this component builds on the work of the Issabel Foundation, PaloSanto Solutions (Elastix), the FreePBX and Asterisk projects and their contributors, and bundles third-party components listed in THIRD_PARTY.md: DataTables (SpryMedia), JSZip, pako, FileSaver.js, pdfmake, Roboto fonts (Google), mark.js, jsPDF, Moment.js, chartjs-adapter-moment and chartjs-plugin-datalabels.
 
+Apache-2.0 component (legal review flag): the Roboto fonts inside the pdfmake virtual file
+system (Google, Roboto 2.0011) are Apache-2.0; the license text ships next to each copy as
+vfs_fonts.LICENSE.txt (cdrreport, channelusage, graphic_report) and in LICENSES/Apache-2.0.txt.
+Apache-2.0 section 4(d) requires keeping the NOTICE text of a component that ships one: no
+separate NOTICE file ships with these fonts in this repository, and if one is ever added it
+must be kept with them. The component sits in a repository whose own files are GPL-2.0-only;
+compatibility is open and flagged for legal review (THIRD_PARTY.md).
+
 Tlania PBX is an independent open source project based on Issabel 5. It is not affiliated with, sponsored by or endorsed by Issabel Foundation, PaloSanto Solutions, FreePBX, Sangoma, Debian or the other upstream projects.

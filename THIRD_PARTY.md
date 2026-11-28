@@ -24,6 +24,8 @@ from the files themselves; "not stated" means the bundled file does not say it.
 - **Embedded notices:** the minified bundles (DataTables, jsPDF, pdfmake) carry notices of embedded libraries inside the file. They are named above but not reviewed one by one; licenses beyond the top-level notice are pending review.
 - **Apache-2.0 (Roboto) inside a repository whose headers say GPL-2.0-only:** the font data is a separate data asset with its own license text (`vfs_fonts.LICENSE.txt`); compatibility with GPL-2.0-only is a legal-review item.
 - **Images:** the UI icons and help screenshots are inherited Issabel/Elastix material with no per-file notice; their license is NOASSERTION (`media-inventory.csv` in tlania-distro) and `REUSE.toml` maps them to `LicenseRef-Tlania-Unresolved`.
+- **Apache-2.0 obligations (legal review flag):** the Roboto data is Apache-2.0 (`LICENSES/Apache-2.0.txt`; `vfs_fonts.LICENSE.txt` next to each copy). Apache-2.0 section 4(d) requires keeping the NOTICE text of a component that ships one; no separate NOTICE file ships with the Roboto data here, and one added later must be kept.
+- **No PHP-3.0 file is bundled in this repository** (checked: PHP-3.0 PEAR files are in `tlaniaPBX`). The embedded JSZip "MIT or GPL-3.0" option is listed above and flagged for legal review.
 
 ## Cross-check
 
