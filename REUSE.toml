@@ -1,0 +1,576 @@
+version = 1
+
+# REUSE.toml: covers only files that carry no SPDX tag. precedence = "closest": a tag inside
+# a file always wins; this file never overrides a file header. Generated from the evidence
+# named in each block (see COPYRIGHT.md, THIRD_PARTY.md, docs/legal/PROVENANCE.md).
+# LicenseRef-Tlania-Unresolved = license not determined; no license is granted or implied. No license is
+# assigned to a file only because of a repository-level label (NOTICE, README, debian/copyright).
+
+# vendored: Roboto fonts: Apache-2.0 per THIRD_PARTY.md and vfs_fonts.LICENSE.txt
+[[annotations]]
+path = [
+  "modules/cdrreport/themes/default/js/2_vfs_fonts.js",
+  "modules/channelusage/themes/default/js/vfs_fonts.js",
+  "modules/graphic_report/themes/default/js/vfs_fonts.js",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2014 Google Inc."
+SPDX-License-Identifier = "Apache-2.0"
+
+# vendored: Roboto fonts: Apache-2.0 per THIRD_PARTY.md and vfs_fonts.LICENSE.txt
+[[annotations]]
+path = [
+  "modules/cdrreport/themes/default/js/vfs_fonts.LICENSE.txt",
+  "modules/channelusage/themes/default/js/vfs_fonts.LICENSE.txt",
+  "modules/graphic_report/themes/default/js/vfs_fonts.LICENSE.txt",
+]
+precedence = "closest"
+SPDX-License-Identifier = "Apache-2.0"
+
+# vendored: chartjs-adapter-moment.LICENSE.md
+[[annotations]]
+path = [
+  "modules/channelusage/themes/default/vendor/chartjs-adapter-moment.LICENSE.md",
+]
+precedence = "closest"
+SPDX-License-Identifier = "MIT"
+
+# vendored: chartjs-adapter-moment.LICENSE.md
+[[annotations]]
+path = [
+  "modules/channelusage/themes/default/vendor/chartjs-adapter-moment.min.js",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2019 Chart.js Contributors"
+SPDX-License-Identifier = "MIT"
+
+# vendored: chartjs-plugin-datalabels.LICENSE.md
+[[annotations]]
+path = [
+  "modules/graphic_report/themes/default/vendor/chartjs-plugin-datalabels.LICENSE.md",
+]
+precedence = "closest"
+SPDX-License-Identifier = "MIT"
+
+# vendored: chartjs-plugin-datalabels.LICENSE.md
+[[annotations]]
+path = [
+  "modules/graphic_report/themes/default/vendor/chartjs-plugin-datalabels.min.js",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2017-2021 chartjs-plugin-datalabels contributors"
+SPDX-License-Identifier = "MIT"
+
+# vendored: moment.LICENSE.txt next to the copies
+[[annotations]]
+path = [
+  "modules/channelusage/themes/default/js/1moment.min.js",
+  "modules/graphic_report/themes/default/js/1moment.min.js",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "JS Foundation and other contributors"
+SPDX-License-Identifier = "MIT"
+
+# vendored: moment.LICENSE.txt next to the copies
+[[annotations]]
+path = [
+  "modules/channelusage/themes/default/js/moment.LICENSE.txt",
+  "modules/graphic_report/themes/default/js/moment.LICENSE.txt",
+]
+precedence = "closest"
+SPDX-License-Identifier = "MIT"
+
+# vendored: own notice 'MIT license' (SpryMedia); bundle embeds JSZip (MIT or GPL-3.0), pako, FileSaver.js (MIT): see THIRD_PARTY.md
+[[annotations]]
+path = [
+  "modules/cdrreport/themes/default/css/1_datatables.min.css",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2008-2021 SpryMedia Ltd."
+SPDX-License-Identifier = "MIT"
+
+# vendored: own notice 'MIT license' (SpryMedia); bundle embeds JSZip (MIT or GPL-3.0), pako, FileSaver.js (MIT): see THIRD_PARTY.md
+[[annotations]]
+path = [
+  "modules/cdrreport/themes/default/js/3_datatables.min.js",
+]
+precedence = "closest"
+SPDX-License-Identifier = "MIT"
+
+# vendored: own notice: '@license MIT'
+[[annotations]]
+path = [
+  "modules/cdrreport/themes/default/js/1_pdfmake.min.js",
+  "modules/channelusage/themes/default/js/pdfmake.min.js",
+  "modules/graphic_report/themes/default/js/pdfmake.min.js",
+]
+precedence = "closest"
+SPDX-License-Identifier = "MIT"
+
+# vendored: own notice: MIT (mark.js)
+[[annotations]]
+path = [
+  "modules/cdrreport/themes/default/js/4_jquery.mark.min.js",
+  "modules/cdrreport/themes/default/js/5_datatables.mark.js",
+]
+precedence = "closest"
+SPDX-License-Identifier = "MIT"
+
+# vendored: own notice; embedded components with their own notices: see THIRD_PARTY.md
+[[annotations]]
+path = [
+  "modules/cdrreport/themes/default/js/8_jspdf.min.js",
+]
+precedence = "closest"
+SPDX-License-Identifier = "MIT"
+
+# media: no license evidence per file (MEDIA-LICENSE-COMPLIANCE.md; never assigned automatically)
+[[annotations]]
+path = [
+  "docs/images/cenefa-greca-escalonada-01.webp",
+  "docs/images/tlania-logo.webp",
+  "modules/asterisk_log/images/asterisk_log.jpg",
+  "modules/asterisk_log/images/es_hlp_asterisk_log.png",
+  "modules/asterisk_log/images/hlp_asterisk_log.png",
+  "modules/asterisk_log/images/reports_asterisk_logs.png",
+  "modules/asterisk_log/images/uk_hlp_asterisk_log.png",
+  "modules/billing_rates/images/es_hlp_billing_rate.png",
+  "modules/billing_rates/images/es_hlp_edit_rate.png",
+  "modules/billing_rates/images/es_hlp_import_rate.png",
+  "modules/billing_rates/images/es_hlp_import_rate_file.png",
+  "modules/billing_rates/images/es_hlp_new_rate.png",
+  "modules/billing_rates/images/es_hlp_rate_view.png",
+  "modules/billing_rates/images/hlp_billing_rate.png",
+  "modules/billing_rates/images/hlp_edit_rate.png",
+  "modules/billing_rates/images/hlp_import_rate.png",
+  "modules/billing_rates/images/hlp_import_rate_file.png",
+  "modules/billing_rates/images/hlp_new_rate.png",
+  "modules/billing_rates/images/hlp_rate_view.png",
+  "modules/billing_rates/images/img_info.png",
+  "modules/billing_rates/images/reports_billing_rates.png",
+  "modules/billing_rates/images/uk_hlp_billing_rate.png",
+  "modules/billing_rates/images/uk_hlp_edit_rate.png",
+  "modules/billing_rates/images/uk_hlp_import_rate.png",
+  "modules/billing_rates/images/uk_hlp_import_rate_file.png",
+  "modules/billing_rates/images/uk_hlp_new_rate.png",
+  "modules/billing_rates/images/uk_hlp_rate_view.png",
+  "modules/billing_report/images/es_hlp_billing_report.png",
+  "modules/billing_report/images/hlp_billing_report.png",
+  "modules/billing_report/images/uk_hlp_billing_report.png",
+  "modules/billing_setup/images/es_hlp_trunk_bill_configuration.png",
+  "modules/billing_setup/images/hlp_trunk_bill_configuration.png",
+  "modules/billing_setup/images/reports_billing_setup.png",
+  "modules/billing_setup/images/uk_hlp_trunk_bill_configuration.png",
+  "modules/cdrreport/images/es_hlp_cdr_report_filters.png",
+  "modules/cdrreport/images/es_hlp_cdr_report_list.png",
+  "modules/cdrreport/images/hlp_cdr_report_filters.png",
+  "modules/cdrreport/images/hlp_cdr_report_list.png",
+  "modules/cdrreport/images/loading.svg",
+  "modules/cdrreport/images/uk_hlp_cdr_report_filters.png",
+  "modules/cdrreport/images/uk_hlp_cdr_report_list.png",
+  "modules/cdrreport/themes/default/images/sort_asc.png",
+  "modules/cdrreport/themes/default/images/sort_asc_disabled.png",
+  "modules/cdrreport/themes/default/images/sort_both.png",
+  "modules/cdrreport/themes/default/images/sort_desc.png",
+  "modules/cdrreport/themes/default/images/sort_desc_disabled.png",
+  "modules/channelusage/images/es_hlp_channel_usage.png",
+  "modules/channelusage/images/hlp_channel_usage.png",
+  "modules/channelusage/images/reports_channel_usage.png",
+  "modules/channelusage/images/uk_hlp_channel_usage.png",
+  "modules/dest_distribution/images/dest_distrib_calls.jpg",
+  "modules/dest_distribution/images/dest_distrib_cost.jpg",
+  "modules/dest_distribution/images/dest_distrib_time.jpg",
+  "modules/dest_distribution/images/es_hlp_dest_distrib_calls.png",
+  "modules/dest_distribution/images/es_hlp_dest_distrib_cost.png",
+  "modules/dest_distribution/images/es_hlp_dest_distrib_time.png",
+  "modules/dest_distribution/images/hlp_dest_distrib_calls.png",
+  "modules/dest_distribution/images/hlp_dest_distrib_cost.png",
+  "modules/dest_distribution/images/hlp_dest_distrib_time.png",
+  "modules/dest_distribution/images/uk_hlp_dest_distrib_calls.png",
+  "modules/dest_distribution/images/uk_hlp_dest_distrib_cost.png",
+  "modules/dest_distribution/images/uk_hlp_dest_distrib_time.png",
+  "modules/graphic_report/images/end.gif",
+  "modules/graphic_report/images/end_off.gif",
+  "modules/graphic_report/images/es_hlp_graphic_report_1.png",
+  "modules/graphic_report/images/es_hlp_graphic_report_2.png",
+  "modules/graphic_report/images/es_hlp_graphic_report_3.png",
+  "modules/graphic_report/images/es_hlp_graphic_report_4.png",
+  "modules/graphic_report/images/es_hlp_graphic_report_5.png",
+  "modules/graphic_report/images/hlp_graphic_report_1.png",
+  "modules/graphic_report/images/hlp_graphic_report_2.png",
+  "modules/graphic_report/images/hlp_graphic_report_3.png",
+  "modules/graphic_report/images/hlp_graphic_report_4.png",
+  "modules/graphic_report/images/hlp_graphic_report_5.png",
+  "modules/graphic_report/images/next.gif",
+  "modules/graphic_report/images/next_off.gif",
+  "modules/graphic_report/images/previous.gif",
+  "modules/graphic_report/images/previous_off.gif",
+  "modules/graphic_report/images/reports_graphic_reports.png",
+  "modules/graphic_report/images/start.gif",
+  "modules/graphic_report/images/start_off.gif",
+  "modules/graphic_report/images/uk_hlp_graphic_report_1.png",
+  "modules/graphic_report/images/uk_hlp_graphic_report_2.png",
+  "modules/graphic_report/images/uk_hlp_graphic_report_3.png",
+  "modules/graphic_report/images/uk_hlp_graphic_report_4.png",
+  "modules/graphic_report/images/uk_hlp_graphic_report_5.png",
+  "modules/missed_calls/images/es_hlp_missed_calls.png",
+  "modules/missed_calls/images/hlp_missed_calls.png",
+  "modules/missed_calls/images/uk_hlp_missed_calls.png",
+  "modules/summary_by_extension/images/es_hlp_summary.png",
+  "modules/summary_by_extension/images/es_hlp_summary_graph.png",
+  "modules/summary_by_extension/images/flecha.png",
+  "modules/summary_by_extension/images/hlp_summary.png",
+  "modules/summary_by_extension/images/hlp_summary_graph.png",
+  "modules/summary_by_extension/images/uk_hlp_summary.png",
+  "modules/summary_by_extension/images/uk_hlp_summary_graph.png",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "NOASSERTION"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# no license statement in the file (S19: no header, no license assigned)
+[[annotations]]
+path = [
+  ".github/ci/deb13.sh",
+  ".github/ci/deps",
+  ".github/ci/noinstall",
+  ".github/ci/siblings",
+  ".github/ci/skip",
+  ".github/workflows/deb13.yml",
+  ".gitleaks.toml",
+  "CONTRIBUTING.md",
+  "README.md",
+  "SECURITY.md",
+  "THIRD_PARTY.md",
+  "debian/changelog",
+  "debian/control",
+  "debian/copyright",
+  "debian/rules",
+  "debian/source/format",
+  "debian/tlania-reports.install",
+  "debian/tlania-reports.lintian-overrides",
+  "debian/tlania-reports.postrm",
+  "menu.xml",
+  "module.conf",
+  "modules/asterisk_log/help/en.hlp",
+  "modules/asterisk_log/help/es.hlp",
+  "modules/asterisk_log/help/uk.hlp",
+  "modules/asterisk_log/libs/LogParser_Full.class.php",
+  "modules/asterisk_log/themes/default/filter.tpl",
+  "modules/asterisk_log/themes/default/loglist.tpl",
+  "modules/billing_rates/help/en.hlp",
+  "modules/billing_rates/help/es.hlp",
+  "modules/billing_rates/help/uk.hlp",
+  "modules/billing_rates/themes/default/css/style.css",
+  "modules/billing_rates/themes/default/edit_rate.tpl",
+  "modules/billing_rates/themes/default/filter.tpl",
+  "modules/billing_rates/themes/default/import_rate.tpl",
+  "modules/billing_rates/themes/default/js/rate_info_tooltip.js",
+  "modules/billing_rates/themes/default/new_rate.tpl",
+  "modules/billing_rates/themes/default/view_rate.tpl",
+  "modules/billing_report/help/en.hlp",
+  "modules/billing_report/help/es.hlp",
+  "modules/billing_report/help/uk.hlp",
+  "modules/billing_report/themes/default/css/style.css",
+  "modules/billing_report/themes/default/filter.tpl",
+  "modules/billing_report/themes/default/js/javascript.js",
+  "modules/billing_setup/help/en.hlp",
+  "modules/billing_setup/help/es.hlp",
+  "modules/billing_setup/help/uk.hlp",
+  "modules/billing_setup/themes/default/default_rate.tpl",
+  "modules/cdrreport/help/en.hlp",
+  "modules/cdrreport/help/es.hlp",
+  "modules/cdrreport/help/uk.hlp",
+  "modules/cdrreport/lang/datatables.br.json",
+  "modules/cdrreport/lang/datatables.ca.json",
+  "modules/cdrreport/lang/datatables.cn.json",
+  "modules/cdrreport/lang/datatables.da.json",
+  "modules/cdrreport/lang/datatables.de.json",
+  "modules/cdrreport/lang/datatables.en.json",
+  "modules/cdrreport/lang/datatables.es.json",
+  "modules/cdrreport/lang/datatables.fa.json",
+  "modules/cdrreport/lang/datatables.fr.json",
+  "modules/cdrreport/lang/datatables.it.json",
+  "modules/cdrreport/lang/datatables.ja.json",
+  "modules/cdrreport/lang/datatables.ru.json",
+  "modules/cdrreport/lang/datatables.sr.json",
+  "modules/cdrreport/lang/datatables.uk.json",
+  "modules/cdrreport/scenarios/soap.php",
+  "modules/cdrreport/themes/default/cel.tpl",
+  "modules/cdrreport/themes/default/css/style.css",
+  "modules/cdrreport/themes/default/datatables.tpl",
+  "modules/cdrreport/themes/default/filter.tpl",
+  "modules/cdrreport/themes/default/js/7_time-elapsed-dhms.js",
+  "modules/cdrreport/themes/default/js/javascript.js",
+  "modules/channelusage/help/en.hlp",
+  "modules/channelusage/help/es.hlp",
+  "modules/channelusage/help/uk.hlp",
+  "modules/channelusage/libs/paloSantoChannelUsage.class.php",
+  "modules/channelusage/themes/default/channelusage.tpl",
+  "modules/channelusage/themes/default/charts.tpl",
+  "modules/channelusage/themes/default/js/javascript.js",
+  "modules/channelusage/themes/default/vendor/VERSION",
+  "modules/dest_distribution/help/en.hlp",
+  "modules/dest_distribution/help/es.hlp",
+  "modules/dest_distribution/help/uk.hlp",
+  "modules/dest_distribution/themes/default/dest_dist_filter.tpl",
+  "modules/dest_distribution/themes/default/dest_distribution.tpl",
+  "modules/dest_distribution/themes/default/js/javascript.js",
+  "modules/graphic_report/help/en.hlp",
+  "modules/graphic_report/help/es.hlp",
+  "modules/graphic_report/help/uk.hlp",
+  "modules/graphic_report/themes/default/extension.tpl",
+  "modules/graphic_report/themes/default/filter.tpl",
+  "modules/graphic_report/themes/default/js/javascript.js",
+  "modules/graphic_report/themes/default/vendor/VERSION",
+  "modules/missed_calls/help/en.hlp",
+  "modules/missed_calls/help/es.hlp",
+  "modules/missed_calls/help/uk.hlp",
+  "modules/missed_calls/themes/default/filter.tpl",
+  "modules/summary_by_extension/help/en.hlp",
+  "modules/summary_by_extension/help/es.hlp",
+  "modules/summary_by_extension/help/uk.hlp",
+  "modules/summary_by_extension/themes/default/filter.tpl",
+  "modules/summary_by_extension/themes/default/report_call.tpl",
+  "setup/db/db.info",
+  "setup/db/install/rate/1_schema.sql",
+  "setup/db/update/rate/version_sql/1_2.0.0-1_2.0.4-2.sql",
+  "tests/backlog_fixes_test.php",
+  "tests/deb_lifecycle_test.sh",
+  "tests/jquery3_compat_test.php",
+  "tests/lang_es_coverage_test.php",
+  "tests/no_external_endpoints_test.sh",
+  "tests/no_issabel/no_issabel_check.py",
+  "tests/no_issabel_test.sh",
+  "tests/no_nonfree_vendor_test.sh",
+  "tests/r1_cdr_test.php",
+  "tests/r1_packaging_test.sh",
+  "tests/r2_channelusage_test.php",
+  "tests/r2_logcolor_test.php",
+  "tests/r2_logparser_test.php",
+  "tests/r2_missed_test.php",
+  "tests/r2_summary_test.php",
+  "tests/r3_billing_test.php",
+  "tests/r3_graphs_test.php",
+  "tests/r3_rates_test.php",
+  "tests/r4_gui_fixes_test.php",
+  "tests/r5_licensing_test.php",
+  "tests/third_party_licenses_test.sh",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "NOASSERTION"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# no license statement in the file (S19: no header, no license assigned)
+[[annotations]]
+path = [
+  "NOTICE",
+  "tests/no_issabel/keep.txt",
+]
+precedence = "closest"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"
+
+# own notice: 'subject to the General Public License (GPL) Version 2' with no later-version clause (S19); non-standard wording pending legal review
+[[annotations]]
+path = [
+  "COPYRIGHT.md",
+  "docs/legal/PROVENANCE.md",
+  "modules/asterisk_log/lang/bg.lang",
+  "modules/asterisk_log/lang/br.lang",
+  "modules/asterisk_log/lang/ca.lang",
+  "modules/asterisk_log/lang/cn.lang",
+  "modules/asterisk_log/lang/da.lang",
+  "modules/asterisk_log/lang/de.lang",
+  "modules/asterisk_log/lang/el.lang",
+  "modules/asterisk_log/lang/en.lang",
+  "modules/asterisk_log/lang/es.lang",
+  "modules/asterisk_log/lang/fa.lang",
+  "modules/asterisk_log/lang/fr.lang",
+  "modules/asterisk_log/lang/hr.lang",
+  "modules/asterisk_log/lang/hu.lang",
+  "modules/asterisk_log/lang/it.lang",
+  "modules/asterisk_log/lang/ja.lang",
+  "modules/asterisk_log/lang/ko.lang",
+  "modules/asterisk_log/lang/pl.lang",
+  "modules/asterisk_log/lang/pt-br.lang",
+  "modules/asterisk_log/lang/ro.lang",
+  "modules/asterisk_log/lang/ru.lang",
+  "modules/asterisk_log/lang/sl.lang",
+  "modules/asterisk_log/lang/sr.lang",
+  "modules/asterisk_log/lang/sv.lang",
+  "modules/asterisk_log/lang/uk.lang",
+  "modules/billing_rates/lang/bg.lang",
+  "modules/billing_rates/lang/br.lang",
+  "modules/billing_rates/lang/ca.lang",
+  "modules/billing_rates/lang/cn.lang",
+  "modules/billing_rates/lang/da.lang",
+  "modules/billing_rates/lang/de.lang",
+  "modules/billing_rates/lang/el.lang",
+  "modules/billing_rates/lang/en.lang",
+  "modules/billing_rates/lang/es.lang",
+  "modules/billing_rates/lang/fa.lang",
+  "modules/billing_rates/lang/fr.lang",
+  "modules/billing_rates/lang/hr.lang",
+  "modules/billing_rates/lang/hu.lang",
+  "modules/billing_rates/lang/it.lang",
+  "modules/billing_rates/lang/ja.lang",
+  "modules/billing_rates/lang/ko.lang",
+  "modules/billing_rates/lang/pl.lang",
+  "modules/billing_rates/lang/pt-br.lang",
+  "modules/billing_rates/lang/ro.lang",
+  "modules/billing_rates/lang/ru.lang",
+  "modules/billing_rates/lang/sl.lang",
+  "modules/billing_rates/lang/sr.lang",
+  "modules/billing_rates/lang/sv.lang",
+  "modules/billing_rates/lang/uk.lang",
+  "modules/billing_report/lang/bg.lang",
+  "modules/billing_report/lang/br.lang",
+  "modules/billing_report/lang/ca.lang",
+  "modules/billing_report/lang/cn.lang",
+  "modules/billing_report/lang/da.lang",
+  "modules/billing_report/lang/de.lang",
+  "modules/billing_report/lang/el.lang",
+  "modules/billing_report/lang/en.lang",
+  "modules/billing_report/lang/es.lang",
+  "modules/billing_report/lang/fa.lang",
+  "modules/billing_report/lang/fr.lang",
+  "modules/billing_report/lang/hr.lang",
+  "modules/billing_report/lang/hu.lang",
+  "modules/billing_report/lang/it.lang",
+  "modules/billing_report/lang/ja.lang",
+  "modules/billing_report/lang/ko.lang",
+  "modules/billing_report/lang/pl.lang",
+  "modules/billing_report/lang/pt-br.lang",
+  "modules/billing_report/lang/ro.lang",
+  "modules/billing_report/lang/ru.lang",
+  "modules/billing_report/lang/sl.lang",
+  "modules/billing_report/lang/sr.lang",
+  "modules/billing_report/lang/sv.lang",
+  "modules/billing_report/lang/uk.lang",
+  "modules/billing_setup/lang/bg.lang",
+  "modules/billing_setup/lang/br.lang",
+  "modules/billing_setup/lang/ca.lang",
+  "modules/billing_setup/lang/cn.lang",
+  "modules/billing_setup/lang/da.lang",
+  "modules/billing_setup/lang/de.lang",
+  "modules/billing_setup/lang/el.lang",
+  "modules/billing_setup/lang/en.lang",
+  "modules/billing_setup/lang/es.lang",
+  "modules/billing_setup/lang/fa.lang",
+  "modules/billing_setup/lang/fr.lang",
+  "modules/billing_setup/lang/hr.lang",
+  "modules/billing_setup/lang/hu.lang",
+  "modules/billing_setup/lang/it.lang",
+  "modules/billing_setup/lang/ja.lang",
+  "modules/billing_setup/lang/ko.lang",
+  "modules/billing_setup/lang/pl.lang",
+  "modules/billing_setup/lang/pt-br.lang",
+  "modules/billing_setup/lang/ro.lang",
+  "modules/billing_setup/lang/ru.lang",
+  "modules/billing_setup/lang/sl.lang",
+  "modules/billing_setup/lang/sr.lang",
+  "modules/billing_setup/lang/sv.lang",
+  "modules/billing_setup/lang/uk.lang",
+  "modules/cdrreport/configs/default.conf.php",
+  "modules/cdrreport/lang/bg.lang",
+  "modules/cdrreport/lang/br.lang",
+  "modules/cdrreport/lang/ca.lang",
+  "modules/cdrreport/lang/cn.lang",
+  "modules/cdrreport/lang/da.lang",
+  "modules/cdrreport/lang/de.lang",
+  "modules/cdrreport/lang/el.lang",
+  "modules/cdrreport/lang/en.lang",
+  "modules/cdrreport/lang/es.lang",
+  "modules/cdrreport/lang/fa.lang",
+  "modules/cdrreport/lang/fr.lang",
+  "modules/cdrreport/lang/hr.lang",
+  "modules/cdrreport/lang/hu.lang",
+  "modules/cdrreport/lang/it.lang",
+  "modules/cdrreport/lang/ja.lang",
+  "modules/cdrreport/lang/ko.lang",
+  "modules/cdrreport/lang/pl.lang",
+  "modules/cdrreport/lang/pt-br.lang",
+  "modules/cdrreport/lang/ro.lang",
+  "modules/cdrreport/lang/ru.lang",
+  "modules/cdrreport/lang/sl.lang",
+  "modules/cdrreport/lang/sr.lang",
+  "modules/cdrreport/lang/sv.lang",
+  "modules/cdrreport/lang/tr.lang",
+  "modules/cdrreport/lang/uk.lang",
+  "modules/cdrreport/libs/queues.php",
+  "modules/cdrreport/libs/ringgroup.php",
+  "modules/channelusage/configs/default.conf.php",
+  "modules/channelusage/lang/br.lang",
+  "modules/channelusage/lang/ca.lang",
+  "modules/channelusage/lang/cn.lang",
+  "modules/channelusage/lang/da.lang",
+  "modules/channelusage/lang/de.lang",
+  "modules/channelusage/lang/el.lang",
+  "modules/channelusage/lang/en.lang",
+  "modules/channelusage/lang/es.lang",
+  "modules/channelusage/lang/fa.lang",
+  "modules/channelusage/lang/fr.lang",
+  "modules/channelusage/lang/hr.lang",
+  "modules/channelusage/lang/hu.lang",
+  "modules/channelusage/lang/it.lang",
+  "modules/channelusage/lang/ja.lang",
+  "modules/channelusage/lang/ko.lang",
+  "modules/channelusage/lang/pl.lang",
+  "modules/channelusage/lang/pt-br.lang",
+  "modules/channelusage/lang/ro.lang",
+  "modules/channelusage/lang/ru.lang",
+  "modules/channelusage/lang/sl.lang",
+  "modules/channelusage/lang/sr.lang",
+  "modules/channelusage/lang/sv.lang",
+  "modules/channelusage/lang/uk.lang",
+  "modules/dest_distribution/lang/bg.lang",
+  "modules/dest_distribution/lang/br.lang",
+  "modules/dest_distribution/lang/ca.lang",
+  "modules/dest_distribution/lang/cn.lang",
+  "modules/dest_distribution/lang/da.lang",
+  "modules/dest_distribution/lang/de.lang",
+  "modules/dest_distribution/lang/el.lang",
+  "modules/dest_distribution/lang/en.lang",
+  "modules/dest_distribution/lang/es.lang",
+  "modules/dest_distribution/lang/fa.lang",
+  "modules/dest_distribution/lang/fr.lang",
+  "modules/dest_distribution/lang/hr.lang",
+  "modules/dest_distribution/lang/hu.lang",
+  "modules/dest_distribution/lang/it.lang",
+  "modules/dest_distribution/lang/ja.lang",
+  "modules/dest_distribution/lang/ko.lang",
+  "modules/dest_distribution/lang/pl.lang",
+  "modules/dest_distribution/lang/pt-br.lang",
+  "modules/dest_distribution/lang/ro.lang",
+  "modules/dest_distribution/lang/ru.lang",
+  "modules/dest_distribution/lang/sl.lang",
+  "modules/dest_distribution/lang/sr.lang",
+  "modules/dest_distribution/lang/sv.lang",
+  "modules/dest_distribution/lang/uk.lang",
+  "modules/graphic_report/configs/default.conf.php",
+  "modules/graphic_report/lang/br.lang",
+  "modules/graphic_report/lang/en.lang",
+  "modules/graphic_report/lang/es.lang",
+  "modules/graphic_report/lang/fa.lang",
+  "modules/graphic_report/lang/fr.lang",
+  "modules/graphic_report/lang/tr.lang",
+  "modules/graphic_report/lang/uk.lang",
+  "modules/missed_calls/lang/br.lang",
+  "modules/missed_calls/lang/en.lang",
+  "modules/missed_calls/lang/es.lang",
+  "modules/missed_calls/lang/fa.lang",
+  "modules/missed_calls/lang/ru.lang",
+  "modules/missed_calls/lang/tr.lang",
+  "modules/missed_calls/lang/uk.lang",
+  "modules/summary_by_extension/configs/default.conf.php",
+  "modules/summary_by_extension/lang/br.lang",
+  "modules/summary_by_extension/lang/en.lang",
+  "modules/summary_by_extension/lang/es.lang",
+  "modules/summary_by_extension/lang/fa.lang",
+  "modules/summary_by_extension/lang/fr.lang",
+  "modules/summary_by_extension/lang/ru.lang",
+  "modules/summary_by_extension/lang/tr.lang",
+  "modules/summary_by_extension/lang/uk.lang",
+]
+precedence = "closest"
+SPDX-License-Identifier = "GPL-2.0-only"
