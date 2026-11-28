@@ -31,3 +31,7 @@ The find for `LICENSE*`/`COPYING*` lists only the root `LICENSE`. The two licens
 `*.LICENSE.md` in `vendor/` map to chartjs-adapter-moment and chartjs-plugin-datalabels; the
 `moment.LICENSE.txt` and `vfs_fonts.LICENSE.txt` files in `themes/default/js/` map to Moment.js
 and the Roboto fonts.
+
+## DataTables English language file
+
+`modules/cdrreport/lang/datatables.en.json` is the stock DataTables English language file (SpryMedia Limited). It carries no notice of its own; it is mapped to MIT in `REUSE.toml` because the DataTables bundle it belongs to is MIT (table above). Listed for legal review.

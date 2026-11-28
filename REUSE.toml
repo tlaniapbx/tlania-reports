@@ -574,3 +574,11 @@ path = [
 ]
 precedence = "closest"
 SPDX-License-Identifier = "GPL-2.0-only"
+
+# --- Stock DataTables English language file (no notice of its own): third-party content of the DataTables
+# project, which THIRD_PARTY.md lists as MIT (DataTables 1.10.24 bundle). Holder: SpryMedia Limited.
+[[annotations]]
+path = ["modules/cdrreport/lang/datatables.en.json"]
+precedence = "closest"
+SPDX-FileCopyrightText = "SpryMedia Limited"
+SPDX-License-Identifier = "MIT"
