@@ -6,14 +6,14 @@ tlania-reports (5.0.0.16) trixie; urgency=medium
     tests/lang_es_coverage_test.php fails when a string the report pages
     pass to _tr() has no Spanish entry.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Fri, 27 Nov 2026 09:27:14 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Fri, 27 Nov 2026 09:27:14 +0000
 
 tlania-reports (5.0.0.15) trixie; urgency=medium
 
   * Maintainer is the official project identity (FX-51); Homepage, Vcs and
     Source fields point at github.com/tlaniapbx.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 04:13:26 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 04:13:26 +0000
 
 tlania-reports (5.0.0.14) trixie; urgency=medium
 
@@ -26,4 +26,4 @@ tlania-reports (5.0.0.14) trixie; urgency=medium
     /var/www/html/libs, shipped by this package only.
   * Obsoletes/Provides of the old package names dropped (R3).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 14:00:00 +0000
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 22 Nov 2026 14:00:00 +0000
