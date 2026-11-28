@@ -22,6 +22,10 @@ License: GPL-2.0-only and GPL-3.0-or-later
 Files: modules/cdrreport/themes/default/js/3_datatables.min.js
        modules/cdrreport/themes/default/css/1_datatables.min.css
 Copyright: 2008-2021 SpryMedia Ltd.
+           2009-2014 Stuart Knightley (JSZip, embedded in the bundle)
+           2016 Eli Grey (FileSaver.js, embedded in the bundle)
+Comment: The JS bundle embeds JSZip (its notice says dual licensed under the MIT
+ license or GPLv3; Expat is applied here), pako (MIT) and FileSaver.js (MIT).
 License: Expat
 
 Files: modules/cdrreport/themes/default/js/1_pdfmake.min.js
@@ -33,6 +37,9 @@ License: Expat
 Files: modules/cdrreport/themes/default/js/2_vfs_fonts.js
        modules/channelusage/themes/default/js/vfs_fonts.js
        modules/graphic_report/themes/default/js/vfs_fonts.js
+       modules/cdrreport/themes/default/js/vfs_fonts.LICENSE.txt
+       modules/channelusage/themes/default/js/vfs_fonts.LICENSE.txt
+       modules/graphic_report/themes/default/js/vfs_fonts.LICENSE.txt
 Copyright: 2014 Google Inc.
 License: Apache-2.0
  On Debian systems, the complete text of the Apache License, Version 2.0 can be
@@ -45,10 +52,23 @@ License: Expat
 
 Files: modules/cdrreport/themes/default/js/8_jspdf.min.js
 Copyright: 2010-2020 James Hall
+           2015-2020 yWorks GmbH
+           2014 Steven Spungin (TwelveTone LLC)
+           2012 Willow Systems Corporation
+           2013 Youssef Beddad
+           2014, 2017 Aras Abbasi
+           2008 Adobe Systems Incorporated
+           2016 Eli Grey (FileSaver.js)
+           and the other contributors named in the file header
+Comment: The bundle embeds components with their own notices, including a BSD-style
+ block of Adobe Systems Incorporated (2008); they are named here from the file
+ headers and have not been reviewed one by one.
 License: Expat
 
 Files: modules/channelusage/themes/default/js/1moment.min.js
        modules/graphic_report/themes/default/js/1moment.min.js
+       modules/channelusage/themes/default/js/moment.LICENSE.txt
+       modules/graphic_report/themes/default/js/moment.LICENSE.txt
 Copyright: JS Foundation and other contributors
 License: Expat
 
