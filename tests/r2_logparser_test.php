@@ -58,7 +58,7 @@ file_put_contents("$dir/full.2.gz", gzencode("[2026-01-01 00:00:00] VERBOSE[1] o
 touch("$dir/full.2.gz", time() - 2 * 86400);
 // Un archivo no relacionado con el mismo prefijo debe ignorarse
 file_put_contents("$dir/full_backup", "[2025-05-05 05:05:05] VERBOSE[1] x.c: unrelated\n");
-// messages fallback
+// alternativa al archivo messages
 file_put_contents("$dir2/messages.log", "[2026-11-15 11:00:00.000] NOTICE[5] res_pjsip.c: only messages\n");
 
 $module_name = 'asterisk_log';

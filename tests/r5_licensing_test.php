@@ -1,9 +1,9 @@
 <?php
-/* Licensing clean-up (Tlania T6.11): billing_rates no longer ships the unlicensed
- * jqueryTooltip.js ("todos los derechos reservados"); its help tooltip is the jQuery UI
- * Tooltip the framework loads, and the vendored files whose license was "not stated"
- * carry their upstream license text next to them.
- * Run: php tests/r5_licensing_test.php  (R5_ROOT=<other checkout> to test another tree) */
+/* Limpieza de licencias: billing_rates ya no distribuye el jqueryTooltip.js
+ * sin licencia ("todos los derechos reservados"); su ayuda emergente es el Tooltip de jQuery UI
+ * que carga el framework, y los archivos de terceros cuya licencia era "not stated"
+ * llevan junto a ellos el texto de licencia del origen.
+ * Ejecución: php tests/r5_licensing_test.php  (R5_ROOT=<otro checkout> para probar otro árbol) */
 error_reporting(E_ALL);
 $root = getenv('R5_ROOT') ? getenv('R5_ROOT') : dirname(__DIR__);
 $fails = 0;
@@ -35,7 +35,7 @@ $css = (string)@file_get_contents("$theme/css/style.css");
 check(strpos($css, '.ui-tooltip.rate-info-tooltip-box') !== FALSE && strpos($css, '#tooltip') === FALSE,
     'style.css: styles the jQuery UI tooltip box, not the old #tooltip element');
 
-// Upstream license texts next to the vendored copies whose bundled file states none.
+// Textos de licencia del origen junto a las copias incluidas cuyo archivo no declara ninguna.
 $licenses = array(
     'modules/channelusage/themes/default/js/moment.LICENSE.txt'      => 'Permission is hereby granted, free of charge',
     'modules/graphic_report/themes/default/js/moment.LICENSE.txt'    => 'Permission is hereby granted, free of charge',

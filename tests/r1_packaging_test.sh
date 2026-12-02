@@ -1,12 +1,12 @@
 #!/bin/bash
-# shellcheck disable=SC2016,SC2034,SC2317  # check() evaluates its condition text (and the variables and functions it names) later, in eval
-# Built .deb of tlania-reports (R2-R5, R7, R9; T15.4d): control fields, contents, modes and
-# maintainer scripts read with dpkg-deb from the package itself (no spec parsing), then the
-# static checks of the module sources.
-# Packages: $TLANIA_DEB_DIR (exported by .github/ci/deb13.sh). Fails, never skips, when unset.
-# The four shared libraries must be shipped by this package only: every other .deb found in
-# $TLANIA_DEB_DIR and $TLANIA_DEB_DIR/siblings is checked not to ship the same paths.
-#   TLANIA_DEB_DIR=<dir with the .deb> bash tests/r1_packaging_test.sh
+# shellcheck disable=SC2016,SC2034,SC2317  # check() evalúa el texto de su condición (y las variables y funciones que nombra) más adelante, con eval
+# .deb construido de tlania-reports: campos de control, contenido, modos y
+# scripts del mantenedor, leídos con dpkg-deb desde el propio paquete (sin analizar un spec), y luego las
+# comprobaciones estáticas de las fuentes de los módulos.
+# Paquetes: $TLANIA_DEB_DIR (exportada por .github/ci/deb13.sh). Falla, nunca omite, cuando no está definida.
+# Las cuatro bibliotecas compartidas solo debe distribuirlas este paquete: se comprueba que ningún otro .deb de
+# $TLANIA_DEB_DIR y $TLANIA_DEB_DIR/siblings distribuya las mismas rutas.
+#   TLANIA_DEB_DIR=<directorio con los .deb> bash tests/r1_packaging_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
 pass=0; fail=0
@@ -30,7 +30,7 @@ mode()  { awk -v p="$1" '$3 == p { print $1 }' "$T/list"; }
 field() { dpkg-deb -f "$deb" "$1"; }
 inst=/usr/share/tlania/module_installer/$P
 
-# --- control fields (D24, R1-R3) ---
+# --- campos de control ---
 check "version continues the RPM line (5.0.0-13 -> 5.0.0.14 or later)" 'dpkg --compare-versions "$ver" ge 5.0.0.14'
 check "changelog distribution trixie" '[ "$(dpkg-parsechangelog -l "$top/debian/changelog" -S Distribution)" = trixie ]'
 check "source format 3.0 (native)" '[ "$(cat "$top/debian/source/format")" = "3.0 (native)" ]'
@@ -46,7 +46,7 @@ check "no jpgraph or liberation fonts (charts drawn in the browser)" '! { field 
 check "R3: no Provides/Replaces/Breaks/Conflicts" '[ -z "$(for f in Provides Replaces Breaks Conflicts; do field $f; done)" ]'
 check "R3: no relation names issabel or elastix" '! { field Depends; field Recommends; field Suggests; } | grep -qiE "issabel|elastix"'
 
-# --- contents (R5, R7, R9, D25) ---
+# --- contenido ---
 n_dir=$(find "$top/modules" -mindepth 1 -maxdepth 1 -type d | wc -l)
 n_deb=$(awk '{print $3}' "$T/list" | sed -n 's|^/var/www/html/modules/\([^/]*\)/$|\1|p' | sort -u | wc -l)
 check "ships exactly the modules of this repository ($n_dir, .deb: $n_deb)" '[ "$n_dir" = "$n_deb" ]'
@@ -59,7 +59,7 @@ for lib in $LIBS; do
 done
 check "ships no other file in /var/www/html/libs" \
     '[ "$(awk "{print \$3}" "$T/list" | grep -c "^/var/www/html/libs/.")" = 4 ]'
-# no other built package (siblings included) ships the same library paths
+# ningún otro paquete construido (incluidos los hermanos) distribuye las mismas rutas de bibliotecas
 for o in "$TLANIA_DEB_DIR"/*.deb "$TLANIA_DEB_DIR"/siblings/*.deb; do
     [ -f "$o" ] || continue
     case $o in */"${P}"_*) continue ;; esac
@@ -80,7 +80,7 @@ check "no conffile" '[ ! -s "$T/ctl/conffiles" ]'
 check "copyright: DEP-5 with every component of THIRD_PARTY.md" \
     'c=$T/root/usr/share/doc/$P/copyright; grep -q "^Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/" $c && for f in 3_datatables.min.js 1_pdfmake.min.js 2_vfs_fonts.js 4_jquery.mark.min.js 5_datatables.mark.js 8_jspdf.min.js 1moment.min.js channelusage/themes/default/vendor graphic_report/themes/default/vendor; do grep -q "$f" $c || exit 1; done'
 
-# --- maintainer scripts (R4, R5) ---
+# --- scripts del mantenedor ---
 check "no preinst" '[ ! -e "$T/ctl/preinst" ]'
 for s in postinst prerm postrm; do
     [ -f "$T/ctl/$s" ] || continue
@@ -93,12 +93,12 @@ check "postrm purge files the purge request and activates the trigger" \
     'grep -q "$P.purge" "$T/ctl/postrm" && grep -q "dpkg-trigger --no-await /usr/share/tlania/module_installer" "$T/ctl/postrm"'
 check "postrm never touches MariaDB (the CDR belong to tlaniapbx)" '! grep -qE "mysql|mariadb" "$T/ctl/postrm"'
 
-# --- sources ---
+# --- fuentes ---
 check "setup/db: rate.db description kept" 'grep -q "^\[rate\]" "$top/setup/db/db.info"'
 check "setup/installer.php removed (no steps left)" '[ ! -e "$top/setup/installer.php" ]'
 check "menu.xml: well-formed" 'php -r "exit(simplexml_load_file(\$argv[1]) === false ? 1 : 0);" "$top/menu.xml"'
-# every .lang compiles: a syntax error in one is a fatal for every page of its module in that
-# language (PHP 8 throws ParseError from include)
+# cada .lang compila: un error de sintaxis en uno es fatal para todas las páginas de su módulo en ese
+# idioma (PHP 8 lanza ParseError al hacer include)
 while IFS= read -r f; do
     check "lang compiles: ${f#"$top"/}" 'php -l "$f"'
 done < <(find "$top/modules" -name '*.lang' | sort)

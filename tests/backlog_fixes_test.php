@@ -21,18 +21,18 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Pruebas de regresión de las correcciones diferidas del backlog (reports-el10.md "Deferred fixes"):
- *  - N71 paloSantoCDR: entrante/saliente sin una lista de troncales explícita coincide con
+ * Pruebas de regresión de correcciones puntuales en los reportes:
+ *  - paloSantoCDR: entrante/saliente sin una lista de troncales explícita coincide con
  *    las troncales configuradas en tlaniaPBX (asterisk.trunks) en lugar de la
  *    expresión regular "tiene una letra": los nombres de extensión con letras
  *    (PJSIP/1001webrtc) no son troncales, los nombres de troncal totalmente numéricos sí. Los canales DAHDI/ZAP
  *    siguen coincidiendo por tecnología. La expresión regular se mantiene como
  *    alternativa cuando no se puede leer la lista de troncales.
- *  - N72 missed_calls: un filter_value de tipo array (?filter_value[]=x) se trata como
+ *  - missed_calls: un filter_value de tipo array (?filter_value[]=x) se trata como
  *    vacío en lugar de provocar "Array to string conversion".
  *
  * Uso: php tests/backlog_fixes_test.php
- *        REPORTS_REPO=<other checkout> php tests/backlog_fixes_test.php
+ *        REPORTS_REPO=<otro checkout> php tests/backlog_fixes_test.php
  * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
  */
 
@@ -154,7 +154,7 @@ $lookups = count(array_filter($db->log, function ($l) { return stripos($l[0], 't
 check('explicit trunk list: used as given, no trunk lookup', $lookups === 0
     && cdr_matches($db, 'channel', 'PJSIP/trunk1-1') === TRUE && cdr_matches($db, 'channel', 'PJSIP/provider1-1') === FALSE);
 
-/* ------------------------------------------------------------------- N72 */
+/* ------------------------------------------------------------------- missed_calls */
 
 require_once "$repo/modules/missed_calls/libs/paloSantoMissedCalls.class.php";
 check('N72: sanitizeFilterValue exists', method_exists('paloSantoMissedCalls', 'sanitizeFilterValue'));
@@ -256,7 +256,7 @@ function missed_report(array $rows, $ds, $de, $filter_field = '', $filter_value 
     $db->add($rows);
     $m = new paloSantoMissedCalls($db);
     $out = array();
-    $rows = $m->getCallingReport($ds, $de, $filter_field, $filter_value, $ext);   // showDataReport takes a reference
+    $rows = $m->getCallingReport($ds, $de, $filter_field, $filter_value, $ext);   // showDataReport recibe una referencia
     foreach ($m->showDataReport($rows) as $r)
         $out[$r[1].'>'.$r[2]] = array($r[4], $r[5]);
     ksort($out);
