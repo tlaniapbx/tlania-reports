@@ -1,39 +1,39 @@
-# Third-party components
+# Componentes de terceros
 
-Code written by others and bundled (vendored) in this repository. Each component keeps its own
-license; the license file or header named here is the authority. Versions and licenses are read
-from the files themselves; "not stated" means the bundled file does not say it.
+Código escrito por otros e incluido (vendorizado) en este repositorio. Cada componente conserva su
+propia licencia; la autoridad es el archivo de licencia o la cabecera que se nombra aquí. Las
+versiones y las licencias se leen de los propios archivos; «not stated» significa que el archivo
+incluido no la declara.
 
-| Component | Version | License | Path |
+| Componente | Versión | Licencia | Path |
 |---|---|---|---|
-| DataTables bundle (with extensions and embedded JSZip, pako, FileSaver.js) | 1.10.24 (Issabel patch) | MIT (DataTables header); embedded: JSZip "MIT or GPL-3.0" (own notice), pako MIT (own notice), FileSaver.js 1.3.3 MIT (own notice) | `modules/cdrreport/themes/default/js/3_datatables.min.js`, `modules/cdrreport/themes/default/css/1_datatables.min.css` |
-| pdfmake | 0.1.36 | MIT (`@license MIT` in the header); the bundle embeds other libraries whose notices are not reproduced in the header: NOASSERTION | `modules/cdrreport/themes/default/js/1_pdfmake.min.js`, `modules/channelusage/themes/default/js/pdfmake.min.js`, `modules/graphic_report/themes/default/js/pdfmake.min.js` |
-| pdfmake virtual file system (Roboto fonts, Google) | Roboto 2.0011 (2014) | Apache-2.0 (font name table; `vfs_fonts.LICENSE.txt` next to each copy) | `modules/cdrreport/themes/default/js/2_vfs_fonts.js`, `modules/channelusage/themes/default/js/vfs_fonts.js`, `modules/graphic_report/themes/default/js/vfs_fonts.js` |
-| mark.js (Julian Motz) | 8.9.1 | MIT (header) | `modules/cdrreport/themes/default/js/4_jquery.mark.min.js` |
-| datatables.mark.js (Julian Motz) | 2.0.0 | MIT (header) | `modules/cdrreport/themes/default/js/5_datatables.mark.js` |
-| jsPDF (James Hall and contributors) | 2.3.1 | MIT (header); embedded components with their own notices: MIT parts by yWorks GmbH, Steven Spungin (TwelveTone LLC), Willow Systems Corporation, Youssef Beddad, Aras Abbasi and others, FileSaver.js (MIT), and a BSD-style block (Adobe Systems Incorporated, 2008) | `modules/cdrreport/themes/default/js/8_jspdf.min.js` |
-| Moment.js | 2.27.0 | MIT (upstream `LICENSE` of tag 2.27.0; `moment.LICENSE.txt` next to each copy) | `modules/channelusage/themes/default/js/1moment.min.js`, `modules/graphic_report/themes/default/js/1moment.min.js` |
+| DataTables bundle (con extensiones y JSZip, pako y FileSaver.js incrustados) | 1.10.24 (parche de Issabel) | MIT (cabecera de DataTables); incrustados: JSZip «MIT or GPL-3.0» (aviso propio), pako MIT (aviso propio), FileSaver.js 1.3.3 MIT (aviso propio) | `modules/cdrreport/themes/default/js/3_datatables.min.js`, `modules/cdrreport/themes/default/css/1_datatables.min.css` |
+| pdfmake | 0.1.36 | MIT (`@license MIT` en la cabecera); el bundle incrusta otras bibliotecas cuyos avisos no se reproducen en la cabecera: NOASSERTION | `modules/cdrreport/themes/default/js/1_pdfmake.min.js`, `modules/channelusage/themes/default/js/pdfmake.min.js`, `modules/graphic_report/themes/default/js/pdfmake.min.js` |
+| sistema de archivos virtual de pdfmake (fuentes Roboto, Google) | Roboto 2.0011 (2014) | Apache-2.0 (tabla de nombres de la fuente; `vfs_fonts.LICENSE.txt` junto a cada copia) | `modules/cdrreport/themes/default/js/2_vfs_fonts.js`, `modules/channelusage/themes/default/js/vfs_fonts.js`, `modules/graphic_report/themes/default/js/vfs_fonts.js` |
+| mark.js (Julian Motz) | 8.9.1 | MIT (cabecera) | `modules/cdrreport/themes/default/js/4_jquery.mark.min.js` |
+| datatables.mark.js (Julian Motz) | 2.0.0 | MIT (cabecera) | `modules/cdrreport/themes/default/js/5_datatables.mark.js` |
+| jsPDF (James Hall y colaboradores) | 2.3.1 | MIT (cabecera); componentes incrustados con sus propios avisos: partes MIT de yWorks GmbH, Steven Spungin (TwelveTone LLC), Willow Systems Corporation, Youssef Beddad, Aras Abbasi y otros, FileSaver.js (MIT) y un bloque de estilo BSD (Adobe Systems Incorporated, 2008) | `modules/cdrreport/themes/default/js/8_jspdf.min.js` |
+| Moment.js | 2.27.0 | MIT (`LICENSE` original de la etiqueta 2.27.0; `moment.LICENSE.txt` junto a cada copia) | `modules/channelusage/themes/default/js/1moment.min.js`, `modules/graphic_report/themes/default/js/1moment.min.js` |
 | chartjs-adapter-moment | 1.0.1 | MIT (`modules/channelusage/themes/default/vendor/chartjs-adapter-moment.LICENSE.md`) | `modules/channelusage/themes/default/vendor/` |
 | chartjs-plugin-datalabels | 2.2.0 | MIT (`modules/graphic_report/themes/default/vendor/chartjs-plugin-datalabels.LICENSE.md`) | `modules/graphic_report/themes/default/vendor/` |
 
-## Notes for review
+## Notas
 
-- **jqueryTooltip.js** (Robert Baumgartner, "todos los derechos reservados", no license) was removed in T6.11: the billing_rates CSV help now uses the jQuery UI Tooltip shipped by tlania-framework (MIT) through the module's own `js/rate_info_tooltip.js`.
-- **Upstream licenses confirmed (T6.11):** Moment.js is MIT (upstream `LICENSE` at tag 2.27.0) and the Roboto fonts inside the pdfmake `vfs_fonts.js` say "Licensed under the Apache License, Version 2.0" in their name table. The upstream license text now ships next to each copy.
+- **jqueryTooltip.js** (Robert Baumgartner, «todos los derechos reservados», sin licencia) se eliminó (removed): la ayuda del CSV de tarifas (billing_rates) ahora usa jQuery UI Tooltip, que incluye tlania-framework (MIT), mediante el propio `js/rate_info_tooltip.js` del módulo.
+- **Licencias originales confirmadas:** Moment.js es MIT (`LICENSE` original de la etiqueta 2.27.0) y las fuentes Roboto dentro de `vfs_fonts.js` de pdfmake dicen «Licensed under the Apache License, Version 2.0» en su tabla de nombres. El texto de la licencia original se incluye ahora junto a cada copia.
+- **Avisos incrustados:** los paquetes minificados (DataTables, jsPDF, pdfmake) llevan dentro del archivo avisos de las bibliotecas que incorporan. Se nombran arriba, pero no se revisaron uno por uno; las licencias más allá del aviso de nivel superior están pendientes de revisión.
+- **Apache-2.0 (Roboto) dentro de un repositorio cuyas cabeceras dicen GPL-2.0-only:** los datos de la fuente son un recurso de datos aparte con su propio texto de licencia (`vfs_fonts.LICENSE.txt`); la compatibilidad con GPL-2.0-only es un punto de revisión legal.
+- **Imágenes:** los iconos de la interfaz y las capturas de la ayuda son material heredado de Issabel/Elastix sin aviso por archivo; su licencia es NOASSERTION (`media-inventory.csv` en tlania-distro) y `REUSE.toml` las asigna a `LicenseRef-Tlania-Unresolved`.
+- **Obligaciones de Apache-2.0 (señalado para revisión legal):** los datos de la fuente Roboto son Apache-2.0 (`LICENSES/Apache-2.0.txt`; `vfs_fonts.LICENSE.txt` junto a cada copia). La sección 4(d) de Apache-2.0 exige conservar el texto NOTICE de un componente que lo incluya; con los datos de Roboto no se distribuye ningún archivo NOTICE y, si se añade uno, debe conservarse.
+- **En este repositorio no se incluye ningún archivo PHP-3.0** (verificado: los archivos PEAR con licencia PHP-3.0 están en `tlaniaPBX`). La opción «MIT or GPL-3.0» de JSZip incrustado figura arriba y está señalada para revisión legal.
 
-- **Embedded notices:** the minified bundles (DataTables, jsPDF, pdfmake) carry notices of embedded libraries inside the file. They are named above but not reviewed one by one; licenses beyond the top-level notice are pending review.
-- **Apache-2.0 (Roboto) inside a repository whose headers say GPL-2.0-only:** the font data is a separate data asset with its own license text (`vfs_fonts.LICENSE.txt`); compatibility with GPL-2.0-only is a legal-review item.
-- **Images:** the UI icons and help screenshots are inherited Issabel/Elastix material with no per-file notice; their license is NOASSERTION (`media-inventory.csv` in tlania-distro) and `REUSE.toml` maps them to `LicenseRef-Tlania-Unresolved`.
-- **Apache-2.0 obligations (legal review flag):** the Roboto data is Apache-2.0 (`LICENSES/Apache-2.0.txt`; `vfs_fonts.LICENSE.txt` next to each copy). Apache-2.0 section 4(d) requires keeping the NOTICE text of a component that ships one; no separate NOTICE file ships with the Roboto data here, and one added later must be kept.
-- **No PHP-3.0 file is bundled in this repository** (checked: PHP-3.0 PEAR files are in `tlaniaPBX`). The embedded JSZip "MIT or GPL-3.0" option is listed above and flagged for legal review.
+## Verificación cruzada
 
-## Cross-check
+La búsqueda de `LICENSE*`/`COPYING*` lista solo el `LICENSE` de la raíz. Los dos archivos de licencia
+llamados `*.LICENSE.md` en `vendor/` corresponden a chartjs-adapter-moment y chartjs-plugin-datalabels; los
+archivos `moment.LICENSE.txt` y `vfs_fonts.LICENSE.txt` en `themes/default/js/` corresponden a Moment.js
+y a las fuentes Roboto.
 
-The find for `LICENSE*`/`COPYING*` lists only the root `LICENSE`. The two license files named
-`*.LICENSE.md` in `vendor/` map to chartjs-adapter-moment and chartjs-plugin-datalabels; the
-`moment.LICENSE.txt` and `vfs_fonts.LICENSE.txt` files in `themes/default/js/` map to Moment.js
-and the Roboto fonts.
+## Archivo de idioma inglés de DataTables
 
-## DataTables English language file
-
-`modules/cdrreport/lang/datatables.en.json` is the stock DataTables English language file (SpryMedia Limited). It carries no notice of its own; it is mapped to MIT in `REUSE.toml` because the DataTables bundle it belongs to is MIT (table above). Listed for legal review.
+`modules/cdrreport/lang/datatables.en.json` es el archivo de idioma inglés estándar de DataTables (SpryMedia Limited). No lleva aviso propio; se asigna a MIT en `REUSE.toml` porque el bundle de DataTables al que pertenece es MIT (tabla de arriba). Señalado para revisión legal.
