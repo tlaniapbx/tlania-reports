@@ -50,7 +50,7 @@ function _moduleContent(&$smarty, $module_name)
 
     load_language_module($module_name);
 
-    //global variables
+    //variables globales
     global $arrConf;
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
@@ -59,7 +59,7 @@ function _moduleContent(&$smarty, $module_name)
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
 
-    //conexion resource
+    //recurso de conexión
     // DSN para consulta de cdrs
     $dsn = generarDSNSistema('asteriskuser', 'asteriskcdrdb');
     $pDB = new paloDB($dsn);
@@ -73,7 +73,7 @@ function _moduleContent(&$smarty, $module_name)
         return "ERROR DE ACL: $pACL->errMsg";
     }
 
-    //actions
+    //acciones
     $action = getAction();
     $content = "";
 
@@ -248,7 +248,7 @@ function createFieldFilter(){
 
 function getAction()
 {
-    if(getParameter("save_new")) //Get parameter by POST (submit)
+    if(getParameter("save_new")) //Parámetro recibido por POST (envío del formulario)
         return "save_new";
     else if(getParameter("save_edit"))
         return "save_edit";
@@ -256,11 +256,11 @@ function getAction()
         return "delete";
     else if(getParameter("new_open"))
         return "view_form";
-    else if(getParameter("action")=="view")      //Get parameter by GET (command pattern, links)
+    else if(getParameter("action")=="view")      //Parámetro recibido por GET (patrón de comandos, enlaces)
         return "view_form";
     else if(getParameter("action")=="view_edit")
         return "view_form";
     else
-        return "report"; //cancel
+        return "report"; //cancelar
 }
 ?>

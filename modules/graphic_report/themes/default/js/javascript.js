@@ -38,7 +38,7 @@ function buildChart(chartType) {
           	        return Number(a) + Number(b);
                     }, 0);
                     var percent = value / sum * 100;
-                    percent = percent.toFixed(2); // make a nice string
+                    percent = percent.toFixed(2); // da formato de cadena legible
                     return value + '\n (' + percent + '%)';
                 },
                 anchor: 'end',
@@ -52,7 +52,7 @@ function buildChart(chartType) {
                 text: chartTitle,
             },
         },
-        responsive: true, // Instruct chart js to respond nicely.
+        responsive: true, // indica a Chart.js que se adapte al tamaño del contenedor.
     },
   });
   return myChart1;
@@ -78,7 +78,7 @@ function buildChart(chartType) {
                         return Number(a) + Number(b);
                     }, 0);
                     var percent = value / sum * 100;
-                    percent = percent.toFixed(2); // make a nice string
+                    percent = percent.toFixed(2); // da formato de cadena legible
                     return value + '\n (' + percent + '%)';
                 },
                 anchor: 'start',
@@ -95,7 +95,7 @@ function buildChart(chartType) {
                 text: chartTitle,
             },
         },
-    responsive: true, // Instruct chart js to respond nicely.
+    responsive: true, // indica a Chart.js que se adapte al tamaño del contenedor.
     },
   });
   return myChart1;
@@ -121,7 +121,7 @@ function buildChart(chartType) {
                         return Number(a) + Number(b);
                     }, 0);
                     var percent = value / sum * 100;
-                    percent = percent.toFixed(2); // make a nice string
+                    percent = percent.toFixed(2); // da formato de cadena legible
                     hours = formatMinutes(value);
                     return hours + '\n (' + percent + '%)';
                 },
@@ -147,7 +147,7 @@ function buildChart(chartType) {
                 text: chartTitle,
             },
         },
-    responsive: true, // Instruct chart js to respond nicely.
+    responsive: true, // indica a Chart.js que se adapte al tamaño del contenedor.
     },
   });
   window.myChart2 = new Chart(ctx2, {
@@ -170,7 +170,7 @@ function buildChart(chartType) {
                         return Number(a) + Number(b);
                     }, 0);
                     var percent = value / sum * 100;
-                    percent = percent.toFixed(2); // make a nice string
+                    percent = percent.toFixed(2); // da formato de cadena legible
                     return value + '\n (' + percent + '%)';
                 },
                 anchor: 'end',
@@ -187,7 +187,7 @@ function buildChart(chartType) {
                 text: chartTitle2,
             },
         },
-    responsive: true, // Instruct chart js to respond nicely.
+    responsive: true, // indica a Chart.js que se adapte al tamaño del contenedor.
     },
   });
   window.myChart1.render();

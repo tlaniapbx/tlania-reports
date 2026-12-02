@@ -52,7 +52,7 @@ function _moduleContent(&$smarty, $module_name)
 
     load_language_module($module_name);
 
-    //global variables
+    //variables globales
     global $arrConf;
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
@@ -150,8 +150,8 @@ function reportbilling_report($smarty, $module_name, $local_templates_dir, &$pDB
     $arrFormFilterbilling_report = createFieldFilter();
     $arrFilterFields = $arrFormFilterbilling_report['filter_field']["INPUT_EXTRA_PARAM"];
 
-    $filter_field     = getParameter("filter_field"); //combo
-    $filter_value     = getParameter("filter_value"); //textfield
+    $filter_field     = getParameter("filter_field"); //lista desplegable
+    $filter_value     = getParameter("filter_value"); //campo de texto
     $start_date_tmp   = getParameter("date_start");
     $end_date_tmp     = getParameter("date_end");
     $horas            = getParameter("horas");
@@ -208,7 +208,7 @@ function reportbilling_report($smarty, $module_name, $local_templates_dir, &$pDB
         'minutos'       =>  $minutos,
         'segundos'      =>  $segundos,
     );
-    $oGrid->enableExport();   // enable csv export.
+    $oGrid->enableExport();   // habilita la exportación a CSV.
     $oGrid->pagingShow(true); // mostrar la sección de paginación.
     $oGrid->setTitle(_tr("Billing Report"));
     $oGrid->setNameFile_Export("Billing_Report");

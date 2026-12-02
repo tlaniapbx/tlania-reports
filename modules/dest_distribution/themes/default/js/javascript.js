@@ -19,9 +19,9 @@
  * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
-/* Destination Distribution pie chart (Chart.js 4, libs/js/chart.js loaded by
- * dest_distribution.tpl). The page defines
- * destDistData = {title, labels, values} and destDistNoRecords. */
+/* Gráfica de pastel de la distribución por destino (Chart.js 4, libs/js/chart.js cargado por
+ * dest_distribution.tpl). La página define
+ * destDistData = {title, labels, values} y destDistNoRecords. */
 $(document).ready(function () {
     if (typeof destDistData === 'undefined' || typeof Chart === 'undefined') return;
     var container = document.getElementById('destDistContainer');

@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Prueba de regresión del port de reports (tarea R3): graphic_report y
+ * Prueba de regresión del port de los reportes: graphic_report y
  * dest_distribution sin JpGraph.
  *
  * Cubierto:
@@ -36,7 +36,7 @@
  * de modo que no se necesita ninguna instalación de Tlania, Asterisk ni de base de datos.
  *
  * Uso: php tests/r3_graphs_test.php
- *        R3_REPO=<other checkout> php tests/r3_graphs_test.php
+ *        R3_REPO=<otro checkout> php tests/r3_graphs_test.php
  *        R3_FRAMEWORK=<framework html dir> php tests/r3_graphs_test.php
  * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
  */

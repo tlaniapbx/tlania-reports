@@ -52,7 +52,7 @@ function _moduleContent(&$smarty, $module_name)
 
     load_language_module($module_name);
 
-    //global variables
+    //variables globales
     global $arrConf;
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
@@ -335,7 +335,7 @@ function leerDatosGrafico($type_graph, $date_start, $date_end)
             $valores_minutos=$minutos;
 
 
-        //charge
+        //cargo
         if (count($val_charge)>$MAX_SLICES){
             $i=1;
             foreach($val_charge as $id_rate=>$valor)

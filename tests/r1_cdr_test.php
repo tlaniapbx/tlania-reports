@@ -44,7 +44,7 @@
  * provienen del checkout del framework junto a este repositorio.
  *
  * Uso: php tests/r1_cdr_test.php
- *        R1_REPO=<other checkout> php tests/r1_cdr_test.php   (prueba otro árbol)
+ *        R1_REPO=<otro checkout> php tests/r1_cdr_test.php   (prueba otro árbol)
  *        R1_FRAMEWORK=<framework html dir> php tests/r1_cdr_test.php
  * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
  * Los archivos temporales viven en un directorio nuevo bajo el directorio temporal del sistema y se
@@ -130,7 +130,7 @@ function load_functions($file, array $names)
     return $ok;
 }
 
-/* ---------------------------------------------------------------- fake DB */
+/* ---------------------------------------------------------------- base de datos simulada */
 
 // Sustituye a paloDB: registra cada sentencia y sus parámetros
 class FakeDB
@@ -186,7 +186,7 @@ function trunk_regexp(FakeDB $db)
     return NULL;
 }
 
-/* ------------------------------------------------------------ environment */
+/* ------------------------------------------------------------ entorno */
 
 if (!is_dir($framework)) {
     check("framework checkout found at $framework", FALSE, 'set R1_FRAMEWORK');

@@ -53,7 +53,7 @@ function _moduleContent(&$smarty, $module_name)
     
     load_language_module($module_name);
 
-    //global variables
+    //variables globales
     global $arrConf;
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
@@ -65,7 +65,7 @@ function _moduleContent(&$smarty, $module_name)
 
     
     $pDB_cdr = new paloDB(generarDSNSistema('asteriskuser', 'asteriskcdrdb')); // CDR
-    $pDB_ext = new paloDB(generarDSNSistema('asteriskuser', 'asterisk'));      // devices
+    $pDB_ext = new paloDB(generarDSNSistema('asteriskuser', 'asterisk'));      // dispositivos
     $accion = getAction();
 
     $content = "";
@@ -247,12 +247,12 @@ function report_Extention($smarty, $module_name, $local_templates_dir, $pDB_cdr,
         }
         $objPalo_AST_CDR_Trunk = new paloSantoExtention($pDB_cdr);
 
-        //total minutos de llamadas in y out
+        //total de minutos de llamadas entrantes y salientes
         $chartTitle = $trunkName.': '._tr("Total Time");
         $chartLabels = _tr("Incoming Calls").", "._tr("Outcoming Calls");
         $arrayTemp = $objPalo_AST_CDR_Trunk->loadTrunks($trunkT, "min", $date_ini2, $date_fin2);
         $arrTrunkMin = isset($arrayTemp[0]) ? $arrayTemp[0] : array(0, 0);
-        //total llamadas in y out
+        //total de llamadas entrantes y salientes
         $chartTitle2 = $trunkName.': '._tr("Number of Calls");
         $arrayTemp = $objPalo_AST_CDR_Trunk->loadTrunks($trunkT, "numcall", $date_ini2, $date_fin2);
         $arrTrunkNum = isset($arrayTemp[0]) ? $arrayTemp[0] : array(0, 0);

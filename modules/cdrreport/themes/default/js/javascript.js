@@ -161,11 +161,11 @@ function BuildChart(labels, datalabels, all, answered, noanswer, busy, failed) {
   window.myChart1 = new Chart(ctx, {
     type: 'bar',
     data: {
-      labels: labels, // Our labels
+      labels: labels, // nuestras etiquetas
       datasets: [
         {
-        label: datalabels[1], // Name the series
-        data: answered, // Our values
+        label: datalabels[1], // nombre de la serie
+        data: answered, // nuestros valores
         borderColor: "#00cc44",
         backgroundColor: "#00cc44",
         fill: false,
@@ -173,8 +173,8 @@ function BuildChart(labels, datalabels, all, answered, noanswer, busy, failed) {
         type: 'line'
         },
         {
-        label: datalabels[2], // Name the series
-        data: busy, // Our values
+        label: datalabels[2], // nombre de la serie
+        data: busy, // nuestros valores
         borderColor: "#e68a00",
         backgroundColor: "#e68a00",
         fill: false,
@@ -182,8 +182,8 @@ function BuildChart(labels, datalabels, all, answered, noanswer, busy, failed) {
         type: 'line'
         },
         {
-        label: datalabels[3], // Name the series
-        data: failed, // Our values
+        label: datalabels[3], // nombre de la serie
+        data: failed, // nuestros valores
         borderColor: "#e62e00",
         backgroundColor: "#e62e00",
         fill: false,
@@ -191,8 +191,8 @@ function BuildChart(labels, datalabels, all, answered, noanswer, busy, failed) {
         type: 'line'
         },
         {
-        label: datalabels[4], // Name the series
-        data: noanswer, // Our values
+        label: datalabels[4], // nombre de la serie
+        data: noanswer, // nuestros valores
         borderColor: "#e6e600",
         backgroundColor: "#e6e600",
         fill: false,
@@ -200,16 +200,16 @@ function BuildChart(labels, datalabels, all, answered, noanswer, busy, failed) {
         type: 'line'
         },
         {
-        label: datalabels[0], // Name the series
-        data: all, // Our values
+        label: datalabels[0], // nombre de la serie
+        data: all, // nuestros valores
         backgroundColor: "#522b76",
         borderWidth: 1
         },
      ]
     },
     options: {
-      responsive: true, // Instruct chart js to respond nicely.
-      maintainAspectRatio: false, // Add to prevent default behavior of full-width/height
+      responsive: true, // indica a Chart.js que se adapte al tamaño del contenedor.
+      maintainAspectRatio: false, // evita el comportamiento predeterminado de ancho y alto completos
       scales: {
         y: {
             beginAtZero: true,

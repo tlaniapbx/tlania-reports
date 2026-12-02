@@ -79,7 +79,7 @@ $pMC->getNumCallingReport($ds, $de, 'src', '10', '');
 check(strpos($db->queries[0][0], 'src LIKE ?') !== FALSE && in_array('10%', $db->queries[0][1], TRUE),
     'valid filter_field src is applied with a placeholder');
 
-// viewany restriction
+// restricción viewany
 $db->queries = array();
 $pMC->getNumCallingReport($ds, $de, '', '', '1001');
 $q = $db->queries[0];

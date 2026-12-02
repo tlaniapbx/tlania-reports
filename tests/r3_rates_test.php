@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Prueba de regresión del port de reports (tarea R3): billing_rates.
+ * Prueba de regresión del port de los reportes: billing_rates.
  *
  * Cubierto:
  *  - libs/paloSantoBillingRates.class.php: id de tarifa e inyección en LIMIT/OFFSET
@@ -34,7 +34,7 @@
  * paloDB falso que registra cada sentencia, de modo que no se necesita una instalación de Tlania.
  *
  * Uso: php tests/r3_rates_test.php
- *        R3_REPO=<other checkout> php tests/r3_rates_test.php
+ *        R3_REPO=<otro checkout> php tests/r3_rates_test.php
  *        R3_FRAMEWORK=<framework html dir> php tests/r3_rates_test.php
  * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
  * Los archivos temporales viven en un directorio nuevo bajo el directorio temporal del sistema y se

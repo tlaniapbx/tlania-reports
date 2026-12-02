@@ -61,7 +61,7 @@ function buildChart() {
       ],
     },
     options: {
-        // Chart.js 4 time scale, through vendor/chartjs-adapter-moment
+        // escala de tiempo de Chart.js 4, mediante vendor/chartjs-adapter-moment
         scales: {
           x: {
             type: 'time',
@@ -72,10 +72,10 @@ function buildChart() {
           }
         },
         elements: {
-          line: { tension: 0.4 }  // the Chart.js 2 default curve
+          line: { tension: 0.4 }  // la curva predeterminada de Chart.js 2
         },
-    responsive: true, // Instruct chart js to respond nicely.
-    maintainAspectRatio: false, // Add to prevent default behavior of full-width/height 
+    responsive: true, // indica a Chart.js que se adapte al tamaño del contenedor.
+    maintainAspectRatio: false, // evita el comportamiento predeterminado de ancho y alto completos 
     },
   });
   return myChart1;

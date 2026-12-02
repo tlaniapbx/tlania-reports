@@ -1,8 +1,8 @@
-# Tlania is a web application whose document root is /var/www/html by design (D28, S-WEB):
-# every module lives in /var/www/html/modules and the shared libraries in /var/www/html/libs,
-# where the framework loads them from.
+# Tlania es una aplicación web cuya raíz de documentos es /var/www/html por diseño:
+# cada módulo vive en /var/www/html/modules y las bibliotecas compartidas en /var/www/html/libs,
+# de donde las carga el framework.
 dir-or-file-in-var-www [var/www/*]
-# The Spanish strings of summary_by_extension are ISO-8859-1 since the original module and PHP serves them
-# as bytes; converting module sources is outside the packaging phase (T15.4d surface): the
-# conversion to UTF-8 is reported to the parent as a source fix.
+# Las cadenas en español de summary_by_extension están en ISO-8859-1 desde el módulo original y PHP las sirve
+# como bytes; convertir las fuentes de los módulos queda fuera del empaquetado: la
+# conversión a UTF-8 es una corrección pendiente en el código fuente.
 national-encoding [var/www/html/modules/summary_by_extension/lang/es.lang]

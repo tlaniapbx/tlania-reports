@@ -21,11 +21,11 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Prueba de regresión del port de reports (tarea R3): billing_report y
+ * Prueba de regresión del port de los reportes: billing_report y
  * billing_setup.
  *
  * Cubierto:
- *  - billing_report (decisión D2): CDR leídos de asteriskcdrdb.cdr con
+ *  - billing_report: CDR leídos de asteriskcdrdb.cdr con
  *    placeholders, llamadas salientes detectadas mediante las troncales de facturación
  *    (PJSIP/<trunk>-…, grupos DAHDI), tarifas aplicadas en PHP (prefijo más largo,
  *    historial de tarifas, tarifa Default, alternativa de settings, dígitos ocultos), filtros,
@@ -38,7 +38,7 @@
  * que registra cada sentencia, de modo que no se necesita una instalación de Tlania.
  *
  * Uso: php tests/r3_billing_test.php
- *        R3_REPO=<other checkout> php tests/r3_billing_test.php
+ *        R3_REPO=<otro checkout> php tests/r3_billing_test.php
  *        R3_FRAMEWORK=<framework html dir> php tests/r3_billing_test.php
  * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
  */
