@@ -2,11 +2,11 @@ Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: tlania-reports
 Upstream-Contact: Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 Source: https://github.com/tlaniapbx/tlania-reports
-Comment: Generated from LICENSE, NOTICE and THIRD_PARTY.md of the repository (R10).
- License of the component: GPL-2.0-only AND GPL-3.0-or-later.
- Files with the Elastix "GPL Version 2" header are GPL-2.0-only; files with the
- "version 3 ... or any later version" header are GPL-3.0-or-later. Nothing was
- relicensed: every file keeps its original license and copyright header.
+Comment: Generado a partir de LICENSE, NOTICE y THIRD_PARTY.md del repositorio.
+ Licencia del componente: GPL-2.0-only AND GPL-3.0-or-later.
+ Los archivos con el encabezado "GPL Version 2" de Elastix son GPL-2.0-only; los archivos con el
+ encabezado "version 3 ... or any later version" son GPL-3.0-or-later. No se
+ relicenció nada: cada archivo conserva su licencia y su encabezado de copyright originales.
  Tlania is distributed with packages of Debian 13. Tlania is not Debian and is not
  endorsed by the Debian project.
 
@@ -24,8 +24,8 @@ Files: modules/cdrreport/themes/default/js/3_datatables.min.js
 Copyright: 2008-2021 SpryMedia Ltd.
            2009-2014 Stuart Knightley (JSZip, embedded in the bundle)
            2016 Eli Grey (FileSaver.js, embedded in the bundle)
-Comment: The JS bundle embeds JSZip (its notice says dual licensed under the MIT
- license or GPLv3; Expat is applied here), pako (MIT) and FileSaver.js (MIT).
+Comment: El paquete de JS incorpora JSZip (su aviso indica doble licencia: MIT o GPLv3; aquí se aplica
+ Expat), pako (MIT) y FileSaver.js (MIT).
 License: Expat
 
 Files: modules/cdrreport/themes/default/js/1_pdfmake.min.js
@@ -60,9 +60,9 @@ Copyright: 2010-2020 James Hall
            2008 Adobe Systems Incorporated
            2016 Eli Grey (FileSaver.js)
            and the other contributors named in the file header
-Comment: The bundle embeds components with their own notices, including a BSD-style
- block of Adobe Systems Incorporated (2008); they are named here from the file
- headers and have not been reviewed one by one.
+Comment: El paquete incorpora componentes con sus propios avisos, entre ellos un bloque de estilo BSD
+ de Adobe Systems Incorporated (2008); se nombran aquí a partir de los encabezados de los
+ archivos y no se han revisado uno por uno.
 License: Expat
 
 Files: modules/channelusage/themes/default/js/1moment.min.js
