@@ -15,6 +15,8 @@ background-image: linear-gradient(#cccccc, #b3b3b3, #8c8c8c, #737373);
 var cdrs = {$CDR};
 var lang = "{$LANG}";
 var DELMSG = "{$DELMSG}";
+var DELBTN = "{$DELBTN|escape:'javascript'}";
+var NOROWSMSG = "{$NOROWSMSG|escape:'javascript'}";
 var module = "{$module_name}";
 var CSRF_TOKEN = "{$CSRF_TOKEN}";
 </script>
