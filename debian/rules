@@ -1,6 +1,6 @@
 #!/usr/bin/make -f
-# tlania-reports: PHP modules, shared libraries and installer data; nothing to compile. The
-# repository tests run in CI (.github/ci/deb13.sh), never during the package build.
+# tlania-reports: módulos PHP, bibliotecas compartidas y datos del instalador; no hay nada que compilar. Las
+# pruebas del repositorio se ejecutan en CI (.github/ci/deb13.sh), nunca durante la construcción del paquete.
 
 PKG := debian/tlania-reports
 
@@ -10,6 +10,6 @@ PKG := debian/tlania-reports
 override_dh_auto_build override_dh_auto_test:
 	:
 
-# dh_fixperms keeps stray x bits on data files: modules, libraries and installer data are data
+# dh_fixperms conserva bits x sueltos en archivos de datos: los módulos, las bibliotecas y los datos del instalador son datos
 execute_after_dh_fixperms:
 	find $(PKG)/var/www/html $(PKG)/usr/share/tlania/module_installer -type f -exec chmod 0644 {} +

@@ -52,7 +52,7 @@ function _moduleContent(&$smarty, $module_name)
 
     load_language_module($module_name);
 
-    //global variables
+    //variables globales
     global $arrConf;
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
@@ -61,13 +61,13 @@ function _moduleContent(&$smarty, $module_name)
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
 
-    //conexion resource
+    //recurso de conexión
     $pDB  = new paloDB($arrConf['dsn_conn_database']);   // conexión con rate.db
     $pDB2 = new paloDB($arrConf['dsn_conn_database2']);  // conexión con trunk.db
     $pDB3 = new paloDB($arrConf['dsn_conn_database3']);  // conexión con settings.db
 
 
-    //actions
+    //acciones
     $action = getAction();
     $content = "";
     switch($action){
@@ -227,7 +227,7 @@ function reportBillingNewRate($smarty, $module_name, $local_templates_dir, &$pDB
     if($currency == null || $currency == ""){
         $currency = "$";
     }
-    $arrTrunks = $pBillingRates->getTrunks($pDB2); //obtain the trunks for billing
+    $arrTrunks = $pBillingRates->getTrunks($pDB2); //obtener las troncales para la tarificación
     $arrForm = createFormNew($arrTrunks);
     $oForm = new paloForm($smarty,$arrForm);
 
@@ -251,12 +251,12 @@ function reportBillingEditRate($smarty, $module_name, $local_templates_dir, &$pD
      $_DATA  = $_POST;
      $id = getParameter("id");
      $pBillingRates = new paloSantoBillingRates($pDB);
-     $arrData = billingRatesValidId($id) ? $pBillingRates->getBillingRatesById($id) : NULL; //obtain the rate
+     $arrData = billingRatesValidId($id) ? $pBillingRates->getBillingRatesById($id) : NULL; //obtener la tarifa
      if (!is_array($arrData)) {
          $smarty->assign("mb_message", _tr("Rate ID is not valid"));
          return reportBillingRates($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
      }
-     $arrTrunks = $pBillingRates->getTrunks($pDB2); //obtain the trunks for billing
+     $arrTrunks = $pBillingRates->getTrunks($pDB2); //obtener las troncales para la tarificación
      $arrForm = createEditForm($arrTrunks);
      $oForm = new paloForm($smarty,$arrForm);
      $currency = $pBillingRates->getCurrency($pDB3);
@@ -319,7 +319,7 @@ function reportBillingViewRate($smarty, $module_name, $local_templates_dir, &$pD
     $_DATA  = $_POST;
     $id = getParameter("id");
     $pBillingRates = new paloSantoBillingRates($pDB);
-    $arrData = billingRatesValidId($id) ? $pBillingRates->getBillingRatesById($id) : NULL; //obtain the rate
+    $arrData = billingRatesValidId($id) ? $pBillingRates->getBillingRatesById($id) : NULL; //obtener la tarifa
     if (!is_array($arrData)) {
         $smarty->assign("mb_message", _tr("Rate ID is not valid"));
         return reportBillingRates($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
@@ -590,7 +590,7 @@ function obtainResultOperationRate($smarty, $module_name, $local_templates_dir, 
         }else{
             if(is_uploaded_file($_FILES['importcsv']['tmp_name']))
             {
-                $arrTrunks = $pBillingRates->getTrunks($pDB2); //obtain the trunks for billing
+                $arrTrunks = $pBillingRates->getTrunks($pDB2); //obtener las troncales para la tarificación
                 $parsed = billingRatesParseCsv($_FILES['importcsv']['tmp_name'], $arrTrunks);
                 if (count($parsed['errors']) > 0) {
                     $strErrorMsg = "<b><font color=\"red\">"._tr("Validation Error").":</font></b><br>";
@@ -642,7 +642,7 @@ function create_rate($pBillingRates,$prefix_new,$name_new,$rate_new,$rate_offset
      if($val2==true)
         return "name";
      if($val==true)
-         return "prefix"; //prefix exist
+         return "prefix"; //el prefijo ya existe
      else{
         $val = $pBillingRates->createRate($prefix_new,$name_new,$rate_new,$rate_offset_new,$trunk_new,$date_ini,$hidden_digits);
         if($val == true)    return "successful";
@@ -919,7 +919,7 @@ function getAction()
      else if(getParameter("import_rate"))
         return "import_rate";
     else
-        return "report"; //cancel
+        return "report"; //cancelar
 }
 
 // Escapa como HTML un valor leído de la base de datos de tarifas o de la solicitud

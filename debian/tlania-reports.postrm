@@ -1,13 +1,13 @@
 #!/bin/sh
-# postrm of tlania-reports (R4, R5, D40). remove and upgrade keep every database and file (the
-# framework pass takes the menus out on remove). purge asks the framework pass to delete the
-# module database (db.info: rate.db) and its record. The call detail records in MariaDB belong
-# to tlaniapbx and are never touched. Nothing else is assumed installed here (R4).
+# postrm de tlania-reports. remove y upgrade conservan todas las bases de datos y archivos (el
+# paso del framework quita los menús en remove). purge pide al paso del framework que elimine la
+# base de datos del módulo (db.info: rate.db) y su registro. Los registros de detalle de llamadas en MariaDB pertenecen
+# a tlaniapbx y nunca se tocan. Aquí no se asume que haya nada más instalado.
 set -e
 
 case "$1" in
     purge)
-        # purge request for the tlania-framework pass (D40: data only on purge)
+        # solicitud de purge para el paso de tlania-framework (los datos se eliminan solo en purge)
         if [ -d /var/lib/tlania/modules ]; then
             : > /var/lib/tlania/modules/tlania-reports.purge
             if command -v dpkg-trigger >/dev/null 2>&1; then

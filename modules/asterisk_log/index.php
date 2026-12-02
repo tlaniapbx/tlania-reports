@@ -51,7 +51,7 @@ function _moduleContent(&$smarty, $module_name)
     
     load_language_module($module_name);
 
-    //global variables
+    //variables globales
     global $arrConf;
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
@@ -349,11 +349,11 @@ function report_AsteriskLogs($smarty, $module_name, $local_templates_dir, $arrCo
 
 function getAction()
 {
-    if(getParameter("show")) //Get parameter by POST (submit)
+    if(getParameter("show")) //Parámetro recibido por POST (envío del formulario)
         return "show";
     else if(getParameter("new"))
         return "new";
-    else if(getParameter("action")=="show") //Get parameter by GET (command pattern, links)
+    else if(getParameter("action")=="show") //Parámetro recibido por GET (patrón de comandos, enlaces)
         return "show";
     else
         return "report";

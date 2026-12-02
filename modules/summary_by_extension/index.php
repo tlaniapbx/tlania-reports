@@ -49,7 +49,7 @@ function _moduleContent(&$smarty, $module_name)
 
     load_language_module($module_name);
 
-    //global variables
+    //variables globales
     global $arrConf;
     global $arrConfModule;
     $arrConf = array_merge($arrConf,$arrConfModule);
@@ -58,11 +58,11 @@ function _moduleContent(&$smarty, $module_name)
     $templates_dir=(isset($arrConf['templates_dir']))?$arrConf['templates_dir']:'themes';
     $local_templates_dir="$base_dir/modules/$module_name/".$templates_dir.'/'.$arrConf['theme'];
 
-    //conexion resource
+    //recurso de conexión
     $pDB_cdr = new paloDB(generarDSNSistema('asteriskuser', 'asteriskcdrdb')); //asteriskcdrdb -> CDR
     $pDB_billing = NULL;    // rate.db no se usa en este reporte
 
-    //actions
+    //acciones
     $accion = getAction();
     $content = "";
 
@@ -81,7 +81,7 @@ function reportReportCall($smarty, $module_name, $local_templates_dir, &$pDB_cdr
 {
     $pReportCall = new paloSantoReportCall($pDB_cdr, $pDB_billing);
 
-    //PARAMETERS
+    //PARÁMETROS
     $type          = getParameter("option_fil");
     $value_tmp     = getParameter("value_fil");
     $date_ini_tmp  = getParameter("date_from");
@@ -363,11 +363,11 @@ PLANTILLA_GRAPH;
 
 function getAction()
 {
-    if(getParameter("show")) //Get parameter by POST (submit)
+    if(getParameter("show")) //Parámetro recibido por POST (envío del formulario)
         return "show";
-    else if(getParameter("action")=="show") //Get parameter by GET (command pattern, links)
+    else if(getParameter("action")=="show") //Parámetro recibido por GET (patrón de comandos, enlaces)
         return "show";
-    else if(getParameter("action")=="graph") //Get parameter by GET (command pattern, links)
+    else if(getParameter("action")=="graph") //Parámetro recibido por GET (patrón de comandos, enlaces)
         return "graph";
     else
         return "report";

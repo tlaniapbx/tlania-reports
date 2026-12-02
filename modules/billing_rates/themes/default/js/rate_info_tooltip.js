@@ -20,11 +20,11 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Tlania billing_rates: help tooltip of the CSV import field (replaces an unlicensed
- * tooltip script, T6.11). It uses the jQuery UI Tooltip widget the framework loads.
- * The title keeps the old markup: "[!]Title[/!]text" shows a bold title line and "::"
- * breaks a line. The text is escaped before the markup is applied, so no other HTML
- * from a translation reaches the page.
+ * Tlania billing_rates: ayuda emergente (tooltip) del campo de importación CSV (sustituye un script de
+ * tooltip sin licencia). Usa el widget Tooltip de jQuery UI que carga el framework.
+ * El título conserva el marcado anterior: "[!]Título[/!]texto" muestra una línea de título en negrita y "::"
+ * inserta un salto de línea. El texto se escapa antes de aplicar el marcado, de modo que ningún otro HTML
+ * de una traducción llega a la página.
  */
 function rateInfoTooltipHtml(text) {
     var html = $('<div>').text(String(text)).html();
