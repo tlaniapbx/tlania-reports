@@ -112,7 +112,7 @@ dpkg -r $P > "$T/remove.log" 2>&1; rc=$?
 check "remove succeeds (rc=$rc)" '[ $rc = 0 ]'
 check "remove: reports menus gone" '[ "$(menus)" = 0 ]'
 check "remove: shared libraries gone with the package" '[ ! -e /var/www/html/libs/paloSantoCDR.class.php ]'
-check "remove: rate.db and the rate kept (D40)" '[ "$(rate)" = 1 ]'
+check "remove: rate.db and the rate kept" '[ "$(rate)" = 1 ]'
 check "remove: record kept as removed" '[ -e /var/lib/tlania/modules/$P.removed ]'
 
 # --- reinstalación tras remove: actualiza, nunca instala sobre la base de datos conservada ---
