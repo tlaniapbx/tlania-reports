@@ -12,6 +12,11 @@
    </table>
   </td>
 </tr>
+{if $NO_TRUNKS_NOTICE}
+<tr>
+  <td><div class="alert alert-warning">{$NO_TRUNKS_NOTICE|escape:'html'} <a href="?menu=billing_setup">{$BILLING_SETUP|escape:'html'}</a>.</div></td>
+</tr>
+{/if}
 <tr>
   <td>
     <table width="100%" border="0" cellspacing="0" cellpadding="0" class="tabForm">

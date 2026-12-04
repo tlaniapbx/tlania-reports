@@ -85,6 +85,9 @@ $arrLangModule=array(
     "Value must be a non-negative number" => "Value must be a non-negative number",
     "Hidden digits must be a number from 0 to 10" => "Hidden digits must be a number from 0 to 10",
     "Trunk is not a billing capable trunk" => "Trunk is not a billing capable trunk",
+    "No trunk is enabled for billing: enable one in Reports > Billing > Billing Setup" => "No trunk is enabled for billing: enable one in Reports > Billing > Billing Setup",
+    "No trunk is enabled for billing, so the Trunk list is empty. Enable a trunk first in" => "No trunk is enabled for billing, so the Trunk list is empty. Enable a trunk first in",
+    "Billing Setup" => "Billing Setup",
     "Expected 6 fields" => "Expected 6 fields",
 );
 ?>

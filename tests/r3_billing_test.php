@@ -343,5 +343,13 @@ section('billing_setup: CSRF and DSN', function () use ($bs) {
     check('default_rate.tpl carries the token', strpos(src("$bs/themes/default/default_rate.tpl"), 'name="billing_setup_csrf"') !== FALSE);
 });
 
+section('billing_report: REP-007 notice names the real menu', function () use ($repo) {
+    $arrLangModule = array();
+    include "$repo/modules/billing_report/lang/es.lang";
+    $t = isset($arrLangModule['No billing capable trunks are configured']) ? $arrLangModule['No billing capable trunks are configured'] : '';
+    check('es.lang: notice points to Reportes > Facturación > Configuración de Facturación',
+        strpos($t, '(Reportes > Facturación > Configuración de Facturación)') !== FALSE && strpos($t, 'Tarifación > Configuración)') === FALSE, $t);
+});
+
 echo $failures ? "FAILED: $failures\n" : "ALL PASS\n";
 exit($failures ? 1 : 0);
