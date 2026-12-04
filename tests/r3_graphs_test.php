@@ -270,5 +270,12 @@ section('graphic_report: template escapes chart variables', function () use ($gr
         && substr_count($tpl, "|escape:'javascript'") >= 7, $tpl);
 });
 
+section('graphic_report: REP-006 bounded chart height', function () use ($gr) {
+    $tpl = src("$gr/themes/default/extension.tpl");
+    $n = preg_match_all('/<div class="chart-container" id=chart2? align=center style="position: relative; max-height: 60vh;">/', $tpl);
+    check('extension.tpl: both chart containers cap the height at 60vh (pie no taller than the screen)', $n === 2, $tpl);
+    check('extension.tpl: canvases keep their ids', strpos($tpl, '<canvas id="myChart"') !== FALSE && strpos($tpl, '<canvas id="myChart2"') !== FALSE);
+});
+
 echo $failures ? "FAILED: $failures\n" : "ALL PASS\n";
 exit($failures ? 1 : 0);

@@ -10,10 +10,10 @@ var chartTitle2 = "{$chartTitle2|escape:'javascript'}";
 var noData = "{$noData|escape:'javascript'}";
 </script>
 
-<div class="chart-container" id=chart align=center>
+<div class="chart-container" id=chart align=center style="position: relative; max-height: 60vh;">
   <canvas id="myChart" height=60></canvas>
 </div>
-<div class="chart-container" id=chart2 align=center>
+<div class="chart-container" id=chart2 align=center style="position: relative; max-height: 60vh;">
   <canvas id="myChart2" height=60></canvas>
 </div>
 

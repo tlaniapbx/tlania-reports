@@ -313,5 +313,31 @@ section('billing_rates: templates escape rate data', function () use ($br) {
     check('edit_rate.tpl: history cells escaped', strpos($e, "{\$rate2}") === FALSE && strpos($e, "{\$rate2|escape:'html'}") !== FALSE);
 });
 
+section('billing_rates: REP-008 no billing trunks', function () use ($br, $fn) {
+    if (!load_functions("$br/index.php", $fn)) return;
+    $ok = array('Prefix' => '593', 'Name' => 'Ecuador', 'Rate' => '0.25', 'Rate_offset' => '0',
+        'Hidden_Digits' => '2', 'Trunk' => '');
+    $e = billingRatesValidateRecord($ok, array());
+    check('empty trunk list: the error says why and where to enable a trunk', isset($e['Trunk'])
+        && $e['Trunk'] === 'No trunk is enabled for billing: enable one in Reports > Billing > Billing Setup', var_export($e, TRUE));
+    $e = billingRatesValidateRecord(array_merge($ok, array('Trunk' => 'SIP/other')), array('PJSIP/t1' => 'PJSIP/t1'));
+    check('unknown trunk with a trunk list: previous message kept', isset($e['Trunk'])
+        && $e['Trunk'] === 'Trunk is not a billing capable trunk', var_export($e, TRUE));
+    check('NULL trunk list still skips the trunk check', !isset(billingRatesValidateRecord($ok, NULL)['Trunk']));
+    $arrLangModule = array();
+    include "$br/lang/es.lang";
+    foreach (array('No trunk is enabled for billing: enable one in Reports > Billing > Billing Setup',
+                   'No trunk is enabled for billing, so the Trunk list is empty. Enable a trunk first in',
+                   'Billing Setup') as $k)
+        check("es.lang translates \"$k\"", isset($arrLangModule[$k]) && $arrLangModule[$k] !== $k);
+    $src = extract_function("$br/index.php", 'reportBillingNewRate');
+    check('new rate form: notice assigned when the trunk list is empty', is_string($src)
+        && preg_match('/is_array\(\$arrTrunks\)\s*&&\s*count\(\$arrTrunks\)\s*==\s*0/', $src)
+        && strpos($src, "_tr('No trunk is enabled for billing, so the Trunk list is empty. Enable a trunk first in')") !== FALSE);
+    $tpl = src("$br/themes/default/new_rate.tpl");
+    check('new_rate.tpl: notice escaped and linked to billing_setup', strpos($tpl, "{\$NO_TRUNKS_NOTICE|escape:'html'}") !== FALSE
+        && strpos($tpl, '<a href="?menu=billing_setup">{$BILLING_SETUP|escape:\'html\'}</a>') !== FALSE);
+});
+
 echo $failures ? "FAILED: $failures\n" : "ALL PASS\n";
 exit($failures ? 1 : 0);
