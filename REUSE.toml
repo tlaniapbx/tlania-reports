@@ -579,3 +579,13 @@ path = ["modules/cdrreport/lang/datatables.en.json"]
 precedence = "closest"
 SPDX-FileCopyrightText = "SpryMedia Limited"
 SPDX-License-Identifier = "MIT"
+
+# debian/tlania-reports.docs (added in 081da0c): one-line Tlania-original packaging
+# list with no comment syntax; it had no copyright or license information. License decided for
+# Tlania-original files (decided_original_license in tlania-distro
+# tools/license-audit/config.yaml). Incident UL-056.
+[[annotations]]
+path = ["debian/tlania-reports.docs"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
+SPDX-License-Identifier = "GPL-2.0-or-later"
