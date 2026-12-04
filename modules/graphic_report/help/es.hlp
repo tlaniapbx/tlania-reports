@@ -5,23 +5,18 @@
 </header>
 <body>
 <h1>{$node_name}</h1>
-<p>La opción "Reporte Gráfico" en Tlania permite visualizar gráficamente información acerca del número de llamadas, colas y troncales del sistema tanto en cantidad como en porcentaje.</p>
+<p>La opción «Reporte Gráfico» del menú «Reportes» dibuja las llamadas de un periodo para una extensión, una cola o una línea troncal. Para una extensión muestra un pastel con las llamadas entrantes y las salientes.</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_graphic_report_1.png" border="0" />
 <p>Figura 1</p></div>
 <br />
-<p>Para ver la información de una extensión específica, seleccione "Extensión (Numero)" y haga click en el enlace denominado "Aquí" para elegir el número de extensión. Luego haga click en el botón "Mostrar".  <i>Ver Figura 2 y 3</i></p>
-<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_graphic_report_2.png" border="0" />
-<p>Figura 2</p></div>
-<br />
-<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_graphic_report_3.png" border="0" />
-<p>Figura 3</p></div>
-<br />
-<p>Es posible generar un gráfico de Número de Llamadas vs. Colas. Para hacer esto sólo seleccione "Colas" del menú desplegable. <i>Ver Figura 4</i></p>
-<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_graphic_report_4.png" border="0" />
-<p>Figura 4</p></div>
-<br />
-<p>Para generar un gráfico de llamadas de acuerdo a una troncal seleccione "Troncal" en el menú desplegable y luego el nombre de la troncal. Aquí se puede revisar la duración de las llamadas entrantes y salientes por cada troncal.</p>
-<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_graphic_report_5.png" border="0" />
-<p>Figura 5</p></div>
+<p>Los números de la Figura 1 corresponden a:</p>
+<ol>
+  <li><b>Fecha Inicio:</b> primer día del periodo.</li>
+  <li><b>Fecha Fin:</b> último día del periodo.</li>
+  <li><b>Clasificar por:</b> <i>Extensión (Número)</i>, <i>Cola</i> o <i>Línea Troncal</i>.</li>
+  <li><b>Valor:</b> el número de la extensión que quiere graficar; el enlace <b>Aquí</b> abre la lista de extensiones para elegirla. El número debe ser numérico y no puede empezar con cero. Con <i>Cola</i> no hace falta valor: se grafican todas las colas. Con <i>Línea Troncal</i>, en lugar de este cuadro aparece la lista de troncales para elegir una.</li>
+  <li><b>Mostrar:</b> genera la gráfica.</li>
+  <li><b>Gráfica:</b> el resultado. Para una extensión, el pastel de llamadas entrantes y salientes; para las colas, el número de llamadas de cada cola; para una línea troncal, dos gráficas con el tiempo total y el número de llamadas entrantes y salientes. Si no hay llamadas para el valor indicado, aparece <i>No hay datos para presentar</i>. El enlace <b>PDF</b> descarga la gráfica.</li>
+</ol>
 </body>
 </html>

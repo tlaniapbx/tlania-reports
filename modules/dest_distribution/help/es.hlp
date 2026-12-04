@@ -5,44 +5,22 @@
 </header>
 <body>
 <h1>{$node_name}</h1>
-
-<p>El módulo de "Distribución de Destinos" en Tlania permite ver gráficamente la distribución de llamadas salientes agrupadas por tarifa. El gráfico cambiará dependiendo de los valores que tome el filtro:</p>
-
-<table class="inline">
-	<tr>
-		<th>Nombre</th><th>Descripción</th>
-	</tr>
-	<tr>
-		<td>Fecha Inicio</td><td>La fecha inicial para la búsqueda de las llamas.</td>
-	</tr>
-	<tr>
-
-		<td>Fecha Fin</td><td>La fecha final para la búsqueda de las llamadas.</td>
-	</tr>
-	<tr>
-		<td>Criterio</td><td>Criterio de la Distribución: Distribución por Duración, Distribución por Número de Llamadas, Distribución por Costo.</td>
-	</tr>
-</table>
-
-<br />
-
-<h3>Distribución por Duración</h3>
- 
+<p>La opción «Distribución de Destinos» del menú «Reportes &gt; Facturación» muestra cómo se reparten las llamadas salientes entre los destinos, agrupadas por tarifa. Usa las tarifas definidas en «Tarifas» y solo considera las líneas troncales habilitadas para facturar.</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_dest_distrib_time.png" border="0" />
 <p>Figura 1</p></div>
 <br />
-
-<h3>Distribución por Número de Llamadas</h3>
-
-<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_dest_distrib_calls.png" border="0" />
-<p>Figura 2</p></div>
-<br />
-
-<h3>Distribución por Costo</h3>
-
-<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_dest_distrib_cost.png" border="0" />
-<p>Figura 3</p></div>
-<br />
-
+<p>Los números de la Figura 1 corresponden a:</p>
+<ol>
+  <li><b>Fecha Inicio:</b> primer día del periodo.</li>
+  <li><b>Fecha Fin:</b> último día del periodo.</li>
+  <li><b>Criterio:</b> cómo se reparte el total:
+    <ul>
+      <li><b>Distribución por Duración:</b> según el tiempo hablado hacia cada tarifa.</li>
+      <li><b>Distribución por Número de Llamadas:</b> según cuántas llamadas se hicieron con cada tarifa.</li>
+      <li><b>Distribución por Costo:</b> según el costo de las llamadas de cada tarifa.</li>
+    </ul>
+  </li>
+  <li><b>Filtrar:</b> genera la distribución, que aparece debajo del filtro como una gráfica de pastel con su tabla. Si no hubo llamadas en el periodo, Tlania indica que no se encontraron registros.</li>
+</ol>
 </body>
 </html>

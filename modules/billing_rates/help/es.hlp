@@ -1,64 +1,56 @@
 <html>
-    <header>
-        <link rel="stylesheet" href="/themes/{$THEMENAME}/styles.css">
-        <link rel="stylesheet" href="/themes/{$THEMENAME}/help.css">
-    </header>
-    <body>
-        <h1>{$node_name}</h1>
-	<p>La opción "Tarifas" del menú "Reportes" permite crear tasas de facturación.</p>
-        <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_billing_rate.png" border="0" />
-        <p>Figura 1</p></div>
-        <br />
-	
-	<p>Para editar o eliminar una tarifa de facturación, haga click en el link "Ver" de la lista como muestra la Figura 1.</p>
-        <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_rate_view.png" border="0" />
-        <p>Figura 2</p></div>
-        <br />	
+<header>
+  <link rel="stylesheet" href="/themes/{$THEMENAME}/styles.css">
+  <link rel="stylesheet" href="/themes/{$THEMENAME}/help.css">
+</header>
+<body>
+<h1>{$node_name}</h1>
+<p>La opción «Tarifas» del menú «Reportes &gt; Facturación» define cuánto cuesta un minuto de llamada según el prefijo del número marcado. El «Reporte de Facturación» usa estas tarifas para calcular el costo de cada llamada.</p>
+<p>Tlania incluye una tarifa <b>Predeterminada</b> con el prefijo <b>*</b>, que se aplica cuando ninguna otra coincide con el número marcado. Sus valores se cambian en «Configuración de Facturación».</p>
+<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_billing_rate.png" border="0" />
+<p>Figura 1</p></div>
+<br />
+<p>Los números de la Figura 1 corresponden a:</p>
+<ol>
+  <li><b>Crear Nueva Tarifa:</b> abre el formulario para una tarifa nueva.</li>
+  <li><b>Importar Archivo:</b> crea varias tarifas a la vez desde un archivo CSV.</li>
+  <li><b>Listado de Tarifas:</b> prefijo, nombre, tarifa, interconexión, dígitos ocultos, línea troncal y fecha de creación de cada tarifa.</li>
+  <li><b>Ver:</b> abre la tarifa para editarla o eliminarla.</li>
+</ol>
 
-        <h2>Crear una nueva tarifa</h2>
-        <p>Usted puede crear una nueva tarifa haciendo click en el botón "Crear Nueva Tarifa". <i>(Figura 2)</i></p><br />
-        <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_new_rate.png" border="0" />
-        <p>Figura 3</p></div>
-        <br />
-	<p>A continuación una descripción de cada parámetro:</p>
-	
-	<table class="inline">
-	  <tr>
-	    <th>Parámetro</th><th>Descripción</th>
-	  </tr>
-	  <tr>
-	    <td>Prefijo</td><td>Todos los números que empiecen con este prefijo aplicarán esta tarifa.</td>
-	  </tr>
-	  <tr>
-	    <td>Nombre</td><td>Este es el nombre que identifica a la tarifa.</td>
-	  </tr>
-	  <tr>
-	    <td>Tarifa</td><td>Este es el valor que se cobrará por cada minuto de consumo.</td>
-	  </tr>
-	  <tr>
-	    <td>Interconexión</td><td>Esta es la tarifa asignada para la interconexión de la llamada.</td>
-	  </tr>
-	  <tr>
-	    <td>Dígitos Ocultos</td><td>Indica la cantidad de dígitos que se desea esconder en el número de destino.</td>
-	  </tr>
-	  <tr>
-	    <td>Troncal</td><td>Seleccione la troncal que aplicará la tarifa. Asegúrese que la troncal que va a usar esté habilitada. Para revisar esto vaya al módulo "Configuración de Facturación". </td>
-	  </tr>
-	</table>
-	<br />
-	<h2>Editar una tarifa existente</h2>
-	<p>Aquí puede editar todos los parámetros con excepción del 
-Prefijo. Para mantener un historial de tarifas anteriores marque la casilla "Mantener el histórico de la tarifa actual" en letra naranja. Para guardar haga click en el botón "Aplicar Cambios".</p>
-        <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_edit_rate.png" border="0" />
-        <p>Figura 4</p></div>
-        <br />
-        <h2>Importar Tarifas</h2>
-        <p> Usted puede importar un archivo que contenga información de las tarifas que desea crear. Este archivo debe estar en formato CSV.</p>
-        <br />
-        <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_import_rate.png" border="0" />
-        <p>Figura 5</p></div>
-	<p>La <i>Figura 6</i> muestra un ejemplo de este archivo.</p>
-        <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_import_rate_file.png" border="0" />
-        <p>Figura 6</p></div>
-    </body>
+<h2>Crear una nueva tarifa</h2>
+<p>Para crear una tarifa debe existir al menos una línea troncal habilitada para facturar. Si no hay ninguna, la lista «Línea Troncal» del formulario aparece vacía; habilítela primero en «Reportes &gt; Facturación &gt; Configuración de Facturación». Los campos del formulario son:</p>
+<table class="inline">
+  <tr>
+    <th>Campo</th><th>Descripción</th>
+  </tr>
+  <tr>
+    <td>Prefijo</td><td>Las llamadas a números que empiecen con este prefijo usan esta tarifa. Solo admite dígitos, *, # o +.</td>
+  </tr>
+  <tr>
+    <td>Nombre</td><td>Nombre que identifica la tarifa (hasta 200 caracteres). No puede repetirse.</td>
+  </tr>
+  <tr>
+    <td>Tarifa</td><td>Costo por minuto de llamada.</td>
+  </tr>
+  <tr>
+    <td>Interconexión</td><td>Costo fijo que se suma a cada llamada por establecer la conexión.</td>
+  </tr>
+  <tr>
+    <td>Dígitos Ocultos</td><td>Cantidad de dígitos del número de destino que se ocultan en el reporte (de 0 a 10).</td>
+  </tr>
+  <tr>
+    <td>Línea Troncal</td><td>Línea troncal a la que se aplica la tarifa. Solo aparecen las troncales habilitadas para facturar.</td>
+  </tr>
+</table>
+<p>Pulse <b>Guardar</b> para crear la tarifa o <b>Cancelar</b> para volver al listado sin cambios.</p>
+
+<h2>Editar una tarifa existente</h2>
+<p>Pulse <b>Ver</b> en la fila de la tarifa y luego <b>Editar</b>. Puede cambiar todos los campos excepto el prefijo. Si marca la casilla <b>Mantener el histórico de la tarifa actual</b>, Tlania guarda los valores anteriores como tarifa obsoleta y crea una tarifa vigente con los nuevos; así los reportes de fechas pasadas conservan el costo que se cobraba entonces. Pulse <b>Aplicar Cambios</b> para guardar. Para borrar la tarifa use <b>Eliminar</b>; Tlania pide confirmación.</p>
+
+<h2>Importar tarifas</h2>
+<p>Con <b>Importar Archivo</b> puede crear muchas tarifas a la vez. El archivo debe tener extensión <b>.csv</b> y una línea por tarifa con seis campos entre comillas y separados por comas, en este orden:</p>
+<p><code>"Prefijo","Nombre","Tarifa","Interconexión","Dígitos ocultos","Línea Troncal"</code></p>
+<p>Si un nombre ya existe, o un prefijo se repite con la misma troncal, Tlania rechaza el archivo e indica la línea con el error.</p>
+</body>
 </html>

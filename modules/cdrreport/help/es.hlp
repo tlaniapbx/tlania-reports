@@ -4,44 +4,35 @@
   <link rel="stylesheet" href="/themes/{$THEMENAME}/help.css">
 </header>
 <body>
-
 <h1>{$node_name}</h1>
-
-<p>La opción "Reportes CDR" en Tlania permite ver una lista detallada de las llamadas en el PBX. Esta lista puede ser descargada en diferentes formatos tales como archivos CSV, XLS y PDF.</p>
-
+<p>La opción «Reporte CDR» del menú «Reportes» muestra el detalle de las llamadas de la central (<i>Call Detail Records</i>): una fila por llamada, con su origen, destino, canales, estado y duración. Por omisión enseña las llamadas de hoy. La lista se puede exportar a CSV, Excel o PDF, y debajo de la tabla hay una gráfica de llamadas por estado.</p>
+<p>Si su usuario no tiene privilegios de administración, el reporte solo incluye las llamadas de la extensión asociada a su usuario.</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_cdr_report_list.png" border="0" />
 <p>Figura 1</p></div>
 <br />
+<p>Los números de la Figura 1 corresponden a:</p>
+<ol>
+  <li><b>Mostrar Filtro:</b> abre el panel de filtro de la Figura 2.</li>
+  <li><b>Filtro aplicado:</b> recuerda qué filtro produjo la tabla: fechas, campo de búsqueda, estado, grupo de timbrado y límite.</li>
+  <li><b>Exportar:</b> <b>CSV</b>, <b>Excel</b> y <b>PDF</b> descargan un archivo con las filas filtradas. A la izquierda está el botón <b>Eliminar CDR(s) mostrado(s)</b>, que borra las filas seleccionadas previa confirmación (solo para administradores).</li>
+  <li><b>Mostrar ... registros:</b> cuántas filas se ven por página (10, 25, 50 o 100).</li>
+  <li><b>Tabla de llamadas:</b> fecha, fuente, grupo de timbrado, destino, canal origen, código de cuenta, canal destino, estado, duración, ID único, campo de usuario y DID. Un clic sobre una fila la selecciona; el botón <b>+</b> de la izquierda muestra el detalle de la llamada.</li>
+  <li><b>Buscar:</b> filtra al instante las filas ya cargadas, sin volver a consultar la base de datos.</li>
+</ol>
 
-<p>El reporte variará de acuerdo a los valores que se apliquen en el filtro:</p>
-
+<h2>Filtro</h2>
+<p>El reporte cambia según los valores del filtro:</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_cdr_report_filters.png" border="0" />
 <p>Figura 2</p></div>
 <br />
-
-<table class="inline">
-  <tr>
-    <th>Campo</th><th>Descripción</th>
-  </tr>
-  <tr>
-    <td>Fecha Inicio</td><td>La fecha de inicio de las llamadas.</td>
-  </tr>
-  <tr>
-    <td>Fecha Fin</td><td>La fecha fin de las llamadas.</td>
-  </tr>
-  <tr>
-    <td>Campo</td><td>Campos adicionales para el filtrado: Destino, Fuente, Canal de origen, Código de Cuenta, Canal destino.</td>
-  </tr>
-  <tr>
-    <td>Estado</td><td>Estado de la llamada: Contestado, Ocupado, Fallido, No Contestado, Todos.</td>
-  </tr>
-  <tr>
-    <td>Grupo de Timbrado</td><td>El grupo de timbrado al que pertenecen las llamadas.</td>
-  </tr>
-</table>
-<br />
-
-<p>Para eliminar reportes determinados selecciónelos y haga click en el botón "Eliminar CDR(s) mostrado(s)".</p>
-<br />
+<ol>
+  <li><b>Fecha Inicio:</b> primer día del periodo. Se elige con el calendario o se escribe como día, mes abreviado y año (por ejemplo, <i>04 dic 2026</i>).</li>
+  <li><b>Fecha Fin:</b> último día del periodo.</li>
+  <li><b>Campo:</b> el dato en que se busca: Destino, Fuente, Canal origen, Código de cuenta, Canal destino, DID o Campo de usuario.</li>
+  <li><b>Texto a buscar:</b> el valor que debe tener el campo elegido.</li>
+  <li><b>Estado:</b> Todos, Contestado, Ocupado, Fallido o No contestado.</li>
+  <li><b>Filtrar:</b> aplica el filtro y recarga la tabla.</li>
+</ol>
+<p>Además, el filtro tiene el <b>Límite</b> de filas que se consultan (de 1.000 a 100.000), el <b>Grupo de Timbrado</b> al que llegaron las llamadas y la casilla <b>Mostrar tiempo en segundos</b>, que presenta la duración solo en segundos.</p>
 </body>
 </html>

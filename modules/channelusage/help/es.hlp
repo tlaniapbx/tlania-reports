@@ -4,14 +4,15 @@
   <link rel="stylesheet" href="/themes/{$THEMENAME}/help.css">
 </header>
 <body>
-
 <h1>{$node_name}</h1>
-
-<p>La opción "Uso de Canales" del menú "Reportes" permite visualizar gráficamente el número de llamadas simultáneas en cada canal a través del tiempo.</p>
-
+<p>La opción «Uso de Canales» del menú «Reportes» dibuja una gráfica de líneas con el número de canales en uso minuto a minuto. Sirve para saber cuántas llamadas simultáneas tuvo la central y si se acerca al límite de canales de sus líneas.</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_channel_usage.png" border="0" />
 <p>Figura 1</p></div>
 <br />
-
+<p>Los números de la Figura 1 corresponden a:</p>
+<ol>
+  <li><b>Gráfica:</b> una línea por tecnología: <i>Total</i>, <i>DAHDI</i>, <i>SIP</i>, <i>IAX</i>, <i>H323</i> y <i>Local</i>. Un clic sobre un nombre de la leyenda oculta o muestra su línea. Si la central no tuvo llamadas, las líneas quedan en cero.</li>
+  <li><b>PDF:</b> descarga la gráfica en un archivo PDF.</li>
+</ol>
 </body>
 </html>
