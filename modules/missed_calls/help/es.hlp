@@ -5,23 +5,18 @@
 </header>
 <body>
 <h1>{$node_name}</h1>
-<p>La opción "Llamadas Perdidas" del menú "Reportes" muestra un reporte de las llamadas perdidas en todas las extensiones registradas en el servidor. Usted puede descargar este reporte haciendo click en el botón "Descargar". Los formatos disponibles en que se puede descargar el archivo son CSV, XML y PDF.</p>
-<p>Usted puede filtrar los resultados por:</p> 
-<ul>
-  <li><b>Fecha Inicio:</b> Encontrar llamadas perdidas a partir de esta fecha.</li>
-  <li><b>Fecha Fin:</b> Encontrar llamadas perdidas hasta esta fecha.</li>
-  <li>
-    <b>Buscar:</b> Usted puede filtrar los resultados de acuerdo a estos parámetros:
-    <ul>
-      <li><span style="font-style: italic; font-weight: bold;">Origen :</span> Número que originó la llamada.</li>
-      <li><span style="font-style: italic; font-weight: bold;">Destino:</span> Número de recibió la llamada.</li>
-    </ul>
-  </li>
-</ul>
-<br />
+<p>La opción «Llamadas Perdidas» del menú «Reportes» lista las llamadas que no se contestaron, con el tiempo que ha pasado desde la última llamada y el número de intentos de quien llamó. Si su usuario no tiene el privilegio para ver todas las llamadas, el reporte solo incluye las de la extensión asociada a su usuario; si no tiene extensión asociada, la lista sale vacía.</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_missed_calls.png" border="0" />
 <p>Figura 1</p></div>
 <br />
+<p>Los números de la Figura 1 corresponden a:</p>
+<ol>
+  <li><b>Fecha Inicio:</b> fecha y hora desde la que se buscan llamadas perdidas.</li>
+  <li><b>Fecha Fin:</b> fecha y hora hasta la que se buscan.</li>
+  <li><b>Buscar:</b> el campo en que se busca: <i>Origen</i> (número que hizo la llamada) o <i>Destino</i> (número que recibió la llamada).</li>
+  <li><b>Valor:</b> el número que se busca.</li>
+  <li><b>Mostrar:</b> aplica el filtro.</li>
+</ol>
+<p>Las columnas son: fecha, origen, destino, tiempo desde la última llamada, número de intentos y estado (por ejemplo, <i>NO CONTESTADA</i> o <i>NO CONTESTADA - BUZÓN DE VOZ</i>). El botón <b>Descargar</b> exporta el reporte a un archivo CSV, de hoja de cálculo o PDF, y <b>Mostrar Filtro</b> abre y cierra el panel del filtro.</p>
 </body>
 </html>
-

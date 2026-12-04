@@ -5,28 +5,16 @@
 </header>
 <body>
 <h1>{$node_name}</h1>
-<p>La opción "Logs de Asterisk" en Tlania permite visualizar el contenido de los logs de Asterisk para monitorear eventos. Usted puede filtrar los resultados por fecha o por palabras/frases específicas.</p>
+<p>La opción «Logs de Asterisk» del menú «Reportes» de Tlania muestra el registro de Asterisk de un día, línea por línea, sin necesidad de entrar a la consola de la central. Sirve para revisar los eventos de la central telefónica, por ejemplo errores al cargar un módulo o avisos de una troncal.</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_asterisk_log.png" border="0" />
 <p>Figura 1</p></div>
-
-<p>A continuación una descripción de cada columna.</p>
-<table class="inline">
-  <tr>
-    <th>Columna</th><th>Descripción</th>
-  </tr>
-  <tr>
-    <td>Fecha</td><td>La fecha en que ocurrió el evento.</td>
-  </tr>
-  <tr>
-    <td>Tipo</td><td>El tipo del evento.</td>
-  </tr>
-  <tr>
-    <td>Fuente</td><td>En qué archivo se generó el evento.</td>
-  </tr>
-  <tr>
-    <td>Mensaje</td><td>La descripción del evento</td>
-  </tr>
-</table>
-
+<br />
+<p>Los números de la Figura 1 corresponden a:</p>
+<ol>
+  <li><b>Mostrar Filtro:</b> abre el filtro, con la <b>fecha</b> del registro (la lista ofrece los días disponibles), la <b>cadena de búsqueda</b> y el botón <b>Buscar siguiente</b>, que salta a la página donde aparece la siguiente línea con ese texto.</li>
+  <li><b>Filtro aplicado:</b> indica la fecha del registro que se está viendo.</li>
+  <li><b>Registro:</b> las líneas de Asterisk. Cada una lleva la fecha y hora, el nivel del evento (<i>VERBOSE</i>, <i>NOTICE</i>, <i>WARNING</i> o <i>ERROR</i>), el archivo de Asterisk que lo generó y el mensaje.</li>
+</ol>
+<p>El registro es largo, así que se reparte en páginas. Use las flechas y el cuadro <b>Página</b> de la parte superior o inferior para moverse entre ellas.</p>
 </body>
 </html>
