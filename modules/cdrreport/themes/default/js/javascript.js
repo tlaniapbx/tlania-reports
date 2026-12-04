@@ -148,8 +148,24 @@ document.onreadystatechange = function() {
         }
     };
 }
+// colores del tema de Tlania (claro u oscuro) para la gráfica; si una propiedad
+// no existe (otro tema), se usan los valores de Chart.js pensados para fondo blanco
+function chartThemeColors() {
+  var css = getComputedStyle(document.documentElement);
+  function token(name, fallback) {
+    var value = css.getPropertyValue(name).trim();
+    return value !== '' ? value : fallback;
+  }
+  return {
+    text: token('--tl-text', '#666666'),
+    grid: token('--tl-border', 'rgba(0, 0, 0, 0.1)'),
+    surface: token('--tl-surface', '#ffffff')
+  };
+}
+
 //BuildChart(dates, descrip, ALL_count, ANSWERED_count,NOANSWER_count, BUSY_count, FAILED_count);
 function BuildChart(labels, datalabels, all, answered, noanswer, busy, failed) {
+  var theme = chartThemeColors();
   if (
         window.myChart1 !== undefined
         &&
@@ -211,14 +227,38 @@ function BuildChart(labels, datalabels, all, answered, noanswer, busy, failed) {
       responsive: true, // indica a Chart.js que se adapte al tamaño del contenedor.
       maintainAspectRatio: false, // evita el comportamiento predeterminado de ancho y alto completos
       scales: {
+        x: {
+            ticks: { color: theme.text },
+            grid: { color: theme.grid },
+            border: { color: theme.grid }
+        },
         y: {
             beginAtZero: true,
             ticks: {
-                precision: 2,
-            }
+                precision: 2, color: theme.text
+            },
+            grid: { color: theme.grid },
+            border: { color: theme.grid }
         },
       },
-    }
+      plugins: {
+        legend: {
+            labels: { color: theme.text }
+        }
+      }
+    },
+    // fondo del lienzo con la superficie del tema: también queda en la imagen del PDF
+    plugins: [{
+      id: 'tlaniaThemeBackground',
+      beforeDraw: function(chart) {
+        var c = chart.ctx;
+        c.save();
+        c.globalCompositeOperation = 'destination-over';
+        c.fillStyle = theme.surface;
+        c.fillRect(0, 0, chart.width, chart.height);
+        c.restore();
+      }
+    }]
   });
   return myChart1;
 }
