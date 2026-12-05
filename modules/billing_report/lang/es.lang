@@ -47,5 +47,7 @@ $arrLangModule = array(
     "minutos" => "minutos",
     "segundos" => "segundos",
     "default" => "predeterminada",
+    "billing_report" => "Reporte de Facturación",
+    "Trunk" => "Línea Troncal",
 );
 ?>
