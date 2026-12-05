@@ -238,8 +238,8 @@ function reportbilling_report($smarty, $module_name, $local_templates_dir, &$pDB
     $oGrid->setData($arrData);
 
     $esc = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); };
-    $oGrid->addFilterControl(_tr("Filter applied: ")._tr("Start Date")." = ".$esc($_POST['date_start']).", "._tr("End Date")." = ".
-        $esc($_POST['date_end']), $_POST, array('date_start' => date("d M Y"),'date_end' => date("d M Y")),true);
+    $oGrid->addFilterControl(_tr("Filter applied: ")._tr("Start Date")." = ".billingReportFilterDate($_POST['date_start']).", "._tr("End Date")." = ".
+        billingReportFilterDate($_POST['date_end']), $_POST, array('date_start' => date("d M Y"),'date_end' => date("d M Y")),true);
 
     if(!is_null($filter_field)){
         $valueFilterField = $arrFilterFields[$filter_field];
@@ -257,6 +257,19 @@ function reportbilling_report($smarty, $module_name, $local_templates_dir, &$pDB
     $oGrid->showFilter(trim($htmlFilter));
     $content = $oGrid->fetchGrid();
     return $content;
+}
+
+/**
+ * Fecha del filtro ("d M Y", como la entrega el selector) para la línea «Filtro aplicado», con el
+ * mes abreviado traducido por el catálogo de idioma (no depende del locale de PHP). Devuelve
+ * HTML escapado; una fecha vacía o que no se puede leer se muestra tal cual, escapada.
+ */
+function billingReportFilterDate($value)
+{
+    $value = trim((string)$value);
+    $ts = ($value === '') ? FALSE : strtotime($value);
+    if ($ts === FALSE) return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    return htmlspecialchars(date('d', $ts).' '._tr(date('M', $ts)).' '.date('Y', $ts), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 function createFieldFilter(){
