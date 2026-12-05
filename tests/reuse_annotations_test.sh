@@ -46,12 +46,6 @@ UPSTREAM = "Is" + "sabel Foundation and contributors"  # el nombre se arma para 
 TLANIA = "Evert Daniel Romero Garrido <tlaniapbx@gmail.com>"
 # archivos que siguen sin licencia decidible y el motivo
 REMAINING = {
-    "modules/cdrreport/lang/datatables.uk.json": "no coincide con ninguna versión de i18n/ de DataTables/Plugins (agregado por el origen en 2024); origen sin determinar",
-    "modules/cdrreport/themes/default/images/sort_asc.png": "tercero: imágenes de ordenamiento de DataTables",
-    "modules/cdrreport/themes/default/images/sort_asc_disabled.png": "tercero: imágenes de ordenamiento de DataTables",
-    "modules/cdrreport/themes/default/images/sort_both.png": "tercero: imágenes de ordenamiento de DataTables",
-    "modules/cdrreport/themes/default/images/sort_desc.png": "tercero: imágenes de ordenamiento de DataTables",
-    "modules/cdrreport/themes/default/images/sort_desc_disabled.png": "tercero: imágenes de ordenamiento de DataTables",
 }
 
 # UL-058, terceros incluidos (2026-12-04): archivos idénticos a una publicación del origen, o con su propio aviso
@@ -69,7 +63,22 @@ VENDORED = {
     "modules/cdrreport/lang/datatables.ja.json": "MIT",
     "modules/cdrreport/lang/datatables.ru.json": "MIT",
     "modules/cdrreport/lang/datatables.sr.json": "MIT",
+    "modules/cdrreport/lang/datatables.uk.json": "MIT",
+    "modules/cdrreport/themes/default/images/sort_*.png": "MIT",
     "modules/cdrreport/themes/default/js/7_time-elapsed-dhms.js": "MIT",
+}
+
+# E-8 (2026-12-04, «Reemplazar o reescribir (Recomendado)») y terceros sueltos: archivos que deben seguir idénticos
+# byte a byte (sha256) a la publicación oficial del origen.
+UPSTREAM_SHA256 = {
+    # i18n/uk.json de github.com/DataTables/Plugins, commit 7d5b0c7 (2023-02-03)
+    "modules/cdrreport/lang/datatables.uk.json": "85e5aa8b9e3ed085db0cf604dcb0770a7d98c2c904729730255f51b054cda179",
+    # media/images/*.png de github.com/DataTables/DataTables, etiqueta 1.10.21
+    "modules/cdrreport/themes/default/images/sort_asc.png": "595704c3f3cf4cb65c7d9c8508a99e7480e150095473faed31a07c21b13389b8",
+    "modules/cdrreport/themes/default/images/sort_asc_disabled.png": "a65b8f4f84d6427a81c360282fc5394d51bf99dada5f159e6aa0fce3c396825c",
+    "modules/cdrreport/themes/default/images/sort_both.png": "3e016c23ae51417382b640ae2d19eb48047532c37ad53894bd185586559ccffb",
+    "modules/cdrreport/themes/default/images/sort_desc.png": "d08ed0e21f187dd309030d465224da8085119a15a17d616ba0e477bb50c6f10d",
+    "modules/cdrreport/themes/default/images/sort_desc_disabled.png": "6c0f0c1b21ef6807057afc8ddc1a925d1dbd21cb11e9270ec84ff4ac40d9a3fa",
 }
 
 files = subprocess.run(["git", "ls-files", "-z"], capture_output=True, check=True).stdout.decode().split("\0")
@@ -142,9 +151,15 @@ bad = [f"{f}: {resolved(f)[0]} (expected {lic})" for f, lic in vend if resolved(
 check(f"vendored: {len(vend)} third-party files resolve to their upstream license", not bad and not missing,
       bad + [f"no file matches {k}" for k in missing])
 
+import hashlib
+bad = [f for f, h in UPSTREAM_SHA256.items() if hashlib.sha256(open(f, "rb").read()).hexdigest() != h]
+check(f"E-8: {len(UPSTREAM_SHA256)} file(s) are byte-identical to the upstream release", not bad, bad)
+
 ids = set()
 for rxs, l, c in rules:
     if l: ids |= set(re.findall(r"[A-Za-z0-9.+-]+(?:-[A-Za-z0-9.+-]+)*", l)) - {"AND", "OR", "WITH"}
+if not marker:
+    ids.discard(MARKER)  # ningún archivo queda bajo el marcador: su texto ya no está en LICENSES/ (reuse lint)
 texts = {f[:-len(".txt")] for f in os.listdir("LICENSES") if f.endswith(".txt")} if os.path.isdir("LICENSES") else set()
 check("every identifier in REUSE.toml has its text in LICENSES/", not (ids - texts), sorted(ids - texts))
 
