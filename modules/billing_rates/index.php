@@ -120,6 +120,8 @@ function reportBillingRates($smarty, $module_name, $local_templates_dir, &$pDB, 
     $id              = getParameter("id");
 
 
+    // Sistemas existentes: quitar las copias exactas de la tarifa «*» que dejó la carrera
+    $pBillingRates->removeDuplicateDefaultRates();
           //exists Default rate in rate.db // actualizar los rates por defecto en settings
     $cant = $pBillingRates->contRates();
     if(isset($cant['cant']) & $cant['cant'] < 1)
