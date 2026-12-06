@@ -127,8 +127,9 @@ SPDX-License-Identifier = "MIT"
 # media: no license evidence per file (MEDIA-LICENSE-COMPLIANCE.md; never assigned automatically)
 [[annotations]]
 path = [
-  "docs/images/cenefa-greca-escalonada-01.webp",
-  "docs/images/tlania-logo.webp",
+  "docs/images/greca_escalonada_piramide.png",
+  "docs/images/logo-horizontal-640.png",
+  "docs/images/logo-horizontal-fondo-oscuro-640.png",
   "modules/asterisk_log/images/asterisk_log.jpg",
   "modules/asterisk_log/images/es_hlp_asterisk_log.png",
   "modules/asterisk_log/images/hlp_asterisk_log.png",
