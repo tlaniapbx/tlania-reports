@@ -1,17 +1,23 @@
 <html>
-    <header>
-        <link rel="stylesheet" href="/themes/{$THEMENAME}/styles.css">
-        <link rel="stylesheet" href="/themes/{$THEMENAME}/help.css">
-    </header>
-    <body>
-        <h1>{$node_name}</h1>
-	<p>La opción "Resumen" del menú "Reportes" muestra un reporte de cada extensión registrada en el servidor Tlania. Usted puede ver el número de llamadas entrantes y salientes, la duración de las llamadas, el caller ID y el número marcado. Utilize el filtro para especificar una extensión o usuario en particular.</p>	
-        <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_summary.png" border="0" />
-	<p>Figura 1</p></div>
-	<br />
-	<p>Para ver un gráfico de llamadas correspondientes a una extensión haga click en el enlace "Ver".</p>
-	<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_summary_graph.png" border="0" />
-	<p>Figura 2</p></div>
-	<br />
-    </body>
+<header>
+  <link rel="stylesheet" href="/themes/{$THEMENAME}/styles.css">
+  <link rel="stylesheet" href="/themes/{$THEMENAME}/help.css">
+</header>
+<body>
+<h1>{$node_name}</h1>
+<p>La opción «Resumen» del menú «Reportes» muestra, para cada extensión de la central, cuántas llamadas entrantes y salientes tuvo en un periodo y el tiempo total de cada tipo. Solo lista las extensiones que existen en la central.</p>
+<div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_summary.png" border="0" />
+<p>Figura 1</p></div>
+<br />
+<p>Los números de la Figura 1 corresponden a:</p>
+<ol>
+  <li><b>Mostrar Filtro:</b> abre y cierra el panel del filtro.</li>
+  <li><b>Fecha Inicio:</b> primer día del periodo.</li>
+  <li><b>Fecha Fin:</b> último día del periodo.</li>
+  <li><b>Filtrar por:</b> <i>Extensión</i> o <i>Usuario</i>.</li>
+  <li><b>Valor:</b> el texto que debe contener la extensión o el nombre de usuario.</li>
+  <li><b>Mostrar:</b> aplica el filtro.</li>
+</ol>
+<p>Las columnas de la tabla son: extensión, nombre de usuario, número de llamadas entrantes, número de llamadas salientes, tiempo total de las llamadas entrantes, tiempo total de las salientes y <b>Detalles</b>. El enlace <b>Ver</b> de la columna <b>Detalles</b> abre las gráficas de la extensión: las diez extensiones o números externos con los que más habló, en llamadas entrantes y salientes.</p>
+</body>
 </html>

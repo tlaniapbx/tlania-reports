@@ -3,6 +3,9 @@
    padding: 0 !important;
    margin: 0 !important;
 }
+/* las columnas "nopadding" ya no compensan el margen de -15px de .row: sin esto los controles
+   sobresalen del contenedor y la primera letra de «Mostrar» queda recortada */
+#CDRreport_wrapper .row { margin-left: 0; margin-right: 0; }
 .table-striped > tbody > tr.selected > td,
 .table-striped > tbody > tr.selected > th {
 background-color: #522b76;
@@ -58,9 +61,6 @@ mark {
       background: purple;
       color: white;
 }
-#myChart{
-               background-color:white; 
-               }
 
 </style>
 

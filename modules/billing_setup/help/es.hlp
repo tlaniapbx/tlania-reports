@@ -4,16 +4,17 @@
   <link rel="stylesheet" href="/themes/{$THEMENAME}/help.css">
 </header>
 <body>
-
 <h1>{$node_name}</h1>
-
-<p>La opción "Configuración de Facturación" en Tlania permite determinar el costo por minuto para la tarifa de conexión por omisión y también seleccionar las troncales que serán tomadas en cuenta para el proceso de facturación.</p>
-
+<p>La opción «Configuración de Facturación» del menú «Reportes &gt; Facturación» fija los valores por omisión de la facturación y elige qué líneas troncales se facturan. Las tarifas y el «Reporte de Facturación» solo consideran las troncales habilitadas aquí.</p>
 <div class="hlp_figures"><img src="../modules/{$node_id}/images/es_hlp_trunk_bill_configuration.png" border="0" />
 <p>Figura 1</p></div>
 <br />
-
-<p>La lista muestra todas las troncales registradas; usted debe seleccionar las que serán usadas para facturación y hacer click en el botón "Habilitar para facturar".</p>
-
+<p>Los números de la Figura 1 corresponden a:</p>
+<ol>
+  <li><b>Editar:</b> hace editables los dos valores por omisión. Mientras edita, en su lugar aparece <b>Guardar</b>, que aplica los cambios.</li>
+  <li><b>Tarifa por omisión:</b> costo por minuto cuando ninguna tarifa coincide con el número marcado (0.50 de fábrica).</li>
+  <li><b>Tarifa de conexión por omisión:</b> costo fijo que se suma a cada llamada (1 de fábrica).</li>
+  <li><b>Habilitar para facturar:</b> marque en la tabla inferior las líneas troncales que deben facturarse y pulse este botón. La tabla muestra todas las troncales configuradas en la central; si no hay ninguna, aparece vacía.</li>
+</ol>
 </body>
 </html>

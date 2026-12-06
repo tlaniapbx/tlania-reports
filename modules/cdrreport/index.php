@@ -344,8 +344,8 @@ function _moduleContent(&$smarty, $module_name)
     $h = function ($s) { return htmlspecialchars((string)$s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); };
     $MsgFilter = "<b>"._tr("Filter applied: ")."</b>".
     '<span class="glyphicon glyphicon-calendar" aria-hidden="true"></span>'." ".
-    _tr("Start Date")." = ".$h($paramFiltro['date_start']).", "._tr("End Date")." = ".
-    $h($paramFiltro['date_end'])." - ".
+    _tr("Start Date")." = ".cdrreportFilterDate($url['date_start']).", "._tr("End Date")." = ".
+    cdrreportFilterDate($url['date_end'])." - ".
     '<span class="glyphicon glyphicon-phone-alt" aria-hidden="true"></span>'." ".
     $h($valueFieldName)." = ".htmlspecialchars($paramFiltro['field_pattern'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'). " - ".
     '<span class="glyphicon glyphicon-tag" aria-hidden="true"></span>'." ".
@@ -380,6 +380,19 @@ function _moduleContent(&$smarty, $module_name)
 }
 
 // Token por sesión que la solicitud de borrado de CDR debe devolver (protección CSRF)
+/**
+ * Fecha del filtro ("d M Y", como la entrega el selector) para la línea «Filtro aplicado», con el
+ * mes abreviado traducido por el catálogo de idioma (no depende del locale de PHP). Devuelve
+ * HTML escapado; una fecha vacía o que no se puede leer se muestra tal cual, escapada.
+ */
+function cdrreportFilterDate($value)
+{
+    $value = trim((string)$value);
+    $ts = ($value === '') ? FALSE : strtotime($value);
+    if ($ts === FALSE) return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    return htmlspecialchars(date('d', $ts).' '._tr(date('M', $ts)).' '.date('Y', $ts), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
 function cdrreportCsrfToken()
 {
     if (!isset($_SESSION['cdrreport_csrf']) || !is_string($_SESSION['cdrreport_csrf']) || strlen($_SESSION['cdrreport_csrf']) < 32) {

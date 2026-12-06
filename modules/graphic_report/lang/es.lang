@@ -48,5 +48,8 @@ $arrLangModule = array(
     "Queue" => "Cola",
     "Trunk" => "Línea Troncal",
     "Invalid extension" => "Extensión inválida",
+    "In calls:" => "Llamadas entrantes:",
+    "Out calls:" => "Llamadas salientes:",
+    "Extention(number)" => "Extensión (Número)",
 );
 ?>

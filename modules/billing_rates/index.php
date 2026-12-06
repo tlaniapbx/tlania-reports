@@ -120,6 +120,8 @@ function reportBillingRates($smarty, $module_name, $local_templates_dir, &$pDB, 
     $id              = getParameter("id");
 
 
+    // Sistemas existentes: quitar las copias exactas de la tarifa «*» que dejó la carrera
+    $pBillingRates->removeDuplicateDefaultRates();
           //exists Default rate in rate.db // actualizar los rates por defecto en settings
     $cant = $pBillingRates->contRates();
     if(isset($cant['cant']) & $cant['cant'] < 1)
@@ -240,6 +242,10 @@ function reportBillingNewRate($smarty, $module_name, $local_templates_dir, &$pDB
     $smarty->assign("currency", $currency);
     $smarty->assign("by_min",_tr("by_min"));
     $smarty->assign("Date_close",_tr("Date close"));
+    // Sin troncales habilitadas la lista Línea Troncal queda vacía: se explica y se enlaza a la configuración
+    $smarty->assign("NO_TRUNKS_NOTICE", (is_array($arrTrunks) && count($arrTrunks) == 0)
+        ? _tr('No trunk is enabled for billing, so the Trunk list is empty. Enable a trunk first in') : '');
+    $smarty->assign("BILLING_SETUP", _tr('Billing Setup'));
 
     $htmlForm = $oForm->fetchForm("$local_templates_dir/new_rate.tpl",_tr("New_rate"), $_DATA);
     $content  = billingRatesFormWrap("?menu=$module_name", $htmlForm);
@@ -988,7 +994,9 @@ function billingRatesValidateRecord($record, $arrTrunks, $bPrefix = TRUE)
     $digits = $get('Hidden_Digits');
     if ($digits !== '' && !(preg_match('/^[0-9]{1,2}$/D', $digits) && (int)$digits <= 10))
         $errors['Hidden_Digits'] = _tr('Hidden digits must be a number from 0 to 10');
-    if (is_array($arrTrunks) && !in_array($get('Trunk'), array_map('strval', array_keys($arrTrunks)), TRUE))
+    if (is_array($arrTrunks) && count($arrTrunks) == 0)
+        $errors['Trunk'] = _tr('No trunk is enabled for billing: enable one in Reports > Billing > Billing Setup');
+    elseif (is_array($arrTrunks) && !in_array($get('Trunk'), array_map('strval', array_keys($arrTrunks)), TRUE))
         $errors['Trunk'] = _tr('Trunk is not a billing capable trunk');
     return $errors;
 }

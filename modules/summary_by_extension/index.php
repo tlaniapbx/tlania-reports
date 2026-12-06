@@ -213,8 +213,8 @@ function reportReportCall($smarty, $module_name, $local_templates_dir, &$pDB_cdr
     if($_POST['date_to']==="")
         $_POST['date_to']  = " ";
 
-    $oGrid->addFilterControl(_tr("Filter applied: ")._tr("Start Date")." = ".$date_from.", "._tr("End Date")." = ".
-    $date_to, $_POST, array("date_from" => date("d M Y"),"date_to" => date("d M Y")),true);
+    $oGrid->addFilterControl(_tr("Filter applied: ")._tr("Start Date")." = ".summaryByExtensionFilterDate($date_from).", "._tr("End Date")." = ".
+    summaryByExtensionFilterDate($date_to), $_POST, array("date_from" => date("d M Y"),"date_to" => date("d M Y")),true);
 
     $valueType = "";
     if(!is_null($type)){
@@ -233,6 +233,19 @@ function reportReportCall($smarty, $module_name, $local_templates_dir, &$pDB_cdr
     $contenidoModulo = $oGrid->fetchGrid($arrGrid, $arrData);
 
     return $contenidoModulo;
+}
+
+/**
+ * Fecha del filtro ("d M Y", como la entrega el selector) para la línea «Filtro aplicado», con el
+ * mes abreviado traducido por el catálogo de idioma (no depende del locale de PHP). Devuelve
+ * HTML escapado; una fecha vacía o que no se puede leer se muestra tal cual, escapada.
+ */
+function summaryByExtensionFilterDate($value)
+{
+    $value = trim((string)$value);
+    $ts = ($value === '') ? FALSE : strtotime($value);
+    if ($ts === FALSE) return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    return htmlspecialchars(date('d', $ts).' '._tr(date('M', $ts)).' '.date('Y', $ts), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 function createFieldForm(){
