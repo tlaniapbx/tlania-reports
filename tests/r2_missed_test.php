@@ -131,6 +131,20 @@ foreach (array_keys($expected) as $n => $fn) {
         "$fn: same parameters in the same order (".json_encode($param).')');
 }
 
+// REP-017: la última llamada exitosa del par (en cualquier sentido) se une por igualdad sobre el par
+// ordenado LEAST/GREATEST. Con un ON con OR (A->B o B->A) MariaDB no podía usar una llave de la tabla
+// derivada y comparaba cada intento con cada par (block nested loop): un mes con 143 mil filas tardaba
+// 67 s. La igualdad le permite buscar por llave (<auto_key>) y la consulta baja a menos de 2 s.
+$db->queries = array();
+$pMC->getCallingReport($ds, $de, '', '', '');
+$sql = $db->queries[0][0];
+check(preg_match('/SELECT LEAST\(src, dst\) AS pair_a, GREATEST\(src, dst\) AS pair_b, MAX\(calldate\) AS maxcalldate/', $sql) === 1
+    && strpos($sql, 'GROUP BY LEAST(src, dst), GREATEST(src, dst)') !== FALSE,
+    'last success per unordered src/dst pair');
+check(strpos($sql, ') succ_cdr ON succ_cdr.pair_a = LEAST(cdr.src, cdr.dst) AND succ_cdr.pair_b = GREATEST(cdr.src, cdr.dst)') !== FALSE
+    && !preg_match('/succ_cdr ON \(\(/', $sql),
+    'success join is an equality on the ordered pair (no OR join)');
+
 // tabla de clasificación de lastapp
 if (method_exists('paloSantoMissedCalls', 'classifyCall')) {
     $table = array(
@@ -193,6 +207,16 @@ class SQLiteCDR {
         $if = function ($c, $a, $b) { return $c ? $a : $b; };
         if (method_exists($this->pdo, 'createFunction')) $this->pdo->createFunction('IF', $if, 3);
         else $this->pdo->sqliteCreateFunction('IF', $if, 3);
+        // LEAST()/GREATEST() de MariaDB (en SQLite son min()/max() de varios argumentos)
+        $least = function ($a, $b) { return (is_null($a) || is_null($b)) ? NULL : (strcmp($a, $b) <= 0 ? $a : $b); };
+        $greatest = function ($a, $b) { return (is_null($a) || is_null($b)) ? NULL : (strcmp($a, $b) >= 0 ? $a : $b); };
+        if (method_exists($this->pdo, 'createFunction')) {
+            $this->pdo->createFunction('LEAST', $least, 2);
+            $this->pdo->createFunction('GREATEST', $greatest, 2);
+        } else {
+            $this->pdo->sqliteCreateFunction('LEAST', $least, 2);
+            $this->pdo->sqliteCreateFunction('GREATEST', $greatest, 2);
+        }
         $this->pdo->exec('CREATE TABLE cdr (calldate TEXT, src TEXT, dst TEXT, lastapp TEXT, lastdata TEXT,
             billsec INTEGER, disposition TEXT, channel TEXT, dstchannel TEXT)');
     }
@@ -224,6 +248,26 @@ check(count($report) == 1 && $report[0][4] == 4 && $report[0][5] == 'NO ANSWER -
 $live->add(array('2026-11-16 10:04:00', '1002', '1001', 'Dial', 'PJSIP/1001,30', 40, 'ANSWERED', 'PJSIP/1002-00000008', 'PJSIP/1001-00000009'));
 $rows = $pLive->getCallingReport('2026-11-16 00:00:00', '2026-11-16 23:59:59', '', '', '');
 check(count($pLive->showDataReport($rows)) == 0, 'a call answered by a person resets the failures');
+
+// El par se cuenta en los dos sentidos: un éxito 1002->1001 posterior a un fallo 1001->1002 lo
+// oculta; un éxito anterior no oculta los fallos posteriores; otros pares no cuentan.
+$pair = new SQLiteCDR();
+$pair->add(array('2026-11-17 09:00:00', '1001', '1002', 'Dial', 'PJSIP/1002,30', 30, 'ANSWERED', 'PJSIP/1001-00000010', 'PJSIP/1002-00000011'));
+$pair->add(array('2026-11-17 09:10:00', '1001', '1002', 'Dial', 'PJSIP/1002,30', 0, 'NO ANSWER', 'PJSIP/1001-00000012', 'PJSIP/1002-00000013'));
+$pair->add(array('2026-11-17 09:20:00', '1003', '1001', 'Dial', 'PJSIP/1001,30', 0, 'BUSY', 'PJSIP/1003-00000014', 'PJSIP/1001-00000015'));
+$pair->add(array('2026-11-17 09:30:00', '1004', '1003', 'Dial', 'PJSIP/1003,30', 25, 'ANSWERED', 'PJSIP/1004-00000016', 'PJSIP/1003-00000017'));
+$pPair = new paloSantoMissedCalls($pair);
+$rows = $pPair->getCallingReport('2026-11-17 00:00:00', '2026-11-17 23:59:59', '', '', '');
+$rep = $pPair->showDataReport($rows);
+$got = array_map(function ($r) { return $r[1].'>'.$r[2].':'.$r[4]; }, $rep);
+sort($got);
+check($got === array('1001>1002:1', '1003>1001:1'),
+    'failure after an earlier success stays; other pairs do not hide it (got '.json_encode($rep).')');
+$pair->add(array('2026-11-17 09:40:00', '1002', '1001', 'Dial', 'PJSIP/1001,30', 12, 'ANSWERED', 'PJSIP/1002-00000018', 'PJSIP/1001-00000019'));
+$rows = $pPair->getCallingReport('2026-11-17 00:00:00', '2026-11-17 23:59:59', '', '', '');
+$rep = $pPair->showDataReport($rows);
+$got = array_map(function ($r) { return $r[1].'>'.$r[2].':'.$r[4]; }, $rep);
+check($got === array('1003>1001:1'), 'a later success in the other direction resets the pair (got '.json_encode($rep).')');
 
 check(count($GLOBALS['r2_notices']) == 0, 'no PHP notices/warnings ('.implode('; ', $GLOBALS['r2_notices']).')');
 echo ($fails == 0) ? "ALL PASS\n" : "$fails FAILED\n";

@@ -193,6 +193,10 @@ class paloSantoMissedCalls{
             $mainParam, array($date_start, $date_end), array($date_start, $date_end),
             array($date_start, $date_end), $succParam);
 
+        // succ_cdr: la última llamada exitosa de cada par sin orden (A->B y B->A son el mismo par,
+        // como en showDataReport), unida por igualdad sobre LEAST/GREATEST. Con un ON con OR MariaDB
+        // comparaba cada intento con cada par (block nested loop) y un mes de CDR tardaba más de un
+        // minuto (REP-017); con la igualdad busca el par por llave en la tabla derivada.
         // UNION es necesario porque MySQL carece de FULL OUTER JOIN
         $sql = <<<SQL_MISSING_CALLS
 (SELECT
@@ -207,11 +211,11 @@ class paloSantoMissedCalls{
     MAX(succ_cdr.maxcalldate) AS maxcalldate
 FROM cdr
 LEFT JOIN (
-    SELECT src, dst, MAX(calldate) AS maxcalldate
+    SELECT LEAST(src, dst) AS pair_a, GREATEST(src, dst) AS pair_b, MAX(calldate) AS maxcalldate
     FROM cdr
     WHERE $succ AND calldate BETWEEN ? AND ?$succWhere
-    GROUP BY src, dst
-) succ_cdr ON ((succ_cdr.src = cdr.src AND succ_cdr.dst = cdr.dst) OR (succ_cdr.src = cdr.dst AND succ_cdr.dst = cdr.src))
+    GROUP BY LEAST(src, dst), GREATEST(src, dst)
+) succ_cdr ON succ_cdr.pair_a = LEAST(cdr.src, cdr.dst) AND succ_cdr.pair_b = GREATEST(cdr.src, cdr.dst)
 WHERE $mainWhere
     AND cdr.calldate BETWEEN ? AND ?
     AND $apps
