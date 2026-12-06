@@ -97,6 +97,40 @@ $pMC->getCallingReport($ds, $de, '', '', '');
 check(!in_array('1001', $db->queries[0][1], TRUE) && substr_count($db->queries[0][0], '?') == count($db->queries[0][1]),
     'admin (empty extension) query is not restricted');
 
+// REP-017: la exclusión de las patas de miembros (Local ;2) usa una subconsulta IN sin correlación,
+// que MariaDB materializa una sola vez; un EXISTS correlacionado recorría el rango completo por cada
+// Local ;2 (dstchannel no tiene índice). Los parámetros conservan su número y su orden.
+function leg_subquery($sql) {
+    $at = strpos($sql, 'FROM cdr leg');
+    if ($at === FALSE) return NULL;
+    $start = strrpos(substr($sql, 0, $at), '(');
+    for ($i = $start, $depth = 0; $i < strlen($sql); $i++) {
+        if ($sql[$i] == '(') $depth++;
+        if ($sql[$i] == ')' && --$depth == 0) return substr($sql, $start, $i - $start + 1);
+    }
+    return NULL;
+}
+$db->queries = array();
+$pMC->getNumCallingReport($ds, $de, 'src', '10', '1001');
+$pMC->getCallingReport($ds, $de, 'dst', '2', '1001');
+$ext = array('1001', '1001', '1001', '1001');
+$expected = array(
+    'getNumCallingReport' => array_merge(array($ds, $de, '10%'), $ext, array($ds, $de)),
+    'getCallingReport' => array_merge(array($ds, $de), $ext, array('2%'), $ext,
+        array($ds, $de, $ds, $de, $ds, $de), $ext),
+);
+foreach (array_keys($expected) as $n => $fn) {
+    list($sql, $param) = $db->queries[$n];
+    $sub = leg_subquery($sql);
+    check(stripos($sql, 'EXISTS') === FALSE, "$fn: no correlated EXISTS for the member legs");
+    check(!is_null($sub) && strpos($sub, 'cdr.') === FALSE && substr_count($sub, '?') == 2,
+        "$fn: member-leg subquery is uncorrelated, filtered by the date range (".var_export($sub, TRUE).')');
+    check(strpos($sql, "NOT (COALESCE(cdr.channel, '') LIKE 'Local/%;2' AND") !== FALSE,
+        "$fn: member-leg condition stays TRUE/FALSE for a NULL channel");
+    check($param === $expected[$fn] && substr_count($sql, '?') == count($param),
+        "$fn: same parameters in the same order (".json_encode($param).')');
+}
+
 // tabla de clasificación de lastapp
 if (method_exists('paloSantoMissedCalls', 'classifyCall')) {
     $table = array(
