@@ -137,9 +137,14 @@ class paloSantoMissedCalls{
     private function _notMemberLegCondition($alias)
     {
         $p = ($alias == '') ? 'cdr.' : "$alias.";
-        return "NOT ({$p}channel LIKE 'Local/%;2' AND EXISTS (SELECT 1 FROM cdr leg".
-            " WHERE leg.calldate BETWEEN ? AND ?".
-            " AND leg.dstchannel = CONCAT(SUBSTR({$p}channel, 1, LENGTH({$p}channel) - 2), ';1')))";
+        // IN sin correlación: MariaDB materializa una sola vez los ;1 marcados en el rango. Con un
+        // EXISTS correlacionado (dstchannel no tiene índice) cada Local ;2 recorría el rango completo,
+        // y un mes con decenas de miles de filas excedía el tiempo de espera del servidor web (REP-017).
+        // COALESCE mantiene la condición TRUE/FALSE con un channel NULL, como el EXISTS: NULL IN (...)
+        // es NULL y NOT() descartaría la fila.
+        return "NOT (COALESCE({$p}channel, '') LIKE 'Local/%;2' AND CONCAT(SUBSTR({$p}channel, 1, LENGTH({$p}channel) - 2), ';1')".
+            " IN (SELECT leg.dstchannel FROM cdr leg WHERE leg.calldate BETWEEN ? AND ?".
+            " AND leg.dstchannel LIKE 'Local/%;1'))";
     }
 
     /* Columnas que identifican un intento de llamada: una llamada que suena en varios
