@@ -18,5 +18,6 @@
   <li><b>Mostrar:</b> aplica el filtro.</li>
 </ol>
 <p>Las columnas son: fecha, origen, destino, tiempo desde la última llamada, número de intentos y estado (por ejemplo, <i>NO CONTESTADA</i> o <i>NO CONTESTADA - BUZÓN DE VOZ</i>). El botón <b>Descargar</b> exporta el reporte a un archivo CSV, de hoja de cálculo o PDF, y <b>Mostrar Filtro</b> abre y cierra el panel del filtro.</p>
+<p>Las llamadas a códigos de función (por ejemplo, <i>*30</i> o <i>*31</i> de la lista de bloqueo) las contesta la propia central y no aparecen como llamadas perdidas.</p>
 </body>
 </html>

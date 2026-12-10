@@ -215,11 +215,13 @@ class SQLiteCDR
             $this->pdo->sqliteCreateFunction('GREATEST', $greatest, 2);
         }
         $this->pdo->exec('CREATE TABLE cdr (calldate TEXT, src TEXT, dst TEXT, lastapp TEXT, lastdata TEXT,
-            billsec INTEGER, disposition TEXT, channel TEXT, dstchannel TEXT)');
+            billsec INTEGER, disposition TEXT, channel TEXT, dstchannel TEXT, dcontext TEXT)');
     }
+    // dcontext queda en NULL, como un CDR sin contexto (T5-05 lo consulta)
     function add(array $rows)
     {
-        $st = $this->pdo->prepare('INSERT INTO cdr VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $st = $this->pdo->prepare('INSERT INTO cdr (calldate, src, dst, lastapp, lastdata, billsec, disposition,
+            channel, dstchannel) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
         foreach ($rows as $r) $st->execute($r);
     }
     function fetchTable($sql, $assoc = FALSE, $param = array())

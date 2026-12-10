@@ -60,6 +60,26 @@ if (function_exists('channelusage_getData')) {
 }
 check(strpos(file_get_contents("$root/modules/channelusage/themes/default/charts.tpl"), '{$timezoneJSON}') !== FALSE,
     'timezone passed as JSON');
+// T5-06: el muestreador cuenta PJSIP/... en la serie SIP y el total es la suma de las series, así que
+// con solo PJSIP las dos series son iguales. La serie SIP se dibujaba debajo del total (Chart.js
+// dibuja encima el primer conjunto) y parecía quedar en 0. El total va debajo (order mayor) y más
+// grueso, y la leyenda nombra PJSIP.
+$js = file_get_contents("$root/modules/channelusage/themes/default/js/javascript.js");
+$sets = array();
+if (preg_match_all('/\{\s*(?:\/\/[^\n]*\n\s*)*label:\s*\'([^\']*)\'(.*?)\n\s*\}/s', $js, $m, PREG_SET_ORDER)) {
+    foreach ($m as $set) $sets[$set[1]] = $set[2];
+}
+check(isset($sets['SIP/PJSIP']) && strpos($sets['SIP/PJSIP'], 'data: sip,') !== FALSE,
+    'T5-06: the SIP series is labeled SIP/PJSIP ('.implode(', ', array_keys($sets)).')');
+$order = function ($body) { return preg_match('/order:\s*(\d+)/', (string)$body, $o) ? (int)$o[1] : 0; };
+$width = function ($body) { return preg_match('/borderWidth:\s*(\d+)/', (string)$body, $o) ? (int)$o[1] : 3; };
+$beneath = isset($sets['Total']);
+foreach ($sets as $label => $body) {
+    if ($label == 'Total') continue;
+    if (!($order($sets['Total'] ?? '') > $order($body) && $width($sets['Total'] ?? '') > $width($body))) $beneath = FALSE;
+}
+check($beneath && count($sets) == 6, 'T5-06: the Total series is drawn beneath and wider than the per-technology series');
+
 check(count($GLOBALS['r2_notices']) == 0, 'no PHP notices/warnings ('.implode('; ', $GLOBALS['r2_notices']).')');
 echo ($fails == 0) ? "ALL PASS\n" : "$fails FAILED\n";
 exit($fails == 0 ? 0 : 1);
