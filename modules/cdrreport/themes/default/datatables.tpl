@@ -20,6 +20,7 @@ var lang = "{$LANG}";
 var DELMSG = "{$DELMSG}";
 var DELBTN = "{$DELBTN|escape:'javascript'}";
 var NOROWSMSG = "{$NOROWSMSG|escape:'javascript'}";
+var selectLabels = {$SELECT_LABELS};
 var module = "{$module_name}";
 var CSRF_TOKEN = "{$CSRF_TOKEN}";
 </script>

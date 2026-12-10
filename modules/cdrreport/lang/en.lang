@@ -1,4 +1,18 @@
 <?php
+/*
+ * Tlania PBX
+ * Open Source IP Telephony and Unified Communications
+ * https://github.com/tlaniapbx
+ * Based on Issabel 5
+ *
+ * Modified by Tlania: English strings for the row-selection footer of the CDR table.
+ * Modifications Copyright (c) 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ *
+ * SPDX-FileCopyrightText: Copyright (c) 2006 Palosanto Solutions S. A.
+ * SPDX-FileCopyrightText: The Initial Developer of the Original Code is PaloSanto Solutions
+ * SPDX-FileCopyrightText: 2026 Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+ * SPDX-License-Identifier: GPL-2.0-only
+ */
 /* vim: set expandtab tabstop=4 softtabstop=4 shiftwidth=4:
   Codificación: UTF-8
   +----------------------------------------------------------------------+
@@ -59,5 +73,7 @@ $arrLangModule=array(
 "Invalid or expired security token, reload the page" => "Invalid or expired security token, reload the page",
 "No row(s) selected" => "No row(s) selected",
     "Start date cannot be later than end date" => "Start date cannot be later than end date.",
+'%d rows selected' => '%d rows selected',
+'1 row selected' => '1 row selected',
 );
 ?>

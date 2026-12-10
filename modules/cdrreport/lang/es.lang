@@ -88,5 +88,8 @@ $arrLangModule = array(
     'Jan' => 'ene', 'Feb' => 'feb', 'Mar' => 'mar', 'Apr' => 'abr', 'May' => 'may', 'Jun' => 'jun',
     'Jul' => 'jul', 'Aug' => 'ago', 'Sep' => 'sep', 'Oct' => 'oct', 'Nov' => 'nov', 'Dec' => 'dic',
     "Start date cannot be later than end date" => "La fecha de inicio no puede ser posterior a la fecha de fin.",
+    // pie de la tabla con las filas seleccionadas (extensión Select de DataTables)
+    '%d rows selected' => '%d filas seleccionadas',
+    '1 row selected' => '1 fila seleccionada',
 );
 ?>
