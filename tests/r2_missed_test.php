@@ -218,10 +218,14 @@ class SQLiteCDR {
             $this->pdo->sqliteCreateFunction('GREATEST', $greatest, 2);
         }
         $this->pdo->exec('CREATE TABLE cdr (calldate TEXT, src TEXT, dst TEXT, lastapp TEXT, lastdata TEXT,
-            billsec INTEGER, disposition TEXT, channel TEXT, dstchannel TEXT)');
+            billsec INTEGER, disposition TEXT, channel TEXT, dstchannel TEXT, dcontext TEXT)');
     }
+    // dcontext es opcional: las filas de 9 valores lo dejan en NULL
     function add($row) {
-        $st = $this->pdo->prepare('INSERT INTO cdr VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $cols = array_slice(array('calldate', 'src', 'dst', 'lastapp', 'lastdata', 'billsec', 'disposition',
+            'channel', 'dstchannel', 'dcontext'), 0, count($row));
+        $st = $this->pdo->prepare('INSERT INTO cdr ('.implode(', ', $cols).') VALUES ('.
+            implode(', ', array_fill(0, count($row), '?')).')');
         $st->execute($row);
     }
     // MySQL "(SELECT ...) UNION (SELECT ...)" -> select compuesto de SQLite
@@ -268,6 +272,26 @@ $rows = $pPair->getCallingReport('2026-11-17 00:00:00', '2026-11-17 23:59:59', '
 $rep = $pPair->showDataReport($rows);
 $got = array_map(function ($r) { return $r[1].'>'.$r[2].':'.$r[4]; }, $rep);
 check($got === array('1003>1001:1'), 'a later success in the other direction resets the pair (got '.json_encode($rep).')');
+
+// T5-05: una llamada a un código de función la contesta el propio PBX (contexto app-*): el CDR
+// guarda como destino la tecla del menú (*31 lista de bloqueo -> dst=1, Hangup, ANSWERED) y no es
+// una llamada perdida a una extensión. Una llamada contestada por el buzón de voz de la extensión
+// (contexto ext-local) o sin dcontext sigue en el reporte.
+$fc = new SQLiteCDR();
+$fc->add(array('2026-12-10 00:00:05', '7101', '1', 'Hangup', '', 18, 'ANSWERED', 'PJSIP/7101-00000020', '', 'app-blacklist-remove'));
+$fc->add(array('2026-12-10 00:01:00', '7101', '7102', 'Hangup', '', 15, 'ANSWERED', 'PJSIP/7101-00000021', '', 'ext-local'));
+$fc->add(array('2026-12-10 00:02:00', '7103', '7104', 'Dial', 'PJSIP/7104,30', 0, 'NO ANSWER', 'PJSIP/7103-00000022', 'PJSIP/7104-00000023'));
+$pFc = new paloSantoMissedCalls($fc);
+$rows = $pFc->getCallingReport('2026-12-10 00:00:00', '2026-12-10 23:59:59', '', '', '');
+$rep = $pFc->showDataReport($rows);
+$got = array_map(function ($r) { return $r[1].'>'.$r[2].':'.$r[5]; }, $rep);
+sort($got);
+check($got === array('7101>7102:NO ANSWER - VOICEMAIL', '7103>7104:NO ANSWER'),
+    'T5-05: a feature code call (app-* context) is not a missed call; voicemail and unanswered calls stay (got '.json_encode($got).')');
+$db->queries = array();
+$pMC->getNumCallingReport($ds, $de, '', '', '');
+check(strpos($db->queries[0][0], "COALESCE(dcontext, '') NOT LIKE 'app-%'") !== FALSE,
+    'T5-05: the count query excludes feature code calls too');
 
 check(count($GLOBALS['r2_notices']) == 0, 'no PHP notices/warnings ('.implode('; ', $GLOBALS['r2_notices']).')');
 echo ($fails == 0) ? "ALL PASS\n" : "$fails FAILED\n";

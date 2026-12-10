@@ -22,6 +22,10 @@ function buildChart() {
         borderColor: "#522b76",
         backgroundColor: "#522b76",
         fill: false,
+        // el total es la suma de las series: va debajo y más grueso para que una serie
+        // igual al total (por ejemplo, solo canales PJSIP) siga viéndose encima
+        borderWidth: 5,
+        order: 1,
         },
         {
         label: 'DAHDI',
@@ -31,7 +35,8 @@ function buildChart() {
         fill: false,
         },
         {
-        label: 'SIP',
+        // el muestreador cuenta los canales SIP/ y PJSIP/ en esta serie
+        label: 'SIP/PJSIP',
         data: sip,
         borderColor: "#00cc66",
         backgroundColor: "#00cc66",
