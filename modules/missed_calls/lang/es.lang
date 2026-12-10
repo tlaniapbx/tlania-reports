@@ -31,8 +31,8 @@ $arrLangModule = array(
     "Time since last call" => "Tiempo desde la última llamada",
     "Number of attempts" => "Número de intentos",
     "year(s)" => "año(s)",
-    "month(s)" => "mes(s)",
-    "day(s)" => "dia(s)",
+    "month(s)" => "mes(es)",
+    "day(s)" => "día(s)",
     "hour(s)" => "hora(s)",
     "minute(s)" => "minuto(s)",
     "second(s)" => "segundo(s)",
@@ -43,5 +43,8 @@ $arrLangModule = array(
     "ANSWERED" => "CONTESTADA",
     "The following fields contain errors" => "Los siguientes campos contienen errores",
     'No extension for missed calls. Contact your administrator.' => 'No hay extensión para llamadas perdidas. Contacte a su administrador.',
+    "Start date cannot be later than end date" => "La fecha de inicio no puede ser posterior a la fecha de fin.",
+    "FAILED" => "FALLIDA",
+    "CONGESTION" => "CONGESTIONADA",
 );
 ?>

@@ -102,6 +102,10 @@ function reportReportCall($smarty, $module_name, $local_templates_dir, &$pDB_cdr
 
     $date_ini  = translateDate($date_from)." 00:00:00";
     $date_end  = translateDate($date_to)." 23:59:59";
+    $sRangeError = summaryByExtensionDateRangeError($date_ini, $date_end);
+    if ($sRangeError !== '') {
+        $smarty->assign(array('mb_title' => _tr('Validation Error'), 'mb_message' => $sRangeError));
+    }
 
     //**********************************
 
@@ -384,5 +388,17 @@ function getAction()
         return "graph";
     else
         return "report";
+}
+
+/**
+ * C-09: aviso cuando la fecha de inicio es posterior a la de fin. Devuelve el mensaje traducido,
+ * o '' si el rango es válido o alguna fecha no se puede leer.
+ */
+function summaryByExtensionDateRangeError($start, $end)
+{
+    $tsStart = strtotime((string)$start);
+    $tsEnd = strtotime((string)$end);
+    if ($tsStart === FALSE || $tsEnd === FALSE || $tsStart <= $tsEnd) return '';
+    return _tr('Start date cannot be later than end date');
 }
 ?>

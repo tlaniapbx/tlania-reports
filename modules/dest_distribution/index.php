@@ -172,6 +172,10 @@ function _moduleContent(&$smarty, $module_name)
 
 
     $type_graph=$value_criteria;
+    $sRangeError = destDistributionDateRangeError($date_start, $date_end);
+    if ($sRangeError !== '') {
+        $smarty->assign(array('mb_title' => _tr('Validation Error'), 'mb_message' => $sRangeError));
+    }
 
     //consulto cuales son los trunks de salida
 
@@ -189,13 +193,13 @@ function _moduleContent(&$smarty, $module_name)
         $resultados=$data_graph["values"];
         foreach ($resultados as $pos => $valor){
             $results[]=array(htmlspecialchars((string)$data_graph['legend'][$pos], ENT_QUOTES, 'UTF-8'),
-                    number_format($valor,2),
+                    destDistributionValue($valor, $type_graph),
                     number_format(($total_valores != 0) ? ($valor/$total_valores)*100 : 0, 2)
                     );
         }
         if (count($results)>1)
             $results[]=array("<b>Total<b>",
-                    "<b>".number_format($total_valores,2)."<b>",
+                    "<b>".destDistributionValue($total_valores, $type_graph)."<b>",
                     "<b>".number_format(100,2)."<b>"
                     );
 
@@ -403,6 +407,12 @@ function destDistributionCriteria($criteria)
         ? $criteria : 'minutes';
 }
 
+// C-15: el número de llamadas se muestra sin decimales; minutos y costo con dos
+function destDistributionValue($valor, $type_graph)
+{
+    return number_format($valor, ($type_graph == 'num_calls') ? 0 : 2);
+}
+
 // "d M Y" (o yyyy-mm-dd) a yyyy-mm-dd; hoy cuando es inválido
 function destDistributionDate($sDate)
 {
@@ -445,5 +455,17 @@ function destDistributionChartJson($data_graph)
         'labels' => $legend,
         'values' => $values,
     ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE);
+}
+
+/**
+ * C-09: aviso cuando la fecha de inicio es posterior a la de fin. Devuelve el mensaje traducido,
+ * o '' si el rango es válido o alguna fecha no se puede leer.
+ */
+function destDistributionDateRangeError($start, $end)
+{
+    $tsStart = strtotime((string)$start);
+    $tsEnd = strtotime((string)$end);
+    if ($tsStart === FALSE || $tsEnd === FALSE || $tsStart <= $tsEnd) return '';
+    return _tr('Start date cannot be later than end date');
 }
 ?>

@@ -29,7 +29,7 @@
       </tr>
       <tr>
 			<td><b>{$Name.LABEL}: <span  class="required">*</span></b></td>
-			<td>{$name|escape:'html'}</td>
+			<td>{$DEFAULT_RATE_NAME|escape:'html'}</td>
 			<td><b>{$Rate_offset.LABEL}: <span  class="required">*</span></b></td>
 			<td><b><a href="index.php?menu=currency" style="text-decoration:none;">{$currency|escape:'html'}</a>&nbsp;</b>{$Rate_offset.INPUT}</td>
 			<td><b>{$Trunk.LABEL}: <span  class="required">*</span></b></td>

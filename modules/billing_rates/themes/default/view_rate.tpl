@@ -28,7 +28,7 @@
       </tr>
       <tr>
 			<td><b>{$Name.LABEL}: </b></td>
-			<td>{$name|escape:'html'}</td>
+			<td>{if $name eq 'Default'}{$DEFAULT_RATE_NAME|escape:'html'}{else}{$name|escape:'html'}{/if}</td>
 			<td><b>{$Rate_offset.LABEL}: </b></td>
 			<td><b><a href="index.php?menu=currency" style="text-decoration:none;">{$currency|escape:'html'}</a>&nbsp;</b>{$rate_offset|escape:'html'}</td>
 			<td><b>{$Trunk.LABEL}: </b></td>

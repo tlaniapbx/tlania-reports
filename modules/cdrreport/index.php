@@ -274,6 +274,10 @@ function _moduleContent(&$smarty, $module_name)
     $url = array_merge($url, $paramFiltro);
     $paramFiltro['date_start'] = translateDate($paramFiltro['date_start']).' 00:00:00';
     $paramFiltro['date_end']   = translateDate($paramFiltro['date_end']).' 23:59:59';
+    $sRangeError = cdrreportDateRangeError($paramFiltro['date_start'], $paramFiltro['date_end']);
+    if ($sRangeError !== '') {
+        $smarty->assign(array('mb_title' => _tr('Validation Error'), 'mb_message' => $sRangeError));
+    }
 
     // Valores de filtrado que no se seleccionan mediante filtro
     if (!$bPuedeVerTodos) $paramFiltro['extension'] = $extension;
@@ -545,4 +549,15 @@ function hasModulePrivilege($user, $module, $privilege)
     )));
 }
 
+/**
+ * C-09: aviso cuando la fecha de inicio es posterior a la de fin. Devuelve el mensaje traducido,
+ * o '' si el rango es válido o alguna fecha no se puede leer.
+ */
+function cdrreportDateRangeError($start, $end)
+{
+    $tsStart = strtotime((string)$start);
+    $tsEnd = strtotime((string)$end);
+    if ($tsStart === FALSE || $tsEnd === FALSE || $tsStart <= $tsEnd) return '';
+    return _tr('Start date cannot be later than end date');
+}
 ?>

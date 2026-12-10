@@ -193,6 +193,10 @@ function reportbilling_report($smarty, $module_name, $local_templates_dir, &$pDB
     }
     $_POST['date_start'] = $start_date_tmp;
     $_POST['date_end']   = $end_date_tmp;
+    $sRangeError = billingReportDateRangeError($start_day, $end_day);
+    if ($sRangeError !== '') {
+        $smarty->assign(array('mb_title' => _tr('Validation Error'), 'mb_message' => $sRangeError));
+    }
 
     $smarty->assign("style_time",$style_time);
     $smarty->assign("style_text",$style_text);
@@ -326,5 +330,17 @@ function createFieldFilter(){
                                     "VALIDATION_TYPE"        => "text",),
                     );
     return $arrFormElements;
+}
+
+/**
+ * C-09: aviso cuando la fecha de inicio es posterior a la de fin. Devuelve el mensaje traducido,
+ * o '' si el rango es válido o alguna fecha no se puede leer.
+ */
+function billingReportDateRangeError($start, $end)
+{
+    $tsStart = strtotime((string)$start);
+    $tsEnd = strtotime((string)$end);
+    if ($tsStart === FALSE || $tsEnd === FALSE || $tsStart <= $tsEnd) return '';
+    return _tr('Start date cannot be later than end date');
 }
 ?>

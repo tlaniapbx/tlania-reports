@@ -40,5 +40,6 @@ $arrLangModule = array(
     "Cost" => "Costo",
     "No records found" => "No se encontraron registros",
     "ERROR" => "Error",
+    "Start date cannot be later than end date" => "La fecha de inicio no puede ser posterior a la fecha de fin.",
 );
 ?>

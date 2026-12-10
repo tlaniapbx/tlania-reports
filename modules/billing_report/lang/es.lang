@@ -66,5 +66,6 @@ $arrLangModule = array(
     "default" => "predeterminada",
     "billing_report" => "Reporte de Facturación",
     "Trunk" => "Línea Troncal",
+    "Start date cannot be later than end date" => "La fecha de inicio no puede ser posterior a la fecha de fin.",
 );
 ?>
