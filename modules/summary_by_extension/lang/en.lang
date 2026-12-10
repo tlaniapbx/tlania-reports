@@ -43,6 +43,7 @@ $arrLangModule=array(
 "call" => "call",
 "No data to display" => "No data to display",
 "Details" => "Details",
-"UNKNOWN" => "UNKNOWN"
+"UNKNOWN" => "UNKNOWN",
+    "Start date cannot be later than end date" => "Start date cannot be later than end date.",
 );
 ?>

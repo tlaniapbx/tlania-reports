@@ -42,6 +42,7 @@ $arrLangModule=array(
 "default"=>"default",
 "Duration in seconds"=>"Duration in seconds",
 "Cost"=>"Cost",
-"No records found" => "No records found"
+"No records found" => "No records found",
+    "Start date cannot be later than end date" => "Start date cannot be later than end date.",
 );
 ?>

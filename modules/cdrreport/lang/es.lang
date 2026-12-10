@@ -58,7 +58,7 @@ $arrLangModule = array(
     "NO ANSWER" => "NO CONTESTADO",
     "Delete" => "Eliminar CDR(s) mostrado(s)",
     "CDR Report" => "Reporte de CDRs",
-    "Please End Date must be greater than Start Date" => "Por favor la fecha final debe ser mayor a la fecha final",
+    "Please End Date must be greater than Start Date" => "La fecha de fin debe ser posterior a la fecha de inicio.",
     "Ring Group" => "Grupo de Timbrado",
     "(Any ringgroup)" => "(cualquier grupo)",
     "Your username does not have any extension assigned." => "Su usuario no tiene una extensión asignada.",
@@ -86,5 +86,6 @@ $arrLangModule = array(
     // meses abreviados de la línea «Filtro aplicado» (cdrreportFilterDate)
     'Jan' => 'ene', 'Feb' => 'feb', 'Mar' => 'mar', 'Apr' => 'abr', 'May' => 'may', 'Jun' => 'jun',
     'Jul' => 'jul', 'Aug' => 'ago', 'Sep' => 'sep', 'Oct' => 'oct', 'Nov' => 'nov', 'Dec' => 'dic',
+    "Start date cannot be later than end date" => "La fecha de inicio no puede ser posterior a la fecha de fin.",
 );
 ?>

@@ -382,7 +382,7 @@ SQL_MISSING_CALLS;
                         $failcause = _tr($cause);
                     	$reportPos[$src][$dst] = count($report);
                         $report[] = array(
-                            date('d-M-Y H:i:s', strtotime($tupla['calldate'])),
+                            date('Y-m-d H:i:s', strtotime($tupla['calldate'])),
                             (($src == 'UNKNOWN') ? _tr('UNKNOWN') : $src),
                             (($dst == 'UNKNOWN') ? _tr('UNKNOWN') : $dst),
                             $this->getTimeToLastCall($tupla['calldate']),   // tiempo desde fallo más reciente hasta ahora

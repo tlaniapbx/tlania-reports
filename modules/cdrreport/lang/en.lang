@@ -57,5 +57,6 @@ $arrLangModule=array(
 "Show time in Secs" => "Show time in Secs",
 "Invalid or expired security token, reload the page" => "Invalid or expired security token, reload the page",
 "No row(s) selected" => "No row(s) selected",
+    "Start date cannot be later than end date" => "Start date cannot be later than end date.",
 );
 ?>

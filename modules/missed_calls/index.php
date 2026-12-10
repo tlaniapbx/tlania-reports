@@ -156,6 +156,10 @@ function reportMissedCalls($smarty, $module_name, $local_templates_dir, &$pDB, $
     $arrData = null;
     $date_start_format = date('Y-m-d H:i:s',strtotime($date_start.":00"));
     $date_end_format   = date('Y-m-d H:i:s',strtotime($date_end.":59"));
+    $sRangeError = missedCallsDateRangeError($date_start_format, $date_end_format);
+    if ($sRangeError !== '') {
+        $smarty->assign(array('mb_title' => _tr('Validation Error'), 'mb_message' => $sRangeError));
+    }
 
     $total = $pCallingReport->getNumCallingReport($date_start_format, $date_end_format,
         $filter_field, $filter_value, $sExtension);
@@ -262,5 +266,17 @@ function getAction()
         return "view_form";
     else
         return "report"; //cancelar
+}
+
+/**
+ * C-09: aviso cuando la fecha de inicio es posterior a la de fin. Devuelve el mensaje traducido,
+ * o '' si el rango es válido o alguna fecha no se puede leer.
+ */
+function missedCallsDateRangeError($start, $end)
+{
+    $tsStart = strtotime((string)$start);
+    $tsEnd = strtotime((string)$end);
+    if ($tsStart === FALSE || $tsEnd === FALSE || $tsStart <= $tsEnd) return '';
+    return _tr('Start date cannot be later than end date');
 }
 ?>

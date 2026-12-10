@@ -1,3 +1,41 @@
 .dataTables_wrapper {
     padding: 0 10px;
 }
+
+/* C-08: el tema fija «padding: 10px 16px !important» en las celdas; sin espacio a la izquierda,
+   el botón «+» de las filas contraídas (DataTables Responsive) se encima con la fecha */
+.neo-module-content #CDRreport.dataTable.dtr-inline.collapsed > tbody > tr > td.dtr-control,
+.neo-module-content #CDRreport.dataTable.dtr-inline.collapsed > tbody > tr > th.dtr-control {
+    padding-left: 34px !important;
+}
+.neo-module-content #CDRreport.dataTable.dtr-inline.collapsed > tbody > tr > td.dtr-control:before,
+.neo-module-content #CDRreport.dataTable.dtr-inline.collapsed > tbody > tr > th.dtr-control:before {
+    left: 8px;
+    background-color: var(--tl-primary);
+}
+
+/* C-08: menú de columnas (botón del ojo) con los colores del tema en lugar del azul de Bootstrap 3 */
+.dt-button-collection .dropdown-menu {
+    padding: 6px 0;
+    background: var(--tl-surface);
+    border: 1px solid var(--tl-outline);
+    border-radius: var(--tl-radius);
+    box-shadow: var(--tl-shadow-sm);
+}
+.dt-button-collection .dropdown-menu > li > a {
+    padding: 6px 14px;
+    color: var(--tl-text-muted);
+    background: transparent;
+}
+.dt-button-collection .dropdown-menu > li.active > a,
+.dt-button-collection .dropdown-menu > li.active > a:hover,
+.dt-button-collection .dropdown-menu > li.active > a:focus {
+    color: var(--tl-primary);
+    font-weight: 600;
+    background: var(--tl-primary-soft);
+}
+.dt-button-collection .dropdown-menu > li > a:hover,
+.dt-button-collection .dropdown-menu > li > a:focus {
+    color: var(--tl-text);
+    background: var(--tl-subtle);
+}

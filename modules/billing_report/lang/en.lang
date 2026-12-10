@@ -45,5 +45,6 @@ $arrLangModule=array(
 "Account Code" => "Account Code",
     "No billing capable trunks are configured" => "No billing capable trunks are configured (Reports > Billing > Billing Setup)",
     "Error" => "Error",
+    "Start date cannot be later than end date" => "Start date cannot be later than end date.",
 );
 ?>
