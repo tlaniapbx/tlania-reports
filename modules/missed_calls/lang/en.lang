@@ -46,5 +46,6 @@ $arrLangModule=array(
     "Start date cannot be later than end date" => "Start date cannot be later than end date.",
     "FAILED" => "FAILED",
     "CONGESTION" => "CONGESTION",
+    "BUSY" => "BUSY",
 );
 ?>

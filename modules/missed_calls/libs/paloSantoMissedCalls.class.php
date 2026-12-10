@@ -66,8 +66,9 @@ class paloSantoMissedCalls{
 
     /* Aplicaciones (en mayúsculas) cuyas filas de CDR participan en el reporte. Con
      * el dialplan de tlaniaPBX basado en Gosub, el CDR con puente conserva lastapp Dial;
-     * los ring groups marcan canales Local (lastapp Dial); las colas conservan Queue. */
-    static $reportApps = array('DIAL', 'HANGUP', 'VOICEMAIL', 'QUEUE');
+     * los ring groups marcan canales Local (lastapp Dial); las colas conservan Queue. Una llamada a
+     * una extensión ocupada o inalcanzable termina en Busy o Congestion (T5-02). */
+    static $reportApps = array('DIAL', 'HANGUP', 'VOICEMAIL', 'QUEUE', 'BUSY', 'CONGESTION');
 
     /**
      * Devuelve el campo de filtro si es un nombre de columna permitido, NULL en otro caso.
@@ -113,12 +114,16 @@ class paloSantoMissedCalls{
 
     /* Además excluye las llamadas a códigos de función (*30, *31, *60...): las contesta el propio
      * PBX en un contexto app-* y el CDR guarda como destino la tecla marcada en el menú, así que no
-     * son llamadas perdidas a una extensión (T5-05). COALESCE conserva las filas sin dcontext. */
+     * son llamadas perdidas a una extensión (T5-05). COALESCE conserva las filas sin dcontext.
+     * Los códigos que el dialplan incluye en from-internal (Jefe-Secretaria *153/*154) guardan
+     * dcontext from-internal: un destino que empieza con «*» es un código de función en cualquier
+     * contexto. */
     private function _appCondition($alias)
     {
         $p = ($alias == '') ? '' : "$alias.";
         return "UPPER(TRIM({$p}lastapp)) IN ('".implode("','", self::$reportApps)."')".
-            " AND COALESCE({$p}dcontext, '') NOT LIKE 'app-%'";
+            " AND COALESCE({$p}dcontext, '') NOT LIKE 'app-%'".
+            " AND TRIM(COALESCE({$p}dst, '')) NOT LIKE '*%'";
     }
 
     /* Condición SQL para una llamada que contestó una persona: Dial o Queue
@@ -272,8 +277,11 @@ SQL_MISSING_CALLS;
             ($lastapp == 'DIAL' || $lastapp == 'QUEUE')) {
             return NULL;
         }
-        if ($disposition == 'BUSY' ||
-            ($lastapp == 'DIAL' && $billsec == 0 && in_array($disposition, array('NO ANSWER', 'ANSWERED')))) {
+        if ($disposition == 'BUSY') {
+            // La extensión estaba ocupada (aplicación Busy o Dial que devolvió BUSY)
+            return 'BUSY';
+        }
+        if ($lastapp == 'DIAL' && $billsec == 0 && in_array($disposition, array('NO ANSWER', 'ANSWERED'))) {
             return 'NO ANSWER';
         }
         if ($lastapp == 'QUEUE') {

@@ -153,8 +153,11 @@ if (method_exists('paloSantoMissedCalls', 'classifyCall')) {
         array('dial', 'answered', 30, 'PJSIP/1002-0001', NULL),
         array('Dial', 'NO ANSWER', 0, 'PJSIP/1002-0001', 'NO ANSWER'),
         array('DIAL', 'ANSWERED', 0, 'PJSIP/1002-0001', 'NO ANSWER'),
-        array('Hangup', 'BUSY', 0, '', 'NO ANSWER'),
-        array('Dial', 'BUSY', 0, 'PJSIP/1002-0001', 'NO ANSWER'),
+        // T5-02: una llamada que terminó ocupada es una llamada perdida con su propia causa
+        array('Hangup', 'BUSY', 0, '', 'BUSY'),
+        array('Dial', 'BUSY', 0, 'PJSIP/1002-0001', 'BUSY'),
+        array('Busy', 'BUSY', 0, '', 'BUSY'),
+        array('Congestion', 'CONGESTION', 0, '', 'CONGESTION'),
         array('Hangup', 'ANSWERED', 12, '', 'NO ANSWER - VOICEMAIL'),
         array('VoiceMail', 'ANSWERED', 12, '', 'NO ANSWER - VOICEMAIL'),
         array('Queue', 'ANSWERED', 40, 'PJSIP/1003-0002', NULL),
@@ -292,6 +295,47 @@ $db->queries = array();
 $pMC->getNumCallingReport($ds, $de, '', '', '');
 check(strpos($db->queries[0][0], "COALESCE(dcontext, '') NOT LIKE 'app-%'") !== FALSE,
     'T5-05: the count query excludes feature code calls too');
+
+// T5-02: llamada a una extensión ocupada (7102->7106 con 7106 en otra llamada): el dialplan
+// termina en la aplicación Busy (lastapp Busy, BUSY) y la llamada es perdida («OCUPADA»). Una
+// extensión sin registrar termina en Congestion o en Dial con CONGESTION: sigue en el reporte.
+$busy = new SQLiteCDR();
+$busy->add(array('2026-12-10 01:00:00', '7102', '7106', 'Busy', '20', 0, 'BUSY', 'PJSIP/7102-00000030', '', 'ext-local'));
+$busy->add(array('2026-12-10 01:01:00', '7105', '7106', 'Congestion', '20', 0, 'CONGESTION', 'PJSIP/7105-00000031', '', 'ext-local'));
+$busy->add(array('2026-12-10 01:02:00', '7101', '7106', 'Dial', 'PJSIP/7106,30', 0, 'CONGESTION', 'PJSIP/7101-00000032', '', 'ext-local'));
+$pBusy = new paloSantoMissedCalls($busy);
+$rows = $pBusy->getCallingReport('2026-12-10 00:00:00', '2026-12-10 23:59:59', '', '', '');
+$rep = $pBusy->showDataReport($rows);
+$got = array_map(function ($r) { return $r[1].'>'.$r[2].':'.$r[5]; }, $rep);
+sort($got);
+check($got === array('7101>7106:CONGESTION', '7102>7106:BUSY', '7105>7106:CONGESTION'),
+    'T5-02: a call to a busy extension (lastapp Busy) is a missed call; congestion stays (got '.json_encode($got).')');
+$arrLangModule = array();
+include "$root/modules/missed_calls/lang/es.lang";
+check(($arrLangModule['BUSY'] ?? '') === 'OCUPADA', 'T5-02: the busy cause reads «OCUPADA» in Spanish');
+check(($arrLangModule['CONGESTION'] ?? '') === 'CONGESTIONADA', 'T5-02: the congestion cause keeps «CONGESTIONADA»');
+
+// T5-05: los códigos de función que se incluyen en from-internal (Jefe-Secretaria *153/*154,
+// contexto app-bosssecretary-* incluido por ext-bosssecretary) guardan dcontext from-internal.
+// Un destino que empieza con «*» es un código de función, nunca una llamada perdida a una
+// extensión, sea cual sea su contexto.
+$fc2 = new SQLiteCDR();
+$fc2->add(array('2026-12-10 02:00:00', '7101', '*153', 'Hangup', '', 3, 'ANSWERED', 'PJSIP/7101-00000040', '', 'from-internal'));
+$fc2->add(array('2026-12-10 02:01:00', '7101', '*154', 'Hangup', '', 3, 'ANSWERED', 'PJSIP/7101-00000041', '', 'from-internal'));
+$fc2->add(array('2026-12-10 02:02:00', '7103', ' *153', 'Hangup', '', 3, 'ANSWERED', 'PJSIP/7103-00000042', ''));
+$fc2->add(array('2026-12-10 02:03:00', '7101', '7102', 'Hangup', '', 15, 'ANSWERED', 'PJSIP/7101-00000043', '', 'ext-local'));
+$fc2->add(array('2026-12-10 02:04:00', '7103', '7104', 'Dial', 'PJSIP/7104,30', 0, 'NO ANSWER', 'PJSIP/7103-00000044', 'PJSIP/7104-00000045'));
+$pFc2 = new paloSantoMissedCalls($fc2);
+$rows = $pFc2->getCallingReport('2026-12-10 00:00:00', '2026-12-10 23:59:59', '', '', '');
+$rep = $pFc2->showDataReport($rows);
+$got = array_map(function ($r) { return $r[1].'>'.$r[2].':'.$r[5]; }, $rep);
+sort($got);
+check($got === array('7101>7102:NO ANSWER - VOICEMAIL', '7103>7104:NO ANSWER'),
+    'T5-05: a feature code destination (*153, *154) is not a missed call in any context (got '.json_encode($got).')');
+$db->queries = array();
+$pMC->getNumCallingReport($ds, $de, '', '', '');
+check(strpos($db->queries[0][0], "TRIM(COALESCE(dst, '')) NOT LIKE '*%'") !== FALSE,
+    'T5-05: the count query excludes feature code destinations too');
 
 check(count($GLOBALS['r2_notices']) == 0, 'no PHP notices/warnings ('.implode('; ', $GLOBALS['r2_notices']).')');
 echo ($fails == 0) ? "ALL PASS\n" : "$fails FAILED\n";
