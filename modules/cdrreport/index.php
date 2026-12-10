@@ -364,6 +364,11 @@ function _moduleContent(&$smarty, $module_name)
     $smarty->assign("DELMSG",      _tr("Are you sure you wish to delete CDR(s) Report(s)?"));
     $smarty->assign("DELBTN",      _tr("Delete"));
     $smarty->assign("NOROWSMSG",   _tr("No row(s) selected"));
+    // pie de la tabla con las filas seleccionadas (extensión Select de DataTables, javascript.js);
+    // con 0 filas no se muestra nada
+    $smarty->assign("SELECT_LABELS", json_encode(array('_' => _tr('%d rows selected'), '0' => '',
+        '1' => _tr('1 row selected')),
+        JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT));
     $smarty->assign("COLUMNS",     $arrColumns);
     $smarty->assign("FILTER_SHOW", _tr("Show Filter"));
     $smarty->assign("FILTER_MSG",  $MsgFilter);
