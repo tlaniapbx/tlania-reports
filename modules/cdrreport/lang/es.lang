@@ -56,6 +56,7 @@ $arrLangModule = array(
     "BUSY" => "OCUPADO",
     "FAILED" => "FALLIDO",
     "NO ANSWER" => "NO CONTESTADO",
+    "CONGESTION" => "CONGESTIONADO",
     "Delete" => "Eliminar CDR(s) mostrado(s)",
     "CDR Report" => "Reporte de CDRs",
     "Please End Date must be greater than Start Date" => "La fecha de fin debe ser posterior a la fecha de inicio.",

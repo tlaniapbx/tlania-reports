@@ -162,7 +162,8 @@ function _moduleContent(&$smarty, $module_name)
                                                         "ANSWERED"    => _tr("ANSWERED"),
                                                         "BUSY"        => _tr("BUSY"),
                                                         "FAILED"      => _tr("FAILED"),
-                                                        "NO ANSWER"  => _tr("NO ANSWER")),
+                                                        "NO ANSWER"  => _tr("NO ANSWER"),
+                                                        "CONGESTION" => _tr("CONGESTION")),
                             "VALIDATION_TYPE"        => "text",
                             "VALIDATION_EXTRA_PARAM" => ""),
         "ringgroup"  => array(
@@ -466,7 +467,8 @@ function cdrreportFormatRows($cdrs, $timeInSecs, $showCel)
 {
     $arrData = array();
     if (!is_array($cdrs)) return $arrData;
-    $colors = array('ANSWERED' => 'green', 'NO ANSWER' => 'red', 'BUSY' => 'ambar', 'FAILED' => 'red');
+    $colors = array('ANSWERED' => 'green', 'NO ANSWER' => 'red', 'BUSY' => 'ambar', 'FAILED' => 'red',
+        'CONGESTION' => 'red');
     foreach ($cdrs as $value) {
         $value = array_values((array)$value) + array_fill(0, 18, '');
         $arrTmp = array();
