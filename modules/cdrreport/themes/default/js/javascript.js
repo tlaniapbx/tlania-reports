@@ -1,4 +1,11 @@
 var table;
+// Columnas que exportan CSV, Excel y PDF: todas las de datos, también las que Responsive plegó por
+// falta de ancho (Duración, ID único...), menos las que el usuario ocultó con el botón de columnas y
+// la del enlace CEL (dato 12). «:visible» dejaba fuera las plegadas.
+function exportColumns(idx) {
+    var column = table.column(idx);
+    return column.visible() && column.dataSrc() !== 12;
+}
 $(document).ready( function () {
     if(typeof(module)=='undefined') {
         return;
@@ -14,8 +21,16 @@ $(document).ready( function () {
     data: cdrs,
     orderClasses: false,
     searchDelay: 500,
+     // Responsive pliega primero las columnas de menor prioridad (número mayor); sin prioridades
+     // ocultaba Duración, que está a la derecha. Fecha, destino, duración, estado y fuente se quedan
+     // en la tabla; los canales, el código de cuenta y el grupo de timbrado se pliegan antes.
      columnDefs: [
         { type: 'time-elapsed-dhms', targets: 8 },
+        { responsivePriority: 1, targets: 0 },
+        { responsivePriority: 2, targets: 3 },
+        { responsivePriority: 3, targets: 8 },
+        { responsivePriority: 4, targets: 7 },
+        { responsivePriority: 5, targets: 1 },
     ],
     "order": [[ 0, "desc" ]],
     responsive: true,
@@ -110,21 +125,21 @@ $(document).ready( function () {
        className: 'btn btn-link',
        extend: 'csvHtml5',
        exportOptions: {
-           columns: ':visible',
+           columns: exportColumns,
            },
        },
        {
        className: 'btn btn-link',
        extend: 'excelHtml5',
        exportOptions: {
-           columns: ':visible',
+           columns: exportColumns,
            },
        },
        {
        className: 'btn btn-link',
        extend: 'pdfHtml5',
        exportOptions: {
-           columns: ':visible',
+           columns: exportColumns,
            },
        orientation: 'landscape',
        },
