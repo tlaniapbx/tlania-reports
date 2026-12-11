@@ -21,11 +21,11 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * The CDR report toolbar showed the button "Delete" and the message "No row(s) selected" in English
- * on a Spanish interface: both strings were written inside javascript.js although the translations
- * exist in lang/es.lang (found while writing the web manual). The texts must come from the language
- * file through the template, like DELMSG, and the script must not carry them as literals.
- * Usage: php tests/cdr_toolbar_i18n_test.php
+ * La barra de herramientas del reporte de CDR mostraba el botón «Delete» y el mensaje «No row(s) selected»
+ * en inglés en una interfaz en español: ambas cadenas estaban escritas dentro de javascript.js aunque sus
+ * traducciones ya existen en lang/es.lang (se descubrió al redactar el manual web). Los textos deben venir
+ * del archivo de idioma a través de la plantilla, como DELMSG, y el script no debe llevarlos como literales.
+ * Uso: php tests/cdr_toolbar_i18n_test.php
  */
 $failures = 0;
 function check($name, $ok, $detail = '')

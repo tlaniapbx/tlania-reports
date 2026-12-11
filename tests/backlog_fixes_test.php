@@ -204,12 +204,24 @@ class SQLiteCDR
         };
         if (method_exists($this->pdo, 'createFunction')) $this->pdo->createFunction('SUBSTRING_INDEX', $si, 3);
         else $this->pdo->sqliteCreateFunction('SUBSTRING_INDEX', $si, 3);
+        // LEAST()/GREATEST() de MariaDB (en SQLite son min()/max() de varios argumentos)
+        $least = function ($a, $b) { return (is_null($a) || is_null($b)) ? NULL : (strcmp($a, $b) <= 0 ? $a : $b); };
+        $greatest = function ($a, $b) { return (is_null($a) || is_null($b)) ? NULL : (strcmp($a, $b) >= 0 ? $a : $b); };
+        if (method_exists($this->pdo, 'createFunction')) {
+            $this->pdo->createFunction('LEAST', $least, 2);
+            $this->pdo->createFunction('GREATEST', $greatest, 2);
+        } else {
+            $this->pdo->sqliteCreateFunction('LEAST', $least, 2);
+            $this->pdo->sqliteCreateFunction('GREATEST', $greatest, 2);
+        }
         $this->pdo->exec('CREATE TABLE cdr (calldate TEXT, src TEXT, dst TEXT, lastapp TEXT, lastdata TEXT,
-            billsec INTEGER, disposition TEXT, channel TEXT, dstchannel TEXT)');
+            billsec INTEGER, disposition TEXT, channel TEXT, dstchannel TEXT, dcontext TEXT)');
     }
+    // dcontext queda en NULL, como un CDR sin contexto (T5-05 lo consulta)
     function add(array $rows)
     {
-        $st = $this->pdo->prepare('INSERT INTO cdr VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $st = $this->pdo->prepare('INSERT INTO cdr (calldate, src, dst, lastapp, lastdata, billsec, disposition,
+            channel, dstchannel) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
         foreach ($rows as $r) $st->execute($r);
     }
     function fetchTable($sql, $assoc = FALSE, $param = array())

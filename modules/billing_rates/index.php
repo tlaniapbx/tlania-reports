@@ -120,6 +120,8 @@ function reportBillingRates($smarty, $module_name, $local_templates_dir, &$pDB, 
     $id              = getParameter("id");
 
 
+    // Sistemas existentes: quitar las copias exactas de la tarifa «*» que dejó la carrera
+    $pBillingRates->removeDuplicateDefaultRates();
           //exists Default rate in rate.db // actualizar los rates por defecto en settings
     $cant = $pBillingRates->contRates();
     if(isset($cant['cant']) & $cant['cant'] < 1)
@@ -282,6 +284,7 @@ function reportBillingEditRate($smarty, $module_name, $local_templates_dir, &$pD
      $smarty->assign("rate", $arrData['rate']);
      $smarty->assign("creation_date", $arrData['fecha_creacion']);
      $smarty->assign("name", $arrData['name']);
+     $smarty->assign("DEFAULT_RATE_NAME", _tr('Default'));
      $smarty->assign("rate_offset", $arrData['rate_offset']);
      $smarty->assign("trunk", $arrData['trunk']);
      $smarty->assign("currency", $currency);
@@ -356,6 +359,7 @@ function reportBillingViewRate($smarty, $module_name, $local_templates_dir, &$pD
     $smarty->assign("rate", $arrData['rate']);
     $smarty->assign("creation_date", $arrData['fecha_creacion']);
     $smarty->assign("name", $arrData['name']);
+    $smarty->assign("DEFAULT_RATE_NAME", _tr('Default'));
     $smarty->assign("rate_offset", $arrData['rate_offset']);
     $smarty->assign("trunk", $trunk);
     $smarty->assign("hidden_digits", $arrData['hided_digits']);
@@ -409,16 +413,7 @@ function obtainResultOperationRate($smarty, $module_name, $local_templates_dir, 
             'Rate_offset' => $rate_offset_new, 'Hidden_Digits' => $hidden_digits,
             'Trunk' => $trunk_new), $arrTrunks);
         if(!$oForm->validateForm($_POST) || count($arrRecordErrors) > 0) {
-            $strErrorMsg = "<b>"._tr('The following fields contain errors').":</b><br/>";
-            $arrErrores = $oForm->arrErroresValidacion;
-            if(is_array($arrErrores) && count($arrErrores) > 0){
-                foreach($arrErrores as $k=>$v) {
-                    $strErrorMsg .= billingRatesEscape($k).": [".billingRatesEscape($v['mensaje'])."] <br /> ";
-                }
-            }
-            foreach ($arrRecordErrors as $k => $v) {
-                $strErrorMsg .= billingRatesEscape($k).": [".billingRatesEscape($v)."] <br /> ";
-            }
+            $strErrorMsg = billingRatesErrorList($oForm->arrErroresValidacion, $arrRecordErrors);
             $smarty->assign("mb_message", $strErrorMsg);
             $content=reportBillingNewRate($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
             return $content;
@@ -481,16 +476,7 @@ function obtainResultOperationRate($smarty, $module_name, $local_templates_dir, 
               'Rate_offset' => $rate_offset_new, 'Hidden_Digits' => $hidden_digits,
               'Trunk' => $trunk_new), ($edit == 'Default') ? NULL : $arrTrunks, FALSE);
           if(!$oForm->validateForm($_POST) || count($arrRecordErrors) > 0) {
-              $strErrorMsg = "<b>"._tr('The following fields contain errors').":</b><br/>";
-              $arrErrores = $oForm->arrErroresValidacion;
-              if(is_array($arrErrores) && count($arrErrores) > 0){
-                  foreach($arrErrores as $k=>$v) {
-                      $strErrorMsg .= billingRatesEscape($k).": [".billingRatesEscape($v['mensaje'])."] <br /> ";
-                  }
-              }
-              foreach ($arrRecordErrors as $k => $v) {
-                  $strErrorMsg .= billingRatesEscape($k).": [".billingRatesEscape($v)."] <br /> ";
-              }
+              $strErrorMsg = billingRatesErrorList($oForm->arrErroresValidacion, $arrRecordErrors);
               //para editar una tarifa pero los campos están vacíos
               $smarty->assign("mb_message", $strErrorMsg);
               $content = reportBillingEditRate($smarty, $module_name, $local_templates_dir, $pDB, $pDB2, $pDB3, $arrConf);
@@ -963,6 +949,26 @@ function billingRatesFormWrap($action, $htmlForm, $multipart = FALSE)
     $enctype = $multipart ? " enctype='multipart/form-data'" : '';
     return "<form method='POST'$enctype style='margin-bottom:0;' action='$action'>".
         "<input type='hidden' name='billing_rates_csrf' value='$token' />".$htmlForm."</form>";
+}
+
+/**
+ * C-15: aviso de validación del formulario de tarifa. $arrErrores (paloForm) usa la etiqueta del
+ * campo como clave; $arrRecordErrors (billingRatesValidateRecord) usa el nombre interno del campo,
+ * que se muestra con su etiqueta traducida y se omite cuando el formulario ya informó ese campo.
+ */
+function billingRatesErrorList($arrErrores, $arrRecordErrors)
+{
+    $arrErrores = is_array($arrErrores) ? $arrErrores : array();
+    $strErrorMsg = "<b>"._tr('The following fields contain errors').":</b><br/>";
+    foreach ($arrErrores as $k => $v) {
+        $strErrorMsg .= billingRatesEscape($k).": [".billingRatesEscape($v['mensaje'])."] <br /> ";
+    }
+    foreach ($arrRecordErrors as $k => $v) {
+        $label = _tr($k);
+        if (isset($arrErrores[$label])) continue;
+        $strErrorMsg .= billingRatesEscape($label).": [".billingRatesEscape($v)."] <br /> ";
+    }
+    return $strErrorMsg;
 }
 
 /**

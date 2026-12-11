@@ -11,7 +11,7 @@
 <br />
 <p>Los números de la Figura 1 corresponden a:</p>
 <ol>
-  <li><b>Gráfica:</b> una línea por tecnología: <i>Total</i>, <i>DAHDI</i>, <i>SIP</i>, <i>IAX</i>, <i>H323</i> y <i>Local</i>. Un clic sobre un nombre de la leyenda oculta o muestra su línea. Si la central no tuvo llamadas, las líneas quedan en cero.</li>
+  <li><b>Gráfica:</b> una línea por tecnología: <i>Total</i>, <i>DAHDI</i>, <i>SIP/PJSIP</i> (cuenta los canales SIP y PJSIP), <i>IAX</i>, <i>H323</i> y <i>Local</i>. El total es la suma de las demás y se dibuja debajo, más grueso: si todas las llamadas son PJSIP, la línea SIP/PJSIP coincide con él. Un clic sobre un nombre de la leyenda oculta o muestra su línea. Si la central no tuvo llamadas, las líneas quedan en cero.</li>
   <li><b>PDF:</b> descarga la gráfica en un archivo PDF.</li>
 </ol>
 </body>

@@ -214,8 +214,6 @@ class paloSantoBillingRates {
 	 }
 
 	 function existsDefaultRate($db){
-		$query = "SELECT name FROM rate WHERE name = 'Default'";
-        $result = $this->_DB->getFirstRowQuery($query, true);
         $default_rate = $this->getDefaultRates($db);
         $rate_new = 0;
         $rate_offset_new = 0;
@@ -224,14 +222,43 @@ class paloSantoBillingRates {
             $rate_new = $default_rate['rate'];
             $rate_offset_new = $default_rate['rate_offset'];
         }
-        if($result==FALSE || $result['name']==""){
-	        //crear tarifa por defecto
-            $this->createRate("",'Default',$rate_new,$rate_offset_new,"",$date_ini,0);
-        }else{
-            //actualizar tarifa por defecto
-            $this->updateDefaultRate($rate_new,$rate_offset_new,"");
+        // Crear la tarifa por defecto solo si no existe, en una sola sentencia: un SELECT
+        // seguido de un INSERT dejaba que dos peticiones simultáneas crearan dos tarifas «*».
+        $query = "INSERT INTO rate(name,prefix,rate,rate_offset,trunk,estado,fecha_creacion,hided_digits) ".
+                 "SELECT 'Default','',?,?,'','activo',?,0 ".
+                 "WHERE NOT EXISTS (SELECT 1 FROM rate WHERE name = 'Default')";
+        $result = $this->_DB->genQuery($query, array($rate_new, $rate_offset_new, $date_ini));
+        if($result==FALSE){
+            $this->errMsg = $this->_DB->errMsg;
+            return false;
         }
+        //actualizar tarifa por defecto
+        return $this->updateDefaultRate($rate_new,$rate_offset_new,"");
 	 }
+
+     /**
+      * Elimina las copias exactas de la tarifa por defecto «*» activa que dejó la
+      * condición de carrera de existsDefaultRate(). Conserva la de id menor y solo borra
+      * filas con nombre 'Default', sin prefijo ni troncal, activas, sin fecha de cierre,
+      * sin tarifas hijas y con los mismos valores (tarifa, interconexión, dígitos ocultos,
+      * idParent) que una más antigua. Las tarifas del usuario siempre tienen prefijo, por
+      * lo que nunca se tocan. Es idempotente: sin duplicados no borra nada.
+      */
+     function removeDuplicateDefaultRates(){
+        $isDefault = "%1\$s.name = 'Default' AND IFNULL(%1\$s.prefix,'') = '' AND IFNULL(%1\$s.trunk,'') = '' ".
+                     "AND %1\$s.estado = 'activo' AND %1\$s.fecha_cierre IS NULL";
+        $query = "DELETE FROM rate WHERE ".sprintf($isDefault, 'rate').
+                 " AND NOT EXISTS (SELECT 1 FROM rate h WHERE h.idParent = rate.id)".
+                 " AND EXISTS (SELECT 1 FROM rate k WHERE k.id < rate.id AND ".sprintf($isDefault, 'k').
+                 " AND k.rate IS rate.rate AND k.rate_offset IS rate.rate_offset".
+                 " AND k.hided_digits IS rate.hided_digits AND k.idParent IS rate.idParent)";
+        $result = $this->_DB->genQuery($query);
+        if($result==FALSE){
+            $this->errMsg = $this->_DB->errMsg;
+            return false;
+        }
+        return true;
+     }
 
      function updateDefaultRate($rate_new,$rate_offset_new,$hidden_digits){
         $set ="";

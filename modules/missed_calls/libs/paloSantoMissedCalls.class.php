@@ -66,8 +66,9 @@ class paloSantoMissedCalls{
 
     /* Aplicaciones (en mayúsculas) cuyas filas de CDR participan en el reporte. Con
      * el dialplan de tlaniaPBX basado en Gosub, el CDR con puente conserva lastapp Dial;
-     * los ring groups marcan canales Local (lastapp Dial); las colas conservan Queue. */
-    static $reportApps = array('DIAL', 'HANGUP', 'VOICEMAIL', 'QUEUE');
+     * los ring groups marcan canales Local (lastapp Dial); las colas conservan Queue. Una llamada a
+     * una extensión ocupada o inalcanzable termina en Busy o Congestion (T5-02). */
+    static $reportApps = array('DIAL', 'HANGUP', 'VOICEMAIL', 'QUEUE', 'BUSY', 'CONGESTION');
 
     /**
      * Devuelve el campo de filtro si es un nombre de columna permitido, NULL en otro caso.
@@ -111,10 +112,18 @@ class paloSantoMissedCalls{
         return array($cond, $param);
     }
 
+    /* Además excluye las llamadas a códigos de función (*30, *31, *60...): las contesta el propio
+     * PBX en un contexto app-* y el CDR guarda como destino la tecla marcada en el menú, así que no
+     * son llamadas perdidas a una extensión (T5-05). COALESCE conserva las filas sin dcontext.
+     * Los códigos que el dialplan incluye en from-internal (Jefe-Secretaria *153/*154) guardan
+     * dcontext from-internal: un destino que empieza con «*» es un código de función en cualquier
+     * contexto. */
     private function _appCondition($alias)
     {
         $p = ($alias == '') ? '' : "$alias.";
-        return "UPPER(TRIM({$p}lastapp)) IN ('".implode("','", self::$reportApps)."')";
+        return "UPPER(TRIM({$p}lastapp)) IN ('".implode("','", self::$reportApps)."')".
+            " AND COALESCE({$p}dcontext, '') NOT LIKE 'app-%'".
+            " AND TRIM(COALESCE({$p}dst, '')) NOT LIKE '*%'";
     }
 
     /* Condición SQL para una llamada que contestó una persona: Dial o Queue
@@ -137,9 +146,14 @@ class paloSantoMissedCalls{
     private function _notMemberLegCondition($alias)
     {
         $p = ($alias == '') ? 'cdr.' : "$alias.";
-        return "NOT ({$p}channel LIKE 'Local/%;2' AND EXISTS (SELECT 1 FROM cdr leg".
-            " WHERE leg.calldate BETWEEN ? AND ?".
-            " AND leg.dstchannel = CONCAT(SUBSTR({$p}channel, 1, LENGTH({$p}channel) - 2), ';1')))";
+        // IN sin correlación: MariaDB materializa una sola vez los ;1 marcados en el rango. Con un
+        // EXISTS correlacionado (dstchannel no tiene índice) cada Local ;2 recorría el rango completo,
+        // y un mes con decenas de miles de filas excedía el tiempo de espera del servidor web (REP-017).
+        // COALESCE mantiene la condición TRUE/FALSE con un channel NULL, como el EXISTS: NULL IN (...)
+        // es NULL y NOT() descartaría la fila.
+        return "NOT (COALESCE({$p}channel, '') LIKE 'Local/%;2' AND CONCAT(SUBSTR({$p}channel, 1, LENGTH({$p}channel) - 2), ';1')".
+            " IN (SELECT leg.dstchannel FROM cdr leg WHERE leg.calldate BETWEEN ? AND ?".
+            " AND leg.dstchannel LIKE 'Local/%;1'))";
     }
 
     /* Columnas que identifican un intento de llamada: una llamada que suena en varios
@@ -188,6 +202,10 @@ class paloSantoMissedCalls{
             $mainParam, array($date_start, $date_end), array($date_start, $date_end),
             array($date_start, $date_end), $succParam);
 
+        // succ_cdr: la última llamada exitosa de cada par sin orden (A->B y B->A son el mismo par,
+        // como en showDataReport), unida por igualdad sobre LEAST/GREATEST. Con un ON con OR MariaDB
+        // comparaba cada intento con cada par (block nested loop) y un mes de CDR tardaba más de un
+        // minuto (REP-017); con la igualdad busca el par por llave en la tabla derivada.
         // UNION es necesario porque MySQL carece de FULL OUTER JOIN
         $sql = <<<SQL_MISSING_CALLS
 (SELECT
@@ -202,11 +220,11 @@ class paloSantoMissedCalls{
     MAX(succ_cdr.maxcalldate) AS maxcalldate
 FROM cdr
 LEFT JOIN (
-    SELECT src, dst, MAX(calldate) AS maxcalldate
+    SELECT LEAST(src, dst) AS pair_a, GREATEST(src, dst) AS pair_b, MAX(calldate) AS maxcalldate
     FROM cdr
     WHERE $succ AND calldate BETWEEN ? AND ?$succWhere
-    GROUP BY src, dst
-) succ_cdr ON ((succ_cdr.src = cdr.src AND succ_cdr.dst = cdr.dst) OR (succ_cdr.src = cdr.dst AND succ_cdr.dst = cdr.src))
+    GROUP BY LEAST(src, dst), GREATEST(src, dst)
+) succ_cdr ON succ_cdr.pair_a = LEAST(cdr.src, cdr.dst) AND succ_cdr.pair_b = GREATEST(cdr.src, cdr.dst)
 WHERE $mainWhere
     AND cdr.calldate BETWEEN ? AND ?
     AND $apps
@@ -259,8 +277,11 @@ SQL_MISSING_CALLS;
             ($lastapp == 'DIAL' || $lastapp == 'QUEUE')) {
             return NULL;
         }
-        if ($disposition == 'BUSY' ||
-            ($lastapp == 'DIAL' && $billsec == 0 && in_array($disposition, array('NO ANSWER', 'ANSWERED')))) {
+        if ($disposition == 'BUSY') {
+            // La extensión estaba ocupada (aplicación Busy o Dial que devolvió BUSY)
+            return 'BUSY';
+        }
+        if ($lastapp == 'DIAL' && $billsec == 0 && in_array($disposition, array('NO ANSWER', 'ANSWERED'))) {
             return 'NO ANSWER';
         }
         if ($lastapp == 'QUEUE') {
@@ -373,7 +394,7 @@ SQL_MISSING_CALLS;
                         $failcause = _tr($cause);
                     	$reportPos[$src][$dst] = count($report);
                         $report[] = array(
-                            date('d-M-Y H:i:s', strtotime($tupla['calldate'])),
+                            date('Y-m-d H:i:s', strtotime($tupla['calldate'])),
                             (($src == 'UNKNOWN') ? _tr('UNKNOWN') : $src),
                             (($dst == 'UNKNOWN') ? _tr('UNKNOWN') : $dst),
                             $this->getTimeToLastCall($tupla['calldate']),   // tiempo desde fallo más reciente hasta ahora

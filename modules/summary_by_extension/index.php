@@ -102,6 +102,10 @@ function reportReportCall($smarty, $module_name, $local_templates_dir, &$pDB_cdr
 
     $date_ini  = translateDate($date_from)." 00:00:00";
     $date_end  = translateDate($date_to)." 23:59:59";
+    $sRangeError = summaryByExtensionDateRangeError($date_ini, $date_end);
+    if ($sRangeError !== '') {
+        $smarty->assign(array('mb_title' => _tr('Validation Error'), 'mb_message' => $sRangeError));
+    }
 
     //**********************************
 
@@ -213,8 +217,8 @@ function reportReportCall($smarty, $module_name, $local_templates_dir, &$pDB_cdr
     if($_POST['date_to']==="")
         $_POST['date_to']  = " ";
 
-    $oGrid->addFilterControl(_tr("Filter applied: ")._tr("Start Date")." = ".$date_from.", "._tr("End Date")." = ".
-    $date_to, $_POST, array("date_from" => date("d M Y"),"date_to" => date("d M Y")),true);
+    $oGrid->addFilterControl(_tr("Filter applied: ")._tr("Start Date")." = ".summaryByExtensionFilterDate($date_from).", "._tr("End Date")." = ".
+    summaryByExtensionFilterDate($date_to), $_POST, array("date_from" => date("d M Y"),"date_to" => date("d M Y")),true);
 
     $valueType = "";
     if(!is_null($type)){
@@ -233,6 +237,19 @@ function reportReportCall($smarty, $module_name, $local_templates_dir, &$pDB_cdr
     $contenidoModulo = $oGrid->fetchGrid($arrGrid, $arrData);
 
     return $contenidoModulo;
+}
+
+/**
+ * Fecha del filtro ("d M Y", como la entrega el selector) para la línea «Filtro aplicado», con el
+ * mes abreviado traducido por el catálogo de idioma (no depende del locale de PHP). Devuelve
+ * HTML escapado; una fecha vacía o que no se puede leer se muestra tal cual, escapada.
+ */
+function summaryByExtensionFilterDate($value)
+{
+    $value = trim((string)$value);
+    $ts = ($value === '') ? FALSE : strtotime($value);
+    if ($ts === FALSE) return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    return htmlspecialchars(date('d', $ts).' '._tr(date('M', $ts)).' '.date('Y', $ts), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 function createFieldForm(){
@@ -371,5 +388,17 @@ function getAction()
         return "graph";
     else
         return "report";
+}
+
+/**
+ * C-09: aviso cuando la fecha de inicio es posterior a la de fin. Devuelve el mensaje traducido,
+ * o '' si el rango es válido o alguna fecha no se puede leer.
+ */
+function summaryByExtensionDateRangeError($start, $end)
+{
+    $tsStart = strtotime((string)$start);
+    $tsEnd = strtotime((string)$end);
+    if ($tsStart === FALSE || $tsEnd === FALSE || $tsStart <= $tsEnd) return '';
+    return _tr('Start date cannot be later than end date');
 }
 ?>

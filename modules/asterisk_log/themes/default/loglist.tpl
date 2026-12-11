@@ -79,7 +79,7 @@
         {/foreach}
 
         {if !empty($contentFilter)}
-            <button type='button' class="neo-table-button-filter-left">
+            <button type='button' class="neo-table-button-filter-left" id="neo-table-filter-button">
                 {if $AS_OPTION eq 0} <i class='fa fa-filter'></i> {/if}
                 {if $AS_OPTION} {$MORE_OPTIONS} {else} {$FILTER_GRID_SHOW} {/if}
             </button>
@@ -239,7 +239,16 @@ $(document).ready(function() {
             $("#pageup").val(val);
     });
 
-    $("#neo-table-filter-button-arrow").on('click', function() {
+    // C-12: con Enter, keyPressed() de libs/js/base.js envía todos los formularios de la página
+    // (también la búsqueda de la barra superior) y el número de página escrito no navegaba;
+    // aquí se envía solo el formulario de la tabla del log
+    $('#pageup, #pagedown').off('keypress').on('keypress', function(event) {
+        if (event.which != 13) return true;
+        $(this).closest('form').trigger('submit');
+        return false;
+    });
+
+    $("#neo-table-filter-button-arrow, #neo-table-filter-button").on('click', function() {
 {/literal}
     {if $AS_OPTION}
         var filter_show = "{$MORE_OPTIONS}";

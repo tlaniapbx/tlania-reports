@@ -162,7 +162,8 @@ function _moduleContent(&$smarty, $module_name)
                                                         "ANSWERED"    => _tr("ANSWERED"),
                                                         "BUSY"        => _tr("BUSY"),
                                                         "FAILED"      => _tr("FAILED"),
-                                                        "NO ANSWER"  => _tr("NO ANSWER")),
+                                                        "NO ANSWER"  => _tr("NO ANSWER"),
+                                                        "CONGESTION" => _tr("CONGESTION")),
                             "VALIDATION_TYPE"        => "text",
                             "VALIDATION_EXTRA_PARAM" => ""),
         "ringgroup"  => array(
@@ -274,6 +275,10 @@ function _moduleContent(&$smarty, $module_name)
     $url = array_merge($url, $paramFiltro);
     $paramFiltro['date_start'] = translateDate($paramFiltro['date_start']).' 00:00:00';
     $paramFiltro['date_end']   = translateDate($paramFiltro['date_end']).' 23:59:59';
+    $sRangeError = cdrreportDateRangeError($paramFiltro['date_start'], $paramFiltro['date_end']);
+    if ($sRangeError !== '') {
+        $smarty->assign(array('mb_title' => _tr('Validation Error'), 'mb_message' => $sRangeError));
+    }
 
     // Valores de filtrado que no se seleccionan mediante filtro
     if (!$bPuedeVerTodos) $paramFiltro['extension'] = $extension;
@@ -359,6 +364,11 @@ function _moduleContent(&$smarty, $module_name)
     $smarty->assign("DELMSG",      _tr("Are you sure you wish to delete CDR(s) Report(s)?"));
     $smarty->assign("DELBTN",      _tr("Delete"));
     $smarty->assign("NOROWSMSG",   _tr("No row(s) selected"));
+    // pie de la tabla con las filas seleccionadas (extensión Select de DataTables, javascript.js);
+    // con 0 filas no se muestra nada
+    $smarty->assign("SELECT_LABELS", json_encode(array('_' => _tr('%d rows selected'), '0' => '',
+        '1' => _tr('1 row selected')),
+        JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT));
     $smarty->assign("COLUMNS",     $arrColumns);
     $smarty->assign("FILTER_SHOW", _tr("Show Filter"));
     $smarty->assign("FILTER_MSG",  $MsgFilter);
@@ -462,7 +472,8 @@ function cdrreportFormatRows($cdrs, $timeInSecs, $showCel)
 {
     $arrData = array();
     if (!is_array($cdrs)) return $arrData;
-    $colors = array('ANSWERED' => 'green', 'NO ANSWER' => 'red', 'BUSY' => 'ambar', 'FAILED' => 'red');
+    $colors = array('ANSWERED' => 'green', 'NO ANSWER' => 'red', 'BUSY' => 'ambar', 'FAILED' => 'red',
+        'CONGESTION' => 'red');
     foreach ($cdrs as $value) {
         $value = array_values((array)$value) + array_fill(0, 18, '');
         $arrTmp = array();
@@ -545,4 +556,15 @@ function hasModulePrivilege($user, $module, $privilege)
     )));
 }
 
+/**
+ * C-09: aviso cuando la fecha de inicio es posterior a la de fin. Devuelve el mensaje traducido,
+ * o '' si el rango es válido o alguna fecha no se puede leer.
+ */
+function cdrreportDateRangeError($start, $end)
+{
+    $tsStart = strtotime((string)$start);
+    $tsEnd = strtotime((string)$end);
+    if ($tsStart === FALSE || $tsEnd === FALSE || $tsStart <= $tsEnd) return '';
+    return _tr('Start date cannot be later than end date');
+}
 ?>
