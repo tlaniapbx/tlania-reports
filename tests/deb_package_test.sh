@@ -6,7 +6,7 @@
 # Paquetes: $TLANIA_DEB_DIR (exportada por .github/ci/deb13.sh). Falla, nunca omite, cuando no está definida.
 # Las cuatro bibliotecas compartidas solo debe distribuirlas este paquete: se comprueba que ningún otro .deb de
 # $TLANIA_DEB_DIR y $TLANIA_DEB_DIR/siblings distribuya las mismas rutas.
-#   TLANIA_DEB_DIR=<directorio con los .deb> bash tests/r1_packaging_test.sh
+#   TLANIA_DEB_DIR=<directorio con los .deb> bash tests/deb_package_test.sh
 set -u
 top=$(cd "$(dirname "$0")/.." && pwd)
 pass=0; fail=0

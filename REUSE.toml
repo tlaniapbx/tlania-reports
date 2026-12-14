@@ -184,16 +184,16 @@ path = [
   "tests/no_external_endpoints_test.sh",
   "tests/no_issabel/no_issabel_check.py",
   "tests/no_issabel_test.sh",
-  "tests/r1_cdr_test.php",
-  "tests/r2_channelusage_test.php",
-  "tests/r2_logcolor_test.php",
-  "tests/r2_logparser_test.php",
-  "tests/r2_missed_test.php",
-  "tests/r2_summary_test.php",
-  "tests/r3_billing_test.php",
-  "tests/r3_graphs_test.php",
-  "tests/r3_rates_test.php",
-  "tests/r4_gui_fixes_test.php",
+  "tests/cdr_libs_php8_test.php",
+  "tests/channelusage_test.php",
+  "tests/asterisk_log_color_test.php",
+  "tests/asterisk_log_parser_test.php",
+  "tests/missed_calls_test.php",
+  "tests/summary_by_extension_test.php",
+  "tests/billing_report_setup_test.php",
+  "tests/graphic_report_dest_distribution_test.php",
+  "tests/billing_rates_test.php",
+  "tests/summary_prefix_match_test.php",
 ]
 precedence = "closest"
 SPDX-FileCopyrightText = "NOASSERTION"
@@ -618,8 +618,8 @@ path = [
   "modules/graphic_report/themes/default/vendor/VERSION",
   "tests/no_issabel/keep.txt",
   "tests/no_nonfree_vendor_test.sh",
-  "tests/r1_packaging_test.sh",
-  "tests/r5_licensing_test.php",
+  "tests/deb_package_test.sh",
+  "tests/billing_rates_tooltip_license_test.php",
   "tests/third_party_licenses_test.sh",
 ]
 precedence = "closest"

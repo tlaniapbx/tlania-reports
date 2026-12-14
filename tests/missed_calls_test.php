@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /* missed_calls: lista de permitidos de filter_field, restricción viewany, clasificación
- * de lastapp. Ejecutar: php tests/r2_missed_test.php (REPORTS_REPO sobrescribe la
+ * de lastapp. Ejecutar: php tests/missed_calls_test.php (REPORTS_REPO sobrescribe la
  * raíz del repositorio, usado para ejecutar la prueba contra otro árbol). */
 error_reporting(E_ALL);
 $root = getenv('REPORTS_REPO') ? getenv('REPORTS_REPO') : dirname(__DIR__);

@@ -22,7 +22,7 @@
  */
 /* asterisk_log: constructor de LogParser_Full, dateformat de Asterisk 24 con
  * milisegundos, *.gz rotados omitidos, alternativa full/messages, escape de
- * líneas de log y del término de búsqueda. Ejecutar: php tests/r2_logparser_test.php */
+ * líneas de log y del término de búsqueda. Ejecutar: php tests/asterisk_log_parser_test.php */
 error_reporting(E_ALL);
 $root = getenv('REPORTS_REPO') ? getenv('REPORTS_REPO') : dirname(__DIR__);
 $GLOBALS['php_notices'] = array();

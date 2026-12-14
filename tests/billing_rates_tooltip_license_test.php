@@ -3,7 +3,7 @@
  * sin licencia ("todos los derechos reservados"); su ayuda emergente es el Tooltip de jQuery UI
  * que carga el framework, y los archivos de terceros cuya licencia era "not stated"
  * llevan junto a ellos el texto de licencia del origen.
- * Ejecución: php tests/r5_licensing_test.php  (REPORTS_REPO=<otro checkout> para probar otro árbol) */
+ * Ejecución: php tests/billing_rates_tooltip_license_test.php  (REPORTS_REPO=<otro checkout> para probar otro árbol) */
 error_reporting(E_ALL);
 $root = getenv('REPORTS_REPO') ? getenv('REPORTS_REPO') : dirname(__DIR__);
 $fails = 0;

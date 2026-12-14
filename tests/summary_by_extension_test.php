@@ -22,7 +22,7 @@
  */
 /* summary_by_extension: popup Top 10 dibujado por Chart.js desde JSON construido
  * del lado del servidor, sin JpGraph, DSN mediante generarDSNSistema.
- * Ejecutar: php tests/r2_summary_test.php */
+ * Ejecutar: php tests/summary_by_extension_test.php */
 error_reporting(E_ALL);
 $root = getenv('REPORTS_REPO') ? getenv('REPORTS_REPO') : dirname(__DIR__);
 $GLOBALS['php_notices'] = array();

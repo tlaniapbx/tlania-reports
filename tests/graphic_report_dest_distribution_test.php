@@ -35,9 +35,9 @@
  * Las funciones de los módulos se extraen con token_get_all() y se ejecutan contra falsos,
  * de modo que no se necesita ninguna instalación de Tlania, Asterisk ni de base de datos.
  *
- * Uso: php tests/r3_graphs_test.php
- *        REPORTS_REPO=<otro checkout> php tests/r3_graphs_test.php
- *        REPORTS_FRAMEWORK=<framework html dir> php tests/r3_graphs_test.php
+ * Uso: php tests/graphic_report_dest_distribution_test.php
+ *        REPORTS_REPO=<otro checkout> php tests/graphic_report_dest_distribution_test.php
+ *        REPORTS_FRAMEWORK=<framework html dir> php tests/graphic_report_dest_distribution_test.php
  * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
  */
 

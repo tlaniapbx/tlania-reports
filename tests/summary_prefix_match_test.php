@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /* Regresiones encontradas por la ejecución funcional de la GUI (EL10 / PHP 8.5 / MariaDB 11.8).
- * Ejecutar: php tests/r4_gui_fixes_test.php */
+ * Ejecutar: php tests/summary_prefix_match_test.php */
 error_reporting(E_ALL);
 $root = getenv('REPORTS_REPO') ? getenv('REPORTS_REPO') : dirname(__DIR__);
 $fails = 0;

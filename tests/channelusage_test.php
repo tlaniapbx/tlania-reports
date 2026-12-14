@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /* channelusage: el código de la página carga sin JpGraph y tolera gráficos
- * sin muestras. Ejecutar: php tests/r2_channelusage_test.php */
+ * sin muestras. Ejecutar: php tests/channelusage_test.php */
 error_reporting(E_ALL);
 $root = getenv('REPORTS_REPO') ? getenv('REPORTS_REPO') : dirname(__DIR__);
 $GLOBALS['php_notices'] = array();

@@ -33,9 +33,9 @@
  * Las funciones de los módulos se extraen con token_get_all() y se ejecutan contra un
  * paloDB falso que registra cada sentencia, de modo que no se necesita una instalación de Tlania.
  *
- * Uso: php tests/r3_rates_test.php
- *        REPORTS_REPO=<otro checkout> php tests/r3_rates_test.php
- *        REPORTS_FRAMEWORK=<framework html dir> php tests/r3_rates_test.php
+ * Uso: php tests/billing_rates_test.php
+ *        REPORTS_REPO=<otro checkout> php tests/billing_rates_test.php
+ *        REPORTS_FRAMEWORK=<framework html dir> php tests/billing_rates_test.php
  * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
  * Los archivos temporales viven en un directorio nuevo bajo el directorio temporal del sistema y se
  * eliminan al salir.
@@ -172,7 +172,7 @@ class FakeDB
 load_functions("$framework/libs/misc.lib.php", array('translateDate'));
 
 $br = "$repo/modules/billing_rates";
-$scratch = sys_get_temp_dir().'/r3_rates_'.bin2hex(random_bytes(4));
+$scratch = sys_get_temp_dir().'/billing_rates_'.bin2hex(random_bytes(4));
 mkdir($scratch);
 register_shutdown_function(function () use ($scratch) {
     foreach (glob("$scratch/*") as $f) unlink($f);

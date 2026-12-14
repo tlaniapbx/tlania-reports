@@ -37,9 +37,9 @@
  * El código de los módulos se extrae con token_get_all() y se ejecuta contra un paloDB falso
  * que registra cada sentencia, de modo que no se necesita una instalación de Tlania.
  *
- * Uso: php tests/r3_billing_test.php
- *        REPORTS_REPO=<otro checkout> php tests/r3_billing_test.php
- *        REPORTS_FRAMEWORK=<framework html dir> php tests/r3_billing_test.php
+ * Uso: php tests/billing_report_setup_test.php
+ *        REPORTS_REPO=<otro checkout> php tests/billing_report_setup_test.php
+ *        REPORTS_FRAMEWORK=<framework html dir> php tests/billing_report_setup_test.php
  * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
  */
 
