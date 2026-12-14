@@ -42,9 +42,9 @@ include "$mod/lang/es.lang";
 $arrLang = $arrLangModule;
 function _tr($s) { global $arrLang; return isset($arrLang[$s]) ? $arrLang[$s] : $s; }
 
-check('T5-02: es.lang translates CONGESTION', ($arrLangModule['CONGESTION'] ?? '') === 'CONGESTIONADO');
+check('es.lang translates CONGESTION', ($arrLangModule['CONGESTION'] ?? '') === 'CONGESTIONADO');
 $en = (function ($f) { $arrLangModule = array(); include $f; return $arrLangModule; })("$mod/lang/en.lang");
-check('T5-02: en.lang lists CONGESTION', ($en['CONGESTION'] ?? '') === 'CONGESTION');
+check('en.lang lists CONGESTION', ($en['CONGESTION'] ?? '') === 'CONGESTION');
 
 // cdrreportEscape() y cdrreportFormatRows(): extraídas de index.php sin cargar el módulo
 $php = file_get_contents("$mod/index.php");
@@ -68,7 +68,7 @@ if (function_exists('cdrreportFormatRows')) {
     );
     foreach ($expect as $disp => $cell) {
         $out = cdrreportFormatRows(array($row($disp)), 'on', FALSE);
-        check("T5-02: the $disp status cell reads ".strip_tags($cell), ($out[0][7] ?? NULL) === $cell, $out[0][7] ?? 'no row');
+        check("the $disp status cell reads ".strip_tags($cell), ($out[0][7] ?? NULL) === $cell, $out[0][7] ?? 'no row');
     }
 }
 
@@ -76,7 +76,7 @@ if (function_exists('cdrreportFormatRows')) {
 $ok = (bool)preg_match('/"status"\s*=>\s*array\(.*?"INPUT_EXTRA_PARAM"\s*=>\s*array\((.*?\))\),/s', $php, $m);
 check('index.php has the status filter options', $ok);
 foreach (array('ALL', 'ANSWERED', 'BUSY', 'FAILED', 'NO ANSWER', 'CONGESTION') as $k) {
-    check("T5-02: the status filter offers $k", $ok && preg_match('/"'.$k.'"\s*=>\s*_tr\("'.$k.'"\)/', $m[1]) === 1);
+    check("the status filter offers $k", $ok && preg_match('/"'.$k.'"\s*=>\s*_tr\("'.$k.'"\)/', $m[1]) === 1);
 }
 
 echo $failures === 0 ? "RESULT: all passed\n" : "RESULT: $failures failed\n";

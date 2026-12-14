@@ -35,9 +35,9 @@
  * Las funciones de los módulos se extraen con token_get_all() y se ejecutan contra falsos,
  * de modo que no se necesita ninguna instalación de Tlania, Asterisk ni de base de datos.
  *
- * Uso: php tests/r3_graphs_test.php
- *        R3_REPO=<otro checkout> php tests/r3_graphs_test.php
- *        R3_FRAMEWORK=<framework html dir> php tests/r3_graphs_test.php
+ * Uso: php tests/graphic_report_dest_distribution_test.php
+ *        REPORTS_REPO=<otro checkout> php tests/graphic_report_dest_distribution_test.php
+ *        REPORTS_FRAMEWORK=<framework html dir> php tests/graphic_report_dest_distribution_test.php
  * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
  */
 
@@ -49,9 +49,9 @@ set_error_handler(function ($errno, $errstr, $errfile, $errline) {
     return true;
 });
 
-$repo = getenv('R3_REPO') ? rtrim(getenv('R3_REPO'), '/') : dirname(__DIR__);
-$framework = getenv('R3_FRAMEWORK')
-    ? rtrim(getenv('R3_FRAMEWORK'), '/')
+$repo = getenv('REPORTS_REPO') ? rtrim(getenv('REPORTS_REPO'), '/') : dirname(__DIR__);
+$framework = getenv('REPORTS_FRAMEWORK')
+    ? rtrim(getenv('REPORTS_FRAMEWORK'), '/')
     : dirname(dirname(__DIR__)).'/tlania-framework/framework/html';
 
 $failures = 0;
@@ -270,7 +270,7 @@ section('graphic_report: template escapes chart variables', function () use ($gr
         && substr_count($tpl, "|escape:'javascript'") >= 7, $tpl);
 });
 
-section('graphic_report: REP-006 bounded chart height', function () use ($gr) {
+section('graphic_report: bounded chart height', function () use ($gr) {
     $tpl = src("$gr/themes/default/extension.tpl");
     $n = preg_match_all('/<div class="chart-container" id=chart2? align=center style="position: relative; max-height: 60vh;">/', $tpl);
     check('extension.tpl: both chart containers cap the height at 60vh (pie no taller than the screen)', $n === 2, $tpl);

@@ -67,7 +67,7 @@ class paloSantoMissedCalls{
     /* Aplicaciones (en mayúsculas) cuyas filas de CDR participan en el reporte. Con
      * el dialplan de tlaniaPBX basado en Gosub, el CDR con puente conserva lastapp Dial;
      * los ring groups marcan canales Local (lastapp Dial); las colas conservan Queue. Una llamada a
-     * una extensión ocupada o inalcanzable termina en Busy o Congestion (T5-02). */
+     * una extensión ocupada o inalcanzable termina en Busy o Congestion. */
     static $reportApps = array('DIAL', 'HANGUP', 'VOICEMAIL', 'QUEUE', 'BUSY', 'CONGESTION');
 
     /**
@@ -114,7 +114,7 @@ class paloSantoMissedCalls{
 
     /* Además excluye las llamadas a códigos de función (*30, *31, *60...): las contesta el propio
      * PBX en un contexto app-* y el CDR guarda como destino la tecla marcada en el menú, así que no
-     * son llamadas perdidas a una extensión (T5-05). COALESCE conserva las filas sin dcontext.
+     * son llamadas perdidas a una extensión. COALESCE conserva las filas sin dcontext.
      * Los códigos que el dialplan incluye en from-internal (Jefe-Secretaria *153/*154) guardan
      * dcontext from-internal: un destino que empieza con «*» es un código de función en cualquier
      * contexto. */
@@ -148,7 +148,7 @@ class paloSantoMissedCalls{
         $p = ($alias == '') ? 'cdr.' : "$alias.";
         // IN sin correlación: MariaDB materializa una sola vez los ;1 marcados en el rango. Con un
         // EXISTS correlacionado (dstchannel no tiene índice) cada Local ;2 recorría el rango completo,
-        // y un mes con decenas de miles de filas excedía el tiempo de espera del servidor web (REP-017).
+        // y un mes con decenas de miles de filas excedía el tiempo de espera del servidor web.
         // COALESCE mantiene la condición TRUE/FALSE con un channel NULL, como el EXISTS: NULL IN (...)
         // es NULL y NOT() descartaría la fila.
         return "NOT (COALESCE({$p}channel, '') LIKE 'Local/%;2' AND CONCAT(SUBSTR({$p}channel, 1, LENGTH({$p}channel) - 2), ';1')".
@@ -205,7 +205,7 @@ class paloSantoMissedCalls{
         // succ_cdr: la última llamada exitosa de cada par sin orden (A->B y B->A son el mismo par,
         // como en showDataReport), unida por igualdad sobre LEAST/GREATEST. Con un ON con OR MariaDB
         // comparaba cada intento con cada par (block nested loop) y un mes de CDR tardaba más de un
-        // minuto (REP-017); con la igualdad busca el par por llave en la tabla derivada.
+        // minuto; con la igualdad busca el par por llave en la tabla derivada.
         // UNION es necesario porque MySQL carece de FULL OUTER JOIN
         $sql = <<<SQL_MISSING_CALLS
 (SELECT

@@ -43,9 +43,9 @@
  * las funciones de index.php se extraen con token_get_all(); las bibliotecas del framework
  * provienen del checkout del framework junto a este repositorio.
  *
- * Uso: php tests/r1_cdr_test.php
- *        R1_REPO=<otro checkout> php tests/r1_cdr_test.php   (prueba otro árbol)
- *        R1_FRAMEWORK=<framework html dir> php tests/r1_cdr_test.php
+ * Uso: php tests/cdr_libs_php8_test.php
+ *        REPORTS_REPO=<otro checkout> php tests/cdr_libs_php8_test.php   (prueba otro árbol)
+ *        REPORTS_FRAMEWORK=<framework html dir> php tests/cdr_libs_php8_test.php
  * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
  * Los archivos temporales viven en un directorio nuevo bajo el directorio temporal del sistema y se
  * eliminan al salir.
@@ -59,9 +59,9 @@ set_error_handler(function ($errno, $errstr, $errfile, $errline) {
     return true;
 });
 
-$repo = getenv('R1_REPO') ? rtrim(getenv('R1_REPO'), '/') : dirname(__DIR__);
-$framework = getenv('R1_FRAMEWORK')
-    ? rtrim(getenv('R1_FRAMEWORK'), '/')
+$repo = getenv('REPORTS_REPO') ? rtrim(getenv('REPORTS_REPO'), '/') : dirname(__DIR__);
+$framework = getenv('REPORTS_FRAMEWORK')
+    ? rtrim(getenv('REPORTS_FRAMEWORK'), '/')
     : dirname(dirname(__DIR__)).'/tlania-framework/framework/html';
 $module = "$repo/modules/cdrreport";
 
@@ -189,11 +189,11 @@ function trunk_regexp(FakeDB $db)
 /* ------------------------------------------------------------ entorno */
 
 if (!is_dir($framework)) {
-    check("framework checkout found at $framework", FALSE, 'set R1_FRAMEWORK');
+    check("framework checkout found at $framework", FALSE, 'set REPORTS_FRAMEWORK');
     exit(1);
 }
 
-$scratch = sys_get_temp_dir().'/r1-test-'.bin2hex(random_bytes(6));
+$scratch = sys_get_temp_dir().'/cdr-libs-test-'.bin2hex(random_bytes(6));
 mkdir($scratch, 0700);
 register_shutdown_function(function () use ($scratch) {
     $it = new RecursiveIteratorIterator(

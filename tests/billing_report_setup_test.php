@@ -37,9 +37,9 @@
  * El código de los módulos se extrae con token_get_all() y se ejecuta contra un paloDB falso
  * que registra cada sentencia, de modo que no se necesita una instalación de Tlania.
  *
- * Uso: php tests/r3_billing_test.php
- *        R3_REPO=<otro checkout> php tests/r3_billing_test.php
- *        R3_FRAMEWORK=<framework html dir> php tests/r3_billing_test.php
+ * Uso: php tests/billing_report_setup_test.php
+ *        REPORTS_REPO=<otro checkout> php tests/billing_report_setup_test.php
+ *        REPORTS_FRAMEWORK=<framework html dir> php tests/billing_report_setup_test.php
  * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
  */
 
@@ -51,9 +51,9 @@ set_error_handler(function ($errno, $errstr, $errfile, $errline) {
     return true;
 });
 
-$repo = getenv('R3_REPO') ? rtrim(getenv('R3_REPO'), '/') : dirname(__DIR__);
-$framework = getenv('R3_FRAMEWORK')
-    ? rtrim(getenv('R3_FRAMEWORK'), '/')
+$repo = getenv('REPORTS_REPO') ? rtrim(getenv('REPORTS_REPO'), '/') : dirname(__DIR__);
+$framework = getenv('REPORTS_FRAMEWORK')
+    ? rtrim(getenv('REPORTS_FRAMEWORK'), '/')
     : dirname(dirname(__DIR__)).'/tlania-framework/framework/html';
 
 $failures = 0;
@@ -343,7 +343,7 @@ section('billing_setup: CSRF and DSN', function () use ($bs) {
     check('default_rate.tpl carries the token', strpos(src("$bs/themes/default/default_rate.tpl"), 'name="billing_setup_csrf"') !== FALSE);
 });
 
-section('billing_report: REP-007 notice names the real menu', function () use ($repo) {
+section('billing_report: notice names the real menu', function () use ($repo) {
     $arrLangModule = array();
     include "$repo/modules/billing_report/lang/es.lang";
     $t = isset($arrLangModule['No billing capable trunks are configured']) ? $arrLangModule['No billing capable trunks are configured'] : '';
