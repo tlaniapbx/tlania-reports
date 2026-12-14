@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * T5-02 (recorrido alpha.6, verificación VT5): Reportes › CDR mostraba el estado «CONGESTION» sin
+ * Reportes › CDR mostraba el estado «CONGESTION» sin
  * traducir (una llamada a una extensión sin registrar), mientras que los demás estados salen en
  * español. El estado se traduce en la tabla (de la que sale también la exportación de DataTables) y
  * en el filtro de estado; los estados que ya se traducían no cambian.

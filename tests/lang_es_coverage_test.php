@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Cobertura en español de las páginas que un usuario nuevo ve primero (Tlania 0.1.0 alpha está dirigido a usuarios
+ * Cobertura en español de las páginas que un usuario nuevo ve primero (Tlania está dirigido a usuarios
  * de habla hispana). Cada cadena literal que los archivos de una página listada pasan a _tr() debe tener una
  * entrada en español no vacía en los catálogos que load_language_module() combina para esa página: el
  * lang/es.lang propio de la página (más el del módulo padre para un applet del dashboard) sobre el catálogo

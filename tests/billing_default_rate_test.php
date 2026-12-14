@@ -21,8 +21,8 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Prueba de regresión de la tarifa por defecto «*» de billing_rates (ui/07, manual L107:
- * la consola mostraba dos tarifas «*» Predeterminada idénticas, con la misma hora).
+ * Prueba de regresión de la tarifa por defecto «*» de billing_rates:
+ * la consola mostraba dos tarifas «*» Predeterminada idénticas, con la misma hora.
  *
  * Cubierto:
  *  - existsDefaultRate(): dos peticiones simultáneas (la segunda corre entre la lectura y
@@ -36,8 +36,8 @@
  * Se usa una base SQLite en memoria con el esquema real de setup/db (install + update) y un
  * paloDB mínimo sobre PDO; no se necesita una instalación de Tlania.
  *
- * Uso: php tests/r3_default_rate_test.php
- *        R3_REPO=<otro checkout> php tests/r3_default_rate_test.php
+ * Uso: php tests/billing_default_rate_test.php
+ *        REPORTS_REPO=<otro checkout> php tests/billing_default_rate_test.php
  * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
  */
 
@@ -49,7 +49,7 @@ set_error_handler(function ($errno, $errstr, $errfile, $errline) {
     return true;
 });
 
-$repo = getenv('R3_REPO') ? rtrim(getenv('R3_REPO'), '/') : dirname(__DIR__);
+$repo = getenv('REPORTS_REPO') ? rtrim(getenv('REPORTS_REPO'), '/') : dirname(__DIR__);
 
 $failures = 0;
 function check($name, $ok, $detail = '')
