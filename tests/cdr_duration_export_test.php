@@ -24,7 +24,7 @@
  * Reporte CDR: con llamadas en la tabla y una ventana de 1366 px, la extensión Responsive de DataTables
  * ocultaba la columna Duración (todas las columnas tenían la misma prioridad y se ocultan primero las de
  * la derecha), y los botones CSV, Excel y PDF exportaban solo las columnas «:visible», de modo que el
- * archivo tampoco traía Duración ni el ID único (validación beta.1, F-E01 y F-E02).
+ * archivo tampoco traía Duración ni el ID único.
  * Reglas:
  *   - Duración tiene prioridad de presentación sobre los canales, el código de cuenta y el grupo de
  *     timbrado; fecha, fuente, destino y estado la siguen teniendo.
