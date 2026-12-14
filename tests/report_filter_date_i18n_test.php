@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * REGRESIÓN-1: la línea «Filtro aplicado» de Resumen (summary_by_extension) y de Reporte de Facturación
+ * La línea «Filtro aplicado» de Resumen (summary_by_extension) y de Reporte de Facturación
  * (billing_report) mostraba el mes en inglés («04 Dec 2026») aunque el selector ya dice «04 dic 2026».
  * Igual que en el Reporte CDR (cdrreportFilterDate), el mes se traduce con el catálogo del módulo,
  * sin depender del locale de PHP, y la salida va escapada.

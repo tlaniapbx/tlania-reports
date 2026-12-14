@@ -41,11 +41,11 @@
  * JSZip, moment, amCharts, ...) se omiten en las comprobaciones de API.
  *
  * Uso: php tests/jquery3_compat_test.php
- *        JQ3_REPO=<otro checkout> php tests/jquery3_compat_test.php
+ *        REPORTS_REPO=<otro checkout> php tests/jquery3_compat_test.php
  * Imprime una línea PASS/FAIL por comprobación; sale con 1 cuando alguna falla.
  */
 
-$repo = getenv('JQ3_REPO') ?: dirname(__DIR__);
+$repo = getenv('REPORTS_REPO') ?: dirname(__DIR__);
 $root = is_dir("$repo/modules") ? "$repo/modules" : "$repo/control_panel";
 $failures = 0;
 

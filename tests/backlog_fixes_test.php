@@ -117,24 +117,24 @@ $cdr = new paloSantoCDR($db);
 $cdr->contarCDRs(array('calltype' => 'outgoing'));
 foreach (array('PJSIP/provider1-0000000a', 'PJSIP/5551000-00000001', 'IAX2/voipiax-1234', 'SIP/oldsip-00a',
                'DAHDI/1-1', 'DAHDI/i1/5551234-1') as $c) {
-    check("N71: outgoing trunk channel $c counted", cdr_matches($db, 'dstchannel', $c) === TRUE,
+    check("outgoing trunk channel $c counted", cdr_matches($db, 'dstchannel', $c) === TRUE,
         json_encode(end($db->log)));
 }
 foreach (array('PJSIP/1001webrtc-00000003', 'PJSIP/101-00000001', 'Local/100@from-internal-0001;1',
                'PJSIP/provider10-00000001', 'PJSIP/provider1') as $c) {
-    check("N71: $c is not a trunk", cdr_matches($db, 'dstchannel', $c) === FALSE, json_encode(end($db->log)));
+    check("$c is not a trunk", cdr_matches($db, 'dstchannel', $c) === FALSE, json_encode(end($db->log)));
 }
 $db = new FakeDB();
 $db->trunks = $trunkRows;
 $cdr = new paloSantoCDR($db);
 $cdr->contarCDRs(array('calltype' => 'incoming'));
-check('N71: incoming filters channel by the trunk list', cdr_matches($db, 'channel', 'PJSIP/5551000-1') === TRUE
+check('incoming filters channel by the trunk list', cdr_matches($db, 'channel', 'PJSIP/5551000-1') === TRUE
     && cdr_matches($db, 'channel', 'PJSIP/1001webrtc-1') === FALSE);
 $db = new FakeDB();
 $db->trunks = array(array('tech' => 'pjsip', 'channelid' => 'my_trunk%'));
 $cdr = new paloSantoCDR($db);
 $cdr->contarCDRs(array('calltype' => 'outgoing'));
-check('N71: LIKE wildcards in a trunk name are literal', cdr_matches($db, 'dstchannel', 'PJSIP/my_trunk%-1') === TRUE
+check('LIKE wildcards in a trunk name are literal', cdr_matches($db, 'dstchannel', 'PJSIP/my_trunk%-1') === TRUE
     && cdr_matches($db, 'dstchannel', 'PJSIP/myXtrunkABC-1') === FALSE);
 
 // comportamiento existente: lista de troncales no legible -> alternativa de expresión regular
@@ -157,14 +157,14 @@ check('explicit trunk list: used as given, no trunk lookup', $lookups === 0
 /* ------------------------------------------------------------------- missed_calls */
 
 require_once "$repo/modules/missed_calls/libs/paloSantoMissedCalls.class.php";
-check('N72: sanitizeFilterValue exists', method_exists('paloSantoMissedCalls', 'sanitizeFilterValue'));
+check('sanitizeFilterValue exists', method_exists('paloSantoMissedCalls', 'sanitizeFilterValue'));
 if (method_exists('paloSantoMissedCalls', 'sanitizeFilterValue')) {
-    check('N72: array filter value becomes empty', paloSantoMissedCalls::sanitizeFilterValue(array('x')) === '');
-    check('N72: NULL filter value becomes empty', paloSantoMissedCalls::sanitizeFilterValue(NULL) === '');
-    check('N72: string filter value kept', paloSantoMissedCalls::sanitizeFilterValue('100') === '100');
+    check('array filter value becomes empty', paloSantoMissedCalls::sanitizeFilterValue(array('x')) === '');
+    check('NULL filter value becomes empty', paloSantoMissedCalls::sanitizeFilterValue(NULL) === '');
+    check('string filter value kept', paloSantoMissedCalls::sanitizeFilterValue('100') === '100');
 }
 $idx = (string)@file_get_contents("$repo/modules/missed_calls/index.php");
-check('N72: index.php no longer casts filter_value to string',
+check('index.php no longer casts filter_value to string',
     strpos($idx, '(string)getParameter("filter_value")') === FALSE
     && strpos($idx, 'paloSantoMissedCalls::sanitizeFilterValue(getParameter("filter_value"))') !== FALSE);
 
@@ -217,7 +217,7 @@ class SQLiteCDR
         $this->pdo->exec('CREATE TABLE cdr (calldate TEXT, src TEXT, dst TEXT, lastapp TEXT, lastdata TEXT,
             billsec INTEGER, disposition TEXT, channel TEXT, dstchannel TEXT, dcontext TEXT)');
     }
-    // dcontext queda en NULL, como un CDR sin contexto (T5-05 lo consulta)
+    // dcontext queda en NULL, como un CDR sin contexto (la consulta de llamadas perdidas lo usa)
     function add(array $rows)
     {
         $st = $this->pdo->prepare('INSERT INTO cdr (calldate, src, dst, lastapp, lastdata, billsec, disposition,

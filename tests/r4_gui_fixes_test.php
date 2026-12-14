@@ -23,7 +23,7 @@
 /* Regresiones encontradas por la ejecución funcional de la GUI (EL10 / PHP 8.5 / MariaDB 11.8).
  * Ejecutar: php tests/r4_gui_fixes_test.php */
 error_reporting(E_ALL);
-$root = getenv('R4_ROOT') ? getenv('R4_ROOT') : dirname(__DIR__);
+$root = getenv('REPORTS_REPO') ? getenv('REPORTS_REPO') : dirname(__DIR__);
 $fails = 0;
 function check($cond, $msg) {
     global $fails;
@@ -31,7 +31,7 @@ function check($cond, $msg) {
     if (!$cond) $fails++;
 }
 
-class R4FakeDB {
+class FakeDB {
     var $errMsg = '';
     var $queries = array();
     function getFirstRowQuery($sql, $assoc = FALSE, $param = array()) {
@@ -47,7 +47,7 @@ class R4FakeDB {
 // summary_by_extension: el conteo de dispositivos condiciona el listado, así que una
 // extensión parcial ("10") debe contarse con la misma coincidencia de prefijo que la lista.
 require_once "$root/modules/summary_by_extension/libs/paloSantoReportCall.class.php";
-$db = new R4FakeDB();
+$db = new FakeDB();
 $pRC = new paloSantoReportCall($db);
 $pRC->ObtainNumberDevices('Ext', '10');
 $pRC->ObtainReportCall(40, 0, '2026-01-01 00:00:00', '2026-01-01 23:59:59', 'Ext', '10', 1, 'asc');

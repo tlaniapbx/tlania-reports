@@ -21,13 +21,13 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /* missed_calls: lista de permitidos de filter_field, restricción viewany, clasificación
- * de lastapp. Ejecutar: php tests/r2_missed_test.php (R2_ROOT sobrescribe la
+ * de lastapp. Ejecutar: php tests/r2_missed_test.php (REPORTS_REPO sobrescribe la
  * raíz del repositorio, usado para ejecutar la prueba contra otro árbol). */
 error_reporting(E_ALL);
-$root = getenv('R2_ROOT') ? getenv('R2_ROOT') : dirname(__DIR__);
-$GLOBALS['r2_notices'] = array();
+$root = getenv('REPORTS_REPO') ? getenv('REPORTS_REPO') : dirname(__DIR__);
+$GLOBALS['php_notices'] = array();
 set_error_handler(function ($no, $str, $file, $line) {
-    $GLOBALS['r2_notices'][] = "$str at ".basename($file).":$line";
+    $GLOBALS['php_notices'][] = "$str at ".basename($file).":$line";
     return TRUE;
 });
 $fails = 0;
@@ -97,7 +97,7 @@ $pMC->getCallingReport($ds, $de, '', '', '');
 check(!in_array('1001', $db->queries[0][1], TRUE) && substr_count($db->queries[0][0], '?') == count($db->queries[0][1]),
     'admin (empty extension) query is not restricted');
 
-// REP-017: la exclusión de las patas de miembros (Local ;2) usa una subconsulta IN sin correlación,
+// La exclusión de las patas de miembros (Local ;2) usa una subconsulta IN sin correlación,
 // que MariaDB materializa una sola vez; un EXISTS correlacionado recorría el rango completo por cada
 // Local ;2 (dstchannel no tiene índice). Los parámetros conservan su número y su orden.
 function leg_subquery($sql) {
@@ -131,7 +131,7 @@ foreach (array_keys($expected) as $n => $fn) {
         "$fn: same parameters in the same order (".json_encode($param).')');
 }
 
-// REP-017: la última llamada exitosa del par (en cualquier sentido) se une por igualdad sobre el par
+// La última llamada exitosa del par (en cualquier sentido) se une por igualdad sobre el par
 // ordenado LEAST/GREATEST. Con un ON con OR (A->B o B->A) MariaDB no podía usar una llave de la tabla
 // derivada y comparaba cada intento con cada par (block nested loop): un mes con 143 mil filas tardaba
 // 67 s. La igualdad le permite buscar por llave (<auto_key>) y la consulta baja a menos de 2 s.
@@ -153,7 +153,7 @@ if (method_exists('paloSantoMissedCalls', 'classifyCall')) {
         array('dial', 'answered', 30, 'PJSIP/1002-0001', NULL),
         array('Dial', 'NO ANSWER', 0, 'PJSIP/1002-0001', 'NO ANSWER'),
         array('DIAL', 'ANSWERED', 0, 'PJSIP/1002-0001', 'NO ANSWER'),
-        // T5-02: una llamada que terminó ocupada es una llamada perdida con su propia causa
+        // Una llamada que terminó ocupada es una llamada perdida con su propia causa
         array('Hangup', 'BUSY', 0, '', 'BUSY'),
         array('Dial', 'BUSY', 0, 'PJSIP/1002-0001', 'BUSY'),
         array('Busy', 'BUSY', 0, '', 'BUSY'),
@@ -276,7 +276,7 @@ $rep = $pPair->showDataReport($rows);
 $got = array_map(function ($r) { return $r[1].'>'.$r[2].':'.$r[4]; }, $rep);
 check($got === array('1003>1001:1'), 'a later success in the other direction resets the pair (got '.json_encode($rep).')');
 
-// T5-05: una llamada a un código de función la contesta el propio PBX (contexto app-*): el CDR
+// Una llamada a un código de función la contesta el propio PBX (contexto app-*): el CDR
 // guarda como destino la tecla del menú (*31 lista de bloqueo -> dst=1, Hangup, ANSWERED) y no es
 // una llamada perdida a una extensión. Una llamada contestada por el buzón de voz de la extensión
 // (contexto ext-local) o sin dcontext sigue en el reporte.
@@ -290,13 +290,13 @@ $rep = $pFc->showDataReport($rows);
 $got = array_map(function ($r) { return $r[1].'>'.$r[2].':'.$r[5]; }, $rep);
 sort($got);
 check($got === array('7101>7102:NO ANSWER - VOICEMAIL', '7103>7104:NO ANSWER'),
-    'T5-05: a feature code call (app-* context) is not a missed call; voicemail and unanswered calls stay (got '.json_encode($got).')');
+    'a feature code call (app-* context) is not a missed call; voicemail and unanswered calls stay (got '.json_encode($got).')');
 $db->queries = array();
 $pMC->getNumCallingReport($ds, $de, '', '', '');
 check(strpos($db->queries[0][0], "COALESCE(dcontext, '') NOT LIKE 'app-%'") !== FALSE,
-    'T5-05: the count query excludes feature code calls too');
+    'the count query excludes feature code calls too');
 
-// T5-02: llamada a una extensión ocupada (7102->7106 con 7106 en otra llamada): el dialplan
+// Llamada a una extensión ocupada (7102->7106 con 7106 en otra llamada): el dialplan
 // termina en la aplicación Busy (lastapp Busy, BUSY) y la llamada es perdida («OCUPADA»). Una
 // extensión sin registrar termina en Congestion o en Dial con CONGESTION: sigue en el reporte.
 $busy = new SQLiteCDR();
@@ -309,13 +309,13 @@ $rep = $pBusy->showDataReport($rows);
 $got = array_map(function ($r) { return $r[1].'>'.$r[2].':'.$r[5]; }, $rep);
 sort($got);
 check($got === array('7101>7106:CONGESTION', '7102>7106:BUSY', '7105>7106:CONGESTION'),
-    'T5-02: a call to a busy extension (lastapp Busy) is a missed call; congestion stays (got '.json_encode($got).')');
+    'a call to a busy extension (lastapp Busy) is a missed call; congestion stays (got '.json_encode($got).')');
 $arrLangModule = array();
 include "$root/modules/missed_calls/lang/es.lang";
-check(($arrLangModule['BUSY'] ?? '') === 'OCUPADA', 'T5-02: the busy cause reads «OCUPADA» in Spanish');
-check(($arrLangModule['CONGESTION'] ?? '') === 'CONGESTIONADA', 'T5-02: the congestion cause keeps «CONGESTIONADA»');
+check(($arrLangModule['BUSY'] ?? '') === 'OCUPADA', 'the busy cause reads «OCUPADA» in Spanish');
+check(($arrLangModule['CONGESTION'] ?? '') === 'CONGESTIONADA', 'the congestion cause keeps «CONGESTIONADA»');
 
-// T5-05: los códigos de función que se incluyen en from-internal (Jefe-Secretaria *153/*154,
+// Los códigos de función que se incluyen en from-internal (Jefe-Secretaria *153/*154,
 // contexto app-bosssecretary-* incluido por ext-bosssecretary) guardan dcontext from-internal.
 // Un destino que empieza con «*» es un código de función, nunca una llamada perdida a una
 // extensión, sea cual sea su contexto.
@@ -331,12 +331,12 @@ $rep = $pFc2->showDataReport($rows);
 $got = array_map(function ($r) { return $r[1].'>'.$r[2].':'.$r[5]; }, $rep);
 sort($got);
 check($got === array('7101>7102:NO ANSWER - VOICEMAIL', '7103>7104:NO ANSWER'),
-    'T5-05: a feature code destination (*153, *154) is not a missed call in any context (got '.json_encode($got).')');
+    'a feature code destination (*153, *154) is not a missed call in any context (got '.json_encode($got).')');
 $db->queries = array();
 $pMC->getNumCallingReport($ds, $de, '', '', '');
 check(strpos($db->queries[0][0], "TRIM(COALESCE(dst, '')) NOT LIKE '*%'") !== FALSE,
-    'T5-05: the count query excludes feature code destinations too');
+    'the count query excludes feature code destinations too');
 
-check(count($GLOBALS['r2_notices']) == 0, 'no PHP notices/warnings ('.implode('; ', $GLOBALS['r2_notices']).')');
+check(count($GLOBALS['php_notices']) == 0, 'no PHP notices/warnings ('.implode('; ', $GLOBALS['php_notices']).')');
 echo ($fails == 0) ? "ALL PASS\n" : "$fails FAILED\n";
 exit($fails == 0 ? 0 : 1);

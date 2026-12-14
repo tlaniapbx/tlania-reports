@@ -34,8 +34,8 @@
  * paloDB falso que registra cada sentencia, de modo que no se necesita una instalación de Tlania.
  *
  * Uso: php tests/r3_rates_test.php
- *        R3_REPO=<otro checkout> php tests/r3_rates_test.php
- *        R3_FRAMEWORK=<framework html dir> php tests/r3_rates_test.php
+ *        REPORTS_REPO=<otro checkout> php tests/r3_rates_test.php
+ *        REPORTS_FRAMEWORK=<framework html dir> php tests/r3_rates_test.php
  * Imprime una línea PASS/FAIL por aserción; sale con 1 cuando alguna aserción falla.
  * Los archivos temporales viven en un directorio nuevo bajo el directorio temporal del sistema y se
  * eliminan al salir.
@@ -49,9 +49,9 @@ set_error_handler(function ($errno, $errstr, $errfile, $errline) {
     return true;
 });
 
-$repo = getenv('R3_REPO') ? rtrim(getenv('R3_REPO'), '/') : dirname(__DIR__);
-$framework = getenv('R3_FRAMEWORK')
-    ? rtrim(getenv('R3_FRAMEWORK'), '/')
+$repo = getenv('REPORTS_REPO') ? rtrim(getenv('REPORTS_REPO'), '/') : dirname(__DIR__);
+$framework = getenv('REPORTS_FRAMEWORK')
+    ? rtrim(getenv('REPORTS_FRAMEWORK'), '/')
     : dirname(dirname(__DIR__)).'/tlania-framework/framework/html';
 
 $failures = 0;
@@ -313,7 +313,7 @@ section('billing_rates: templates escape rate data', function () use ($br) {
     check('edit_rate.tpl: history cells escaped', strpos($e, "{\$rate2}") === FALSE && strpos($e, "{\$rate2|escape:'html'}") !== FALSE);
 });
 
-section('billing_rates: REP-008 no billing trunks', function () use ($br, $fn) {
+section('billing_rates: no billing trunks', function () use ($br, $fn) {
     if (!load_functions("$br/index.php", $fn)) return;
     $ok = array('Prefix' => '593', 'Name' => 'Ecuador', 'Rate' => '0.25', 'Rate_offset' => '0',
         'Hidden_Digits' => '2', 'Trunk' => '');

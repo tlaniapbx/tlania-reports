@@ -24,10 +24,10 @@
  * del lado del servidor, sin JpGraph, DSN mediante generarDSNSistema.
  * Ejecutar: php tests/r2_summary_test.php */
 error_reporting(E_ALL);
-$root = getenv('R2_ROOT') ? getenv('R2_ROOT') : dirname(__DIR__);
-$GLOBALS['r2_notices'] = array();
+$root = getenv('REPORTS_REPO') ? getenv('REPORTS_REPO') : dirname(__DIR__);
+$GLOBALS['php_notices'] = array();
 set_error_handler(function ($no, $str, $file, $line) {
-    $GLOBALS['r2_notices'][] = "$str at ".basename($file).":$line";
+    $GLOBALS['php_notices'][] = "$str at ".basename($file).":$line";
     return TRUE;
 });
 $fails = 0;
@@ -64,7 +64,7 @@ check(strpos($index, "generarDSNSistema('asteriskuser', 'asteriskcdrdb')") !== F
 check(!is_file("$root/modules/summary_by_extension/themes/default/js/Chart.js"), 'no Chart.js copy in the module (framework libs/js/chart.js)');
 
 // Las bibliotecas del framework que index.php incluye con include_once no se necesitan aquí.
-$stub = (getenv('R2_SCRATCH') ? getenv('R2_SCRATCH') : sys_get_temp_dir()).'/r2_stub_'.getmypid();
+$stub = (getenv('REPORTS_SCRATCH') ? getenv('REPORTS_SCRATCH') : sys_get_temp_dir()).'/reports_stub_'.getmypid();
 @mkdir("$stub/libs", 0700, TRUE);
 foreach (array('paloSantoGrid.class.php', 'paloSantoForm.class.php', 'misc.lib.php') as $f)
     file_put_contents("$stub/libs/$f", "<?php\n");
@@ -141,7 +141,7 @@ if (function_exists('graphLinks')) {
     check(end($db->queries)[1][1] == date('Y-m-d').' 23:59:59', 'invalid dfin falls back to today');
 }
 
-check(count($GLOBALS['r2_notices']) == 0, 'no PHP notices/warnings ('.implode('; ', $GLOBALS['r2_notices']).')');
+check(count($GLOBALS['php_notices']) == 0, 'no PHP notices/warnings ('.implode('; ', $GLOBALS['php_notices']).')');
 foreach (glob("$stub/libs/*.php") as $f) @unlink($f);
 @rmdir("$stub/libs");
 @rmdir($stub);

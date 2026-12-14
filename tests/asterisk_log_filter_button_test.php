@@ -21,7 +21,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later
  */
 /*
- * Logs de Asterisk (T3-39): el módulo dibuja su propia copia de la rejilla (loglist.tpl) en lugar de
+ * Logs de Asterisk: el módulo dibuja su propia copia de la rejilla (loglist.tpl) en lugar de
  * themes/<tema>/_common/_list.tpl. El botón «Mostrar Filtro» no tenía id ni manejador de clic, así que
  * solo la flecha junto a él abría el filtro. Ambos controles deben abrir y cerrar la fila del filtro,
  * y el botón de exportar, que comparte la clase CSS del botón del filtro, no debe quedar ligado a él.

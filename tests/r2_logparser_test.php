@@ -24,10 +24,10 @@
  * milisegundos, *.gz rotados omitidos, alternativa full/messages, escape de
  * líneas de log y del término de búsqueda. Ejecutar: php tests/r2_logparser_test.php */
 error_reporting(E_ALL);
-$root = getenv('R2_ROOT') ? getenv('R2_ROOT') : dirname(__DIR__);
-$GLOBALS['r2_notices'] = array();
+$root = getenv('REPORTS_REPO') ? getenv('REPORTS_REPO') : dirname(__DIR__);
+$GLOBALS['php_notices'] = array();
 set_error_handler(function ($no, $str, $file, $line) {
-    $GLOBALS['r2_notices'][] = "$str at ".basename($file).":$line";
+    $GLOBALS['php_notices'][] = "$str at ".basename($file).":$line";
     return TRUE;
 });
 $fails = 0;
@@ -37,8 +37,8 @@ function check($cond, $msg) {
     if (!$cond) $fails++;
 }
 
-$tmp = getenv('R2_SCRATCH') ? getenv('R2_SCRATCH') : sys_get_temp_dir();
-$dir = $tmp.'/r2_logs_'.getmypid();
+$tmp = getenv('REPORTS_SCRATCH') ? getenv('REPORTS_SCRATCH') : sys_get_temp_dir();
+$dir = $tmp.'/reports_logs_'.getmypid();
 @mkdir($dir, 0700, TRUE);
 $dir2 = $dir.'/only_messages';
 @mkdir($dir2, 0700, TRUE);
@@ -113,7 +113,7 @@ $p->posicionarMensaje('2026-11-15', 0);
 $pos = $p->buscarTextoMensaje('Request');
 check(is_array($pos) && $pos[1] > 0, 'search finds the second message');
 
-check(count($GLOBALS['r2_notices']) == 0, 'no PHP notices/warnings ('.implode('; ', $GLOBALS['r2_notices']).')');
+check(count($GLOBALS['php_notices']) == 0, 'no PHP notices/warnings ('.implode('; ', $GLOBALS['php_notices']).')');
 
 foreach (array("$dir2/messages.log", "$dir/full", "$dir/full.1", "$dir/full.2.gz", "$dir/full_backup") as $f) @unlink($f);
 @rmdir($dir2);
